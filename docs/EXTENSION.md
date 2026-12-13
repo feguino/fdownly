@@ -299,6 +299,15 @@ Pair the extension with FDownly and open a public YouTube video or Short, Facebo
 
 The extension sends the page URL and quality selection to the desktop app. It does not send browser cookies for this feature. Private and login-only videos are unsupported. An excluded site or disabled extension hides the button.
 
-Use [the CLI tool manager](CLI.md#optional-video-tools) to install yt-dlp and FFmpeg, or install them on the desktop PATH. FFmpeg is needed for qualities with separate audio and video tracks. FDownly combines those tracks before reporting completion. If a signed link expires, reopen the menu and select the quality again.
+### Installing video tools
+
+In **Settings → Dependencies**, install a managed copy or use the tools already on your system. Installing, updating, rolling back and removing tools takes effect immediately. Click **Save Changes** to apply these two optional settings.
+
+- **Install missing tools automatically** downloads yt-dlp when you request YouTube or TikTok qualities and FFmpeg when you select a YouTube format with separate audio. Leave the quality menu open to continue after installation. Closing the menu stops waiting for the video but lets the desktop finish installing the tool.
+- **Check for updates in the background** checks managed yt-dlp daily and FFmpeg every 30 days while the app runs. The desktop app announces available updates and lists them in Dependencies. Click Update to install.
+
+Automatic installation also covers FFmpeg when a desktop HLS or DASH download needs to merge separate tracks. Simultaneous requests for the same tool share one installation.
+
+Both settings start off. Microsoft Store builds disable managed downloads. On macOS, install FFmpeg on PATH. For other installation options, use [the CLI tool manager](CLI.md#optional-video-tools) to install yt-dlp and FFmpeg, or install them on the desktop PATH. FFmpeg is needed for qualities with separate audio and video tracks. FDownly combines those tracks before reporting completion. If a signed link expires, reopen the menu and select the quality again.
 
 Adapted from [GovarJabbar’s DLMan contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).

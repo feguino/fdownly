@@ -5,6 +5,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { open as openUrl } from '@tauri-apps/plugin-shell';
 import {
   Settings2,
+  Wrench,
   Package,
   Globe,
   ShieldAlert,
@@ -85,6 +86,7 @@ import { extractionError, useExtractionStore } from '@/stores/extraction';
 import { ArchivePasswords } from '@/components/settings/ArchivePasswords';
 import { AfterDownloadsSetting } from '@/components/settings/AfterDownloadsSetting';
 import { SettingRow } from '@/components/settings/SettingRow';
+import { Dependencies } from '@/components/settings/Dependencies';
 import { TorrentSettings } from '@/components/settings/TorrentSettings';
 import { ExtractionPolicyForm } from '@/components/extraction/ExtractionPolicyForm';
 import type { ExtractionPolicy } from '@/types';
@@ -92,7 +94,7 @@ import type { ExtractionPolicy } from '@/types';
 // Sentinel Select value meaning "no explicit font override — follow the language".
 const FONT_AUTO = 'auto';
 
-type SettingsTab = 'general' | 'downloads' | 'categories' | 'notifications' | 'packages' | 'torrents' | 'extensions' | 'proxy' | 'saved-logins' | 'advanced';
+type SettingsTab = 'general' | 'downloads' | 'categories' | 'notifications' | 'packages' | 'torrents' | 'extensions' | 'dependencies' | 'proxy' | 'saved-logins' | 'advanced';
 
 const tabs: { id: SettingsTab; icon: React.ReactNode }[] = [
   { id: 'general', icon: <Settings2 className="h-[18px] w-[18px]" /> },
@@ -102,6 +104,7 @@ const tabs: { id: SettingsTab; icon: React.ReactNode }[] = [
   { id: 'packages', icon: <Package className="h-[18px] w-[18px]" /> },
   { id: 'torrents', icon: <Magnet className="h-[18px] w-[18px]" /> },
   { id: 'extensions', icon: <Globe className="h-[18px] w-[18px]" /> },
+  { id: 'dependencies', icon: <Wrench className="h-[18px] w-[18px]" /> },
   { id: 'proxy', icon: <ShieldAlert className="h-[18px] w-[18px]" /> },
   { id: 'saved-logins', icon: <KeyRound className="h-[18px] w-[18px]" /> },
   { id: 'advanced', icon: <Code className="h-[18px] w-[18px]" /> },
@@ -1123,6 +1126,9 @@ export function SettingsDialog() {
           </div>
         );
 
+      case 'dependencies':
+        return <Dependencies settings={localSettings} onChange={handleChange} />;
+
       case 'extensions':
         return (
           <div className="space-y-6">
@@ -1456,6 +1462,7 @@ export function SettingsDialog() {
     packages: t('packages.title'),
     torrents: t('settings.tabs.torrents'),
     extensions: t('settings.tabs.extensions'),
+    dependencies: t('dependencies.title'),
     proxy: t('settings.tabs.proxy'),
     'saved-logins': t('settings.tabs.savedLogins'),
     advanced: t('settings.tabs.advanced'),
@@ -1476,7 +1483,7 @@ export function SettingsDialog() {
 
         <div className="flex-1 flex overflow-hidden min-h-0">
           {/* Sidebar */}
-          <div className="w-56 border-r border-border p-2.5 flex-shrink-0">
+          <div className="w-56 overflow-y-auto border-r border-border p-2.5 flex-shrink-0">
             <nav className="space-y-0.5" aria-label={t('settings.title')}>
               {tabs.map((tab) => (
                 <button

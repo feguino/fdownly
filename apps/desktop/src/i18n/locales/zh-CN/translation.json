@@ -1,4 +1,27 @@
 {
+  "dependencies": {
+    "title": "依赖工具",
+    "intro": "管理可选的视频工具。工具操作会立即生效，自动设置需保存后生效。",
+    "managed": "由 FDownly 管理",
+    "system": "系统安装",
+    "missing": "未安装",
+    "working": "处理中…",
+    "merge": "合并音视频轨道并分析媒体文件。",
+    "resolve": "查找支持的网站上可用的视频清晰度。",
+    "available": "有可用更新 · {{version}}",
+    "unsupported": "此平台请使用系统安装的工具。",
+    "privateCopy": "安装托管副本",
+    "install": "安装",
+    "confirm": "移除由 FDownly 管理的 {{name}} 及其旧版本？",
+    "remove": "移除",
+    "update": "更新",
+    "rollback": "回滚",
+    "auto": "自动安装缺少的工具",
+    "autoHint": "查询视频清晰度或选择音视频分离的格式时，从 GitHub 下载并验证工具。",
+    "check": "在后台检查更新",
+    "checkHint": "每天检查托管的 yt-dlp，每 30 天检查 FFmpeg。由你决定何时安装更新。",
+    "current": "已是最新版本"
+  },
   "about": {
     "buyCoffee": "请我喝杯咖啡",
     "checking": "检查中…",

@@ -16,6 +16,7 @@ mod storage_mode;
 mod startup;
 mod state;
 mod torrent_links;
+mod tools;
 mod window_manager;
 
 use state::AppState;
@@ -124,11 +125,10 @@ pub fn run() {
 
                     // Hold off sleep while downloads run (Settings ▸ General ▸ Sleep).
                     keep_awake::start(state.core.clone());
-                    
-                    // Start browser integration server
-                    state.start_browser_server(app.handle().clone());
-                    
+
                     app.manage(state);
+                    tools::start(app.handle());
+                    app.state::<AppState>().start_browser_server(app.handle().clone());
                     tracing::info!("FDownly initialized successfully");
                 }
                 Err(e) => {
@@ -206,6 +206,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            tools::media_tools,
+            tools::manage_media_tool,
             // Download commands
             commands::add_download,
             commands::add_downloads_batch,

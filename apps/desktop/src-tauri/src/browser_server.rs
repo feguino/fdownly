@@ -1255,11 +1255,21 @@ fn social_error(status: axum::http::StatusCode, msg: String) -> axum::response::
 
 /// POST /api/social/resolve — the qualities offered for a video page
 async fn handle_social_resolve(
+    State(state): axum::extract::State<SharedState>,
     headers: axum::http::HeaderMap,
     axum::Json(req): axum::Json<SocialRequest>,
 ) -> axum::response::Response {
     if !from_extension(&headers) {
         return social_error(axum::http::StatusCode::FORBIDDEN, "extension only".into());
+    }
+    let (core, app) = {
+        let state = state.read().await;
+        (state.core.clone(), state.app_handle.clone())
+    };
+    if core.get_settings().await.auto_install_tools {
+        if let Some(reply) = crate::tools::prepare(&app, &req.url, None) {
+            return axum::Json(reply).into_response();
+        }
     }
     match fdownly_core::social::resolve(&req.url).await {
         Ok(v) => axum::Json(serde_json::json!({ "success": true, "video": v })).into_response(),
@@ -1280,7 +1290,14 @@ async fn handle_social_download(
         return social_error(axum::http::StatusCode::BAD_REQUEST, "format_id missing".into());
     };
     let core = state.read().await.core.clone();
-    let dest = core.get_settings().await.default_download_path;
+    let settings = core.get_settings().await;
+    if settings.auto_install_tools {
+        let app = state.read().await.app_handle.clone();
+        if let Some(reply) = crate::tools::prepare(&app, &req.url, Some(&format_id)) {
+            return axum::Json(reply).into_response();
+        }
+    }
+    let dest = settings.default_download_path;
     match core.add_social_download(&req.url, &format_id, dest, uuid::Uuid::nil()).await {
         Ok(ds) => axum::Json(serde_json::json!({
             "success": true,

@@ -83,11 +83,15 @@ fn streaming_protocol(url: &str) -> fdownly_types::MediaProtocol {
     }
 }
 
+/// The desktop supplies this hook only when its distribution permits managed tools.
+type FfmpegInstaller = dyn Fn() -> futures::future::BoxFuture<'static, Result<(), String>> + Send + Sync;
+
 /// The main FDownly core instance
 #[derive(Clone)]
 pub struct FDownlyCore {
     /// Download manager (handles all download logic) - public for advanced access
     pub download_manager: Arc<DownloadManager>,
+    ffmpeg_installer: Arc<std::sync::OnceLock<Box<FfmpegInstaller>>>,
     /// Queue manager
     queue_manager: Arc<QueueManager>,
     /// Queue scheduler (runs background task for timed starts/stops)
@@ -114,6 +118,13 @@ pub struct FDownlyCore {
 }
 
 impl FDownlyCore {
+    pub fn set_ffmpeg_installer<F>(&self, install: F)
+    where
+        F: Fn() -> futures::future::BoxFuture<'static, Result<(), String>> + Send + Sync + 'static,
+    {
+        let _ = self.ffmpeg_installer.set(Box::new(install));
+    }
+
     /// Create a new FDownlyCore instance
     pub async fn new(data_dir: PathBuf) -> Result<Self, FDownlyError> {
         Self::with_secret_store(data_dir, secrets::default_store()).await
@@ -168,6 +179,7 @@ impl FDownlyCore {
         let download_manager_db_clone = download_manager.db().clone();
         let event_tx_clone = event_tx.clone();
         let core = Self {
+            ffmpeg_installer: Default::default(),
             download_manager,
             queue_manager,
             scheduler,
@@ -1164,6 +1176,13 @@ impl FDownlyCore {
             return Err(FDownlyError::InvalidOperation(
                 "No segments found in the stream".to_string(),
             ));
+        }
+        if source.tracks.len() > 1 && self.get_settings().await.auto_install_tools
+            && dependencies::find_tool("ffmpeg").is_none()
+        {
+            if let Some(install) = self.ffmpeg_installer.get() {
+                install().await.map_err(FDownlyError::Unknown)?;
+            }
         }
         stream::check_tools(&source).await?;
 

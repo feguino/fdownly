@@ -229,6 +229,19 @@ function AppContent() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isTauri()) return;
+    const stop = import('@tauri-apps/api/event').then(({ listen }) =>
+      listen<[string, string]>('media-tool-update', ({ payload: [tool, version] }) => {
+        toast.info(tool + ' · ' + t('dependencies.available', { version }), {
+          description: t('settings.title') + ' → ' + t('dependencies.title'),
+          id: 'tool-update-' + tool,
+        });
+      })
+    );
+    return () => { void stop.then(unlisten => unlisten()).catch(() => {}); };
+  }, [t]);
+
   // Magnet links and .torrent files opened from the OS or the extension
   useEffect(() => {
     if (!(window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) return;

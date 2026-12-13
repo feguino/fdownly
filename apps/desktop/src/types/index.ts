@@ -273,6 +273,8 @@ export interface Settings {
   keep_awake: boolean;
   /** Also while on battery power. */
   keep_awake_on_battery: boolean;
+  auto_install_tools: boolean;
+  check_tool_updates: boolean;
   browser_integration_port: number;
   remember_last_path: boolean;
   max_retries: number;

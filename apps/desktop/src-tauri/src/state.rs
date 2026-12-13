@@ -24,14 +24,17 @@ pub struct AppState {
     #[allow(dead_code)]
     pub data_dir: PathBuf,
     pub portable: bool,
+    pub(crate) tool_jobs: Arc<crate::tools::Jobs>,
 }
 
 impl AppState {
     pub async fn new(data_dir: PathBuf, portable: bool) -> Result<Self, fdownly_core::FDownlyError> {
         let core = FDownlyCore::new(data_dir.clone()).await?;
         let pairing = Arc::new(Pairing::load(&data_dir));
+        let tool_jobs = crate::tools::Jobs::attach(&core);
 
         Ok(Self {
+            tool_jobs,
             core: Arc::new(RwLock::new(Some(core))),
             window_manager: Arc::new(WindowManager::new()),
             pairing,

@@ -8,6 +8,7 @@
  * with ffmpeg. The button reuses the generic overlay's look.
  */
 
+import { awaitMediaTools } from './media-tools';
 import { shadowCSS, logoSvg, chevSvg, fmtSize } from './video-overlay';
 
 const SOCIAL_HOSTS = /(^|\.)(youtube\.com|facebook\.com|tiktok\.com)$/i;
@@ -214,7 +215,17 @@ export class SocialOverlay {
     this.message('Finding qualities…');
     let res: Resolved;
     try {
-      res = await send<Resolved>({ type: 'social-resolve', url: link });
+      const menu = this.dd;
+      const response = await awaitMediaTools<Resolved>(
+        () => send({ type: 'social-resolve', url: link }),
+        (message) => {
+          const label = this.dd?.querySelector('.dd-msg');
+          if (label) label.textContent = message;
+        },
+        () => this.link === link && this.dd === menu,
+      );
+      if (!response) return;
+      res = response;
     } catch (e) {
       res = { success: false, error: String(e) };
     }
@@ -244,10 +255,19 @@ export class SocialOverlay {
       const go = async (e: Event) => {
         e.stopPropagation();
         e.preventDefault();
-        this.close();
-        const r = await send<{ success: boolean; error?: string; filename?: string }>({
-          type: 'social-download', url: link, format_id: f.id,
-        }).catch((err): { success: boolean; error?: string; filename?: string } => ({ success: false, error: String(err) }));
+        this.message('Preparing download…');
+        const menu = this.dd;
+        type Result = { success: boolean; error?: string; filename?: string };
+        const r = await awaitMediaTools<Result>(
+          () => send({ type: 'social-download', url: link, format_id: f.id }),
+          (message) => {
+            const label = this.dd?.querySelector('.dd-msg');
+            if (label) label.textContent = message;
+          },
+          () => this.link === link && this.dd === menu,
+        ).catch((err): Result => ({ success: false, error: String(err) }));
+        if (!r) return;
+        if (this.dd === menu) this.close();
         if (r.success) this.onToast('Sent to FDownly', r.filename || res.video.title);
         else this.onToast('FDownly could not download it', r.error || 'Unknown error');
       };

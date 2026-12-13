@@ -1,4 +1,27 @@
 {
+  "dependencies": {
+    "title": "Dependencies",
+    "intro": "Manage optional video tools. Tool actions take effect immediately. Save to apply automatic settings.",
+    "managed": "Managed by FDownly",
+    "system": "System installation",
+    "missing": "Not installed",
+    "working": "Working…",
+    "merge": "Joins video and audio tracks and inspects media files.",
+    "resolve": "Finds available video qualities on supported sites.",
+    "available": "Update available · {{version}}",
+    "unsupported": "Use a system installation on this platform.",
+    "privateCopy": "Install managed copy",
+    "install": "Install",
+    "confirm": "Remove managed copies of {{name}} and the previous version?",
+    "remove": "Remove",
+    "update": "Update",
+    "rollback": "Roll back",
+    "auto": "Install missing tools automatically",
+    "autoHint": "Download verified tools from GitHub when you request video qualities or select a split track.",
+    "check": "Check for updates in the background",
+    "checkHint": "Check managed yt-dlp daily and FFmpeg every 30 days. You choose when to install updates.",
+    "current": "Up to date"
+  },
   "about": {
     "buyCoffee": "Buy me a coffee",
     "checking": "Checking...",

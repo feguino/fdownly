@@ -1,4 +1,27 @@
 {
+  "dependencies": {
+    "title": "Dependencias",
+    "intro": "Gestiona herramientas de vídeo opcionales. Las acciones se aplican al instante. Guarda para aplicar los ajustes automáticos.",
+    "managed": "Gestionado por FDownly",
+    "system": "Instalación del sistema",
+    "missing": "Sin instalar",
+    "working": "En curso…",
+    "merge": "Une pistas de vídeo y audio y analiza archivos multimedia.",
+    "resolve": "Busca las calidades de vídeo disponibles en sitios compatibles.",
+    "available": "Actualización disponible · {{version}}",
+    "unsupported": "Usa una instalación del sistema en esta plataforma.",
+    "privateCopy": "Instalar copia gestionada",
+    "install": "Instalar",
+    "confirm": "¿Eliminar las copias gestionadas de {{name}} y la versión anterior?",
+    "remove": "Eliminar",
+    "update": "Actualizar",
+    "rollback": "Volver a la versión anterior",
+    "auto": "Instalar automáticamente las herramientas que faltan",
+    "autoHint": "Descarga herramientas verificadas de GitHub al consultar calidades o elegir pistas separadas.",
+    "check": "Buscar actualizaciones en segundo plano",
+    "checkHint": "Comprueba yt-dlp a diario y FFmpeg cada 30 días en las copias gestionadas. Tú decides cuándo actualizar.",
+    "current": "Al día"
+  },
   "about": {
     "buyCoffee": "Invítame a un café",
     "checking": "Comprobando...",

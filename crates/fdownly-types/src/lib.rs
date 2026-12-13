@@ -908,6 +908,10 @@ pub struct Settings {
     /// Also keep it awake when it runs on battery power.
     #[serde(default)]
     pub keep_awake_on_battery: bool,
+    #[serde(default)]
+    pub auto_install_tools: bool,
+    #[serde(default)]
+    pub check_tool_updates: bool,
     pub browser_integration_port: u16,
     pub remember_last_path: bool,
     /// Maximum number of automatic retries for failed downloads
@@ -1079,6 +1083,8 @@ impl Default for Settings {
             start_hidden: true,
             keep_awake: true,
             keep_awake_on_battery: false,
+            auto_install_tools: false,
+            check_tool_updates: false,
             browser_integration_port: 7899,
             remember_last_path: true,
             max_retries: 5,

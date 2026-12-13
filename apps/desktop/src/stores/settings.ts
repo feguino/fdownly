@@ -43,6 +43,8 @@ const defaultSettings: Settings = {
   start_hidden: true,
   keep_awake: true,
   keep_awake_on_battery: false,
+  auto_install_tools: false,
+  check_tool_updates: false,
   browser_integration_port: 7899,
   remember_last_path: true,
   max_retries: 5,

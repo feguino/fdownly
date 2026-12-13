@@ -194,6 +194,22 @@ impl Manager {
         }
         let _ = fs::remove_dir(dir);
     }
+    pub fn can_rollback(&self, t: Tool) -> Result<bool> {
+        Ok(self
+            .state(t)?
+            .and_then(|s| s.previous)
+            .is_some_and(|r| self.valid(t, &r)))
+    }
+
+    /// Metadata only. Checking never downloads an executable or changes the active copy.
+    pub async fn available_update(&self, t: Tool) -> Result<Option<String>> {
+        let Some(state) = self.state(t)? else {
+            return Ok(None);
+        };
+        let (_, candidate) = package::latest(t).await?;
+        Ok((candidate.digest != state.active.digest).then_some(candidate.version))
+    }
+
     /// An update skips tools that have no managed copy. Reports received and total bytes.
     pub async fn install(
         &self,

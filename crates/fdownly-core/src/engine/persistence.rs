@@ -165,6 +165,10 @@ impl DownloadDatabase {
             .ok();
 
         // Migration: BitTorrent options (JSON; NULL = defaults)
+        sqlx::query("ALTER TABLE settings ADD COLUMN auto_install_tools INTEGER NOT NULL DEFAULT 0")
+            .execute(pool).await.ok();
+        sqlx::query("ALTER TABLE settings ADD COLUMN check_tool_updates INTEGER NOT NULL DEFAULT 0")
+            .execute(pool).await.ok();
         sqlx::query("ALTER TABLE settings ADD COLUMN torrent_settings TEXT")
             .execute(pool)
             .await
@@ -761,6 +765,8 @@ impl DownloadDatabase {
                     start_hidden: row.try_get::<i64, _>("start_hidden").map(|v| v != 0).unwrap_or(true),
                     keep_awake: row.try_get::<i64, _>("keep_awake").map(|v| v != 0).unwrap_or(true),
                     keep_awake_on_battery: row.try_get::<i64, _>("keep_awake_on_battery").map(|v| v != 0).unwrap_or(false),
+                    auto_install_tools: row.try_get("auto_install_tools").unwrap_or(false),
+                    check_tool_updates: row.try_get("check_tool_updates").unwrap_or(false),
                     browser_integration_port: row.get::<i64, _>("browser_integration_port") as u16,
                     remember_last_path: row.get::<i64, _>("remember_last_path") != 0,
                     max_retries: row.get::<i64, _>("max_retries") as u32,
@@ -823,8 +829,8 @@ impl DownloadDatabase {
                 global_speed_limit, theme, dev_mode, minimize_to_tray, start_on_boot,
                 browser_integration_port, remember_last_path, max_retries, retry_delay_seconds,
                 proxy_settings, language, font, temp_storage, connection_limits, torrent_settings,
-                start_hidden, keep_awake, keep_awake_on_battery
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                start_hidden, keep_awake, keep_awake_on_battery, auto_install_tools, check_tool_updates
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 default_download_path = excluded.default_download_path,
                 max_concurrent_downloads = excluded.max_concurrent_downloads,
@@ -846,7 +852,9 @@ impl DownloadDatabase {
                 torrent_settings = excluded.torrent_settings,
                 start_hidden = excluded.start_hidden,
                 keep_awake = excluded.keep_awake,
-                keep_awake_on_battery = excluded.keep_awake_on_battery
+                keep_awake_on_battery = excluded.keep_awake_on_battery,
+                auto_install_tools = excluded.auto_install_tools,
+                check_tool_updates = excluded.check_tool_updates
             "#,
         )
         .bind(settings.default_download_path.to_string_lossy().to_string())
@@ -870,6 +878,8 @@ impl DownloadDatabase {
         .bind(settings.start_hidden as i64)
         .bind(settings.keep_awake as i64)
         .bind(settings.keep_awake_on_battery as i64)
+        .bind(settings.auto_install_tools)
+        .bind(settings.check_tool_updates)
         .execute(&self.pool)
         .await?;
         
@@ -1161,6 +1171,26 @@ async fn social_metadata_survives_reopen() {
     assert_eq!(saved.referrer, d.referrer);
     assert_eq!(saved.social_audio, d.social_audio);
     assert!(!serde_json::to_value(&saved).unwrap().as_object().unwrap().contains_key("social_audio"));
+    db.pool.close().await;
+    std::fs::remove_file(file).unwrap();
+}
+#[cfg(test)]
+#[tokio::test]
+async fn tool_preferences_are_opt_in_and_survive_restart() {
+    let file = std::env::temp_dir().join(format!("fdownly-{}.sqlite", Uuid::new_v4()));
+    let db = DownloadDatabase::new(&file).await.unwrap();
+    let mut settings = db.load_settings().await.unwrap();
+    assert!(!settings.auto_install_tools && !settings.check_tool_updates);
+    settings.auto_install_tools = true;
+    db.save_settings(&settings).await.unwrap();
+    let saved = db.load_settings().await.unwrap();
+    assert!(saved.auto_install_tools && !saved.check_tool_updates);
+    settings.check_tool_updates = true;
+    db.save_settings(&settings).await.unwrap();
+    db.pool.close().await;
+    let db = DownloadDatabase::new(&file).await.unwrap();
+    let saved = db.load_settings().await.unwrap();
+    assert!(saved.auto_install_tools && saved.check_tool_updates);
     db.pool.close().await;
     std::fs::remove_file(file).unwrap();
 }
