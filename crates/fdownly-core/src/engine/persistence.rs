@@ -277,10 +277,16 @@ impl DownloadDatabase {
             ("referrer", "ALTER TABLE downloads ADD COLUMN referrer TEXT"),
             ("social_audio", "ALTER TABLE downloads ADD COLUMN social_audio TEXT"),
         ] {
-            let exists: i64 = sqlx::query_scalar("SELECT count(*) FROM pragma_table_info('downloads') WHERE name = ?")
-                .bind(column).fetch_one(pool).await?;
-            if exists == 0 {
-                sqlx::query(migration).execute(pool).await?;
+            let exists = || sqlx::query_scalar::<_, i64>(
+                "SELECT count(*) FROM pragma_table_info('downloads') WHERE name = ?",
+            ).bind(column).fetch_one(pool);
+            if exists().await? == 0 {
+                if let Err(error) = sqlx::query(migration).execute(pool).await {
+                    // Another CLI or desktop process may have added it after our check.
+                    if exists().await? == 0 {
+                        return Err(error.into());
+                    }
+                }
             }
         }
         // Migration: chosen quality and referrer of streaming downloads.

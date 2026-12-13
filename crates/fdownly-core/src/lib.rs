@@ -20,6 +20,7 @@ pub mod secrets;
 mod share;
 pub mod metalink;
 pub mod mirrors;
+pub mod dependencies;
 pub mod disk;
 mod engine;
 mod error;

@@ -33,8 +33,8 @@ pub(crate) fn temp_dir(destination: &Path, id: Uuid) -> PathBuf {
     destination.join(format!(".dlman_hls_{id}"))
 }
 
-fn ffmpeg() -> tokio::process::Command {
-    let mut command = tokio::process::Command::new("ffmpeg");
+fn ffmpeg() -> Option<tokio::process::Command> {
+    let mut command = tokio::process::Command::new(crate::dependencies::find_tool("ffmpeg")?);
     command
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -42,13 +42,18 @@ fn ffmpeg() -> tokio::process::Command {
         .kill_on_drop(true);
     #[cfg(windows)]
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    command
+    Some(command)
 }
 
 /// Refuse up front what could not be finished: two tracks need ffmpeg.
 pub(crate) async fn check_tools(source: &StreamSource) -> Result<(), FDownlyError> {
-    if source.tracks.len() < 2 || ffmpeg().arg("-version").status().await.is_ok_and(|s| s.success()) {
+    if source.tracks.len() < 2 {
         return Ok(());
+    }
+    if let Some(mut cmd) = ffmpeg() {
+        if cmd.arg("-version").status().await.is_ok_and(|s| s.success()) {
+            return Ok(());
+        }
     }
     Err(FDownlyError::UnsupportedStream(
         "its video and sound are separate, and joining them needs ffmpeg. Install ffmpeg and try again",
@@ -57,7 +62,7 @@ pub(crate) async fn check_tools(source: &StreamSource) -> Result<(), FDownlyErro
 
 /// Copy the tracks into one file of the kind `output` is named after.
 async fn remux(tracks: &[PathBuf], output: &Path) -> Result<(), String> {
-    let mut command = ffmpeg();
+    let mut command = ffmpeg().ok_or("FFmpeg is missing")?;
     command.arg("-y");
     for track in tracks {
         command.arg("-i").arg(track);

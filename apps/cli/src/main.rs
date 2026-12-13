@@ -7,6 +7,7 @@ mod config_backup;
 mod output;
 mod progress;
 mod transfer;
+mod tools;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -44,6 +45,11 @@ enum OutputFormat {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Manage optional video tools independently of the download database
+    Tools {
+        #[command(subcommand)]
+        action: tools::Action,
+    },
     /// Add a download to the list, or download it at once with --now
     Add {
         /// URL to download
@@ -233,6 +239,11 @@ enum ConfigAction {
 async fn main() -> Result<ExitCode> {
     let cli = Cli::parse();
 
+    if let Commands::Tools { action } = cli.command {
+        tools::run(action, cli.output).await?;
+        return Ok(ExitCode::SUCCESS);
+    }
+
     // Determine data directory
     let data_dir = cli.data_dir
         .or_else(|| std::env::var_os("DLMAN_DATA_DIR").map(PathBuf::from))
@@ -248,6 +259,7 @@ async fn main() -> Result<ExitCode> {
 
     // Execute command
     match cli.command {
+        Commands::Tools { .. } => unreachable!(),
         Commands::Add {
             url,
             output,

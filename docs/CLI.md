@@ -24,6 +24,36 @@ cargo build --release -p fdownly-cli
 cargo install --path apps/cli
 ```
 
+## Optional video tools
+
+The CLI and desktop app share a tool directory. The CLI manages these files without opening the downloads database. Use the same OS account as the desktop app.
+
+```bash
+fdownly tools list
+fdownly --output json tools list
+fdownly tools install yt-dlp
+fdownly tools install ffmpeg
+fdownly tools update
+fdownly tools update yt-dlp
+fdownly tools rollback ffmpeg
+fdownly tools remove yt-dlp
+```
+
+- **List** checks for managed programs and system executables offline. The version field identifies the managed release, or its asset timestamp for rolling FFmpeg builds. System versions are not probed.
+- **Install** downloads a private copy. FFmpeg includes FFprobe. Managed copies take precedence over system tools. Removing a managed copy restores system lookup.
+- **Update** checks managed tools only. Run it explicitly. FDownly compares SHA-256 digests and skips unchanged releases. Rollback switches between the last two installed versions without network access.
+- **Remove** deactivates the managed program and deletes its managed binaries. Close running tools first. System programs and PATH are left alone.
+
+Packages come from [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases) and [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases). FDownly checks the size and SHA-256 reported by GitHub before extraction and runs a version check before activation. This relies on the upstream release accounts and GitHub metadata. No independent publisher signatures are verified.
+
+| Platform | Tool directory | Managed downloads |
+|---|---|---|
+| Windows | `%LOCALAPPDATA%\com.feguens.fdownly\tools` | yt-dlp, FFmpeg |
+| Linux | `$XDG_DATA_HOME/com.feguens.fdownly/tools` (default under `~/.local/share`) | yt-dlp, FFmpeg |
+| macOS | `~/Library/Application Support/com.feguens.fdownly/tools` | yt-dlp. Install FFmpeg separately on PATH. |
+
+The managed targets are x64 and ARM64. For Windows portable mode, put the CLI beside the desktop executable and its `portable.flag`. Both use the adjacent `tools` directory. The download database option `--data-dir` does not change the tool directory.
+
 ## Data folder
 
 The CLI has its **own** data folder, separate from the desktop app's:

@@ -1,6 +1,13 @@
 # Third-party notices
 
-DLMan's desktop app includes the following works, under their own licences.
+FDownly's desktop app includes the following works, under their own licences.
+
+## Optional video tools
+
+FDownly can download these programs separately on request. The upstream releases include their own licensing information.
+
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp#licensing)
+- [FFmpeg and FFprobe](https://ffmpeg.org/legal.html), using [FFmpeg-Builds LGPL packages](https://github.com/FFmpeg-Builds/FFmpeg-Builds)
 
 ## Hugeicons, Stroke Rounded free set
 

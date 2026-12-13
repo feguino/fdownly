@@ -299,6 +299,6 @@ Pair the extension with FDownly and open a public YouTube video or Short, Facebo
 
 The extension sends the page URL and quality selection to the desktop app. It does not send browser cookies for this feature. Private and login-only videos are unsupported. An excluded site or disabled extension hides the button.
 
-For best results install yt-dlp on the desktop PATH and restart FDownly. Install FFmpeg for qualities with separate audio and video tracks. FDownly combines those tracks before reporting completion. If a signed link expires, reopen the menu and select the quality again.
+Use [the CLI tool manager](CLI.md#optional-video-tools) to install yt-dlp and FFmpeg, or install them on the desktop PATH. FFmpeg is needed for qualities with separate audio and video tracks. FDownly combines those tracks before reporting completion. If a signed link expires, reopen the menu and select the quality again.
 
 Adapted from [GovarJabbar’s DLMan contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).

@@ -871,20 +871,7 @@ pub async fn fetch_ranged(url: &str, dest: &std::path::Path) -> Result<(), Strin
     }
 }
 
-/// A tool on PATH or in the usual install places (a GUI app's PATH lacks Homebrew's).
-pub fn find_tool(name: &str) -> Option<std::path::PathBuf> {
-    let exe = if cfg!(windows) {
-        format!("{name}.exe")
-    } else {
-        name.to_string()
-    };
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&path)
-        .chain(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"].map(Into::into))
-        .filter(|d| d.is_absolute())
-        .map(|d: std::path::PathBuf| d.join(&exe))
-        .find(|p| p.is_file())
-}
+pub use crate::dependencies::find_tool;
 
 pub(crate) async fn join_tracks(
     url: &str,
