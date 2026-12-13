@@ -44,6 +44,12 @@ fdownly tools remove yt-dlp
 - **Update** checks managed tools only. Run it explicitly. FDownly compares SHA-256 digests and skips unchanged releases. Rollback switches between the last two installed versions without network access.
 - **Remove** deactivates the managed program and deletes its managed binaries. Close running tools first. System programs and PATH are left alone.
 
+### Recovery after an interrupted installation
+
+FDownly keeps the current release active until the new package passes verification and each program responds to its version check. The next install, update, rollback or removal for that tool cleans up marked partial downloads. A status check does not modify files.
+
+If a managed executable goes missing, FDownly tries the previous release, then the system PATH. New installations also record executable sizes to detect truncation. FFmpeg and FFprobe must both pass these checks for a managed release to be usable. Update checks compare against the managed release actually in use. To restore a missing or incomplete release, run `fdownly tools install yt-dlp` or `fdownly tools install ffmpeg`.
+
 Packages come from [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases) and [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases). FDownly checks the size and SHA-256 reported by GitHub before extraction and runs a version check before activation. This relies on the upstream release accounts and GitHub metadata. No independent publisher signatures are verified.
 
 | Platform | Tool directory | Managed downloads |

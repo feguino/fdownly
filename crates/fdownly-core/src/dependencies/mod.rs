@@ -1,4 +1,4 @@
-//! Optional media tools. Only an explicit install/update contacts a release server.
+//! Optional media tools. Local lookup and recovery never contact a release server.
 mod package;
 use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -80,6 +80,9 @@ struct Release {
     id: Uuid,
     version: String,
     digest: String,
+    // Older installations predate the per-program truncation check.
+    #[serde(default)]
+    sizes: Option<Vec<u64>>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 struct State {
@@ -115,26 +118,36 @@ impl Manager {
     }
     fn valid(&self, t: Tool, r: &Release) -> bool {
         let dir = self.dir(t).join(r.id.to_string());
-        t.programs()
-            .iter()
-            .all(|name| usable(&dir.join(executable(name))))
+        t.programs().iter().enumerate().all(|(i, name)| {
+            let path = dir.join(executable(name));
+            usable(&path)
+                && r.sizes.as_ref().is_none_or(|sizes| {
+                    sizes
+                        .get(i)
+                        .is_some_and(|size| path.metadata().is_ok_and(|m| m.len() == *size))
+                })
+        })
+    }
+    // Update checks must compare against the same copy that downloads run.
+    fn usable_release(&self, t: Tool) -> Result<Option<Release>> {
+        Ok(self.state(t)?.and_then(|state| {
+            std::iter::once(state.active)
+                .chain(state.previous)
+                .find(|r| self.valid(t, r))
+        }))
     }
     pub fn status(&self, t: Tool) -> Result<Status> {
-        if let Some(state) = self.state(t)? {
-            for r in std::iter::once(state.active).chain(state.previous) {
-                if self.valid(t, &r) {
-                    return Ok(Status {
-                        tool: t.name(),
-                        source: "managed",
-                        path: Some(
-                            self.dir(t)
-                                .join(r.id.to_string())
-                                .join(executable(t.name())),
-                        ),
-                        version: Some(r.version),
-                    });
-                }
-            }
+        if let Some(r) = self.usable_release(t)? {
+            return Ok(Status {
+                tool: t.name(),
+                source: "managed",
+                path: Some(
+                    self.dir(t)
+                        .join(r.id.to_string())
+                        .join(executable(t.name())),
+                ),
+                version: Some(r.version),
+            });
         }
         let path = system(t.name());
         Ok(Status {
@@ -155,19 +168,86 @@ impl Manager {
             .open(dir.join("install.lock"))?;
         f.try_lock()
             .context("Another tool operation is in progress")?;
+        self.recover_pending(t)?;
         Ok(f)
+    }
+
+    // A process can exit on either side of the atomic active.json rename.
+    // Only prune marked candidates, and never follow directory links.
+    fn recover_pending(&self, t: Tool) -> Result<()> {
+        let state = self.state(t)?;
+        for entry in fs::read_dir(self.dir(t))? {
+            let entry = entry?;
+            if !entry.file_type()?.is_dir() {
+                continue;
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                if entry.metadata()?.file_attributes() & 0x400 != 0 {
+                    continue; // FILE_ATTRIBUTE_REPARSE_POINT includes junctions.
+                }
+            }
+            let Ok(id) = Uuid::parse_str(&entry.file_name().to_string_lossy()) else {
+                continue;
+            };
+            let dir = entry.path();
+            let marker = dir.join(".pending");
+            if !marker.is_file() {
+                continue;
+            }
+            if state.as_ref().is_some_and(|s| {
+                s.active.id == id || s.previous.as_ref().is_some_and(|prev| prev.id == id)
+            }) {
+                let _ = fs::remove_file(marker);
+            } else {
+                Self::clean_candidate(t, &dir);
+            }
+        }
+        Ok(())
+    }
+
+    fn clean_candidate(t: Tool, dir: &Path) {
+        for name in t
+            .programs()
+            .iter()
+            .map(|n| executable(n))
+            .chain(["package".into()])
+        {
+            if let Err(e) = fs::remove_file(dir.join(name)) {
+                if e.kind() != io::ErrorKind::NotFound {
+                    return; // Keep the marker for another attempt when the file is unlocked.
+                }
+            }
+        }
+        let _ = fs::remove_file(dir.join(".pending"));
+        let _ = fs::remove_dir(dir);
     }
     fn activate(&self, t: Tool, state: &State) -> Result<()> {
         ensure!(self.valid(t, &state.active), "Incomplete tool package");
         let dir = self.dir(t);
         let tmp = dir.join(format!("{}.tmp", Uuid::new_v4()));
-        fs::write(&tmp, serde_json::to_vec(state)?)?;
-        fs::rename(tmp, dir.join("active.json"))?;
+        let mut file = fs::File::create_new(&tmp)?;
+        let result = (|| -> Result<()> {
+            serde_json::to_writer(&mut file, state)?;
+            file.sync_all()?;
+            drop(file);
+            fs::rename(&tmp, dir.join("active.json"))?;
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(tmp);
+        }
+        result?;
         Ok(())
     }
     pub fn rollback(&self, t: Tool) -> Result<Status> {
         let _guard = self.lock(t)?;
         let s = self.state(t)?.context("No managed installation")?;
+        ensure!(
+            self.valid(t, &s.active),
+            "Already using the fallback version or no usable copy remains"
+        );
         self.activate(
             t,
             &State {
@@ -197,17 +277,18 @@ impl Manager {
     pub fn can_rollback(&self, t: Tool) -> Result<bool> {
         Ok(self
             .state(t)?
+            .filter(|s| self.valid(t, &s.active))
             .and_then(|s| s.previous)
             .is_some_and(|r| self.valid(t, &r)))
     }
 
     /// Metadata only. Checking never downloads an executable or changes the active copy.
     pub async fn available_update(&self, t: Tool) -> Result<Option<String>> {
-        let Some(state) = self.state(t)? else {
+        let Some(installed) = self.usable_release(t)? else {
             return Ok(None);
         };
         let (_, candidate) = package::latest(t).await?;
-        Ok((candidate.digest != state.active.digest).then_some(candidate.version))
+        Ok((candidate.digest != installed.digest).then_some(candidate.version))
     }
 
     /// An update skips tools that have no managed copy. Reports received and total bytes.
@@ -228,15 +309,23 @@ impl Manager {
                 return self.status(t);
             }
         }
-        let r = Release {
+        let mut r = Release {
             id: Uuid::new_v4(),
             version: asset.version.clone(),
             digest: asset.digest.clone(),
+            sizes: None,
         };
         let dir = self.dir(t).join(r.id.to_string());
         fs::create_dir(&dir)?;
         let result = async {
+            fs::File::create_new(dir.join(".pending"))?;
             package::install(client, asset, t, dir.clone(), progress).await?;
+            r.sizes = Some(
+                t.programs()
+                    .iter()
+                    .map(|name| fs::metadata(dir.join(executable(name))).map(|m| m.len()))
+                    .collect::<io::Result<_>>()?,
+            );
             for name in t.programs() {
                 let mut cmd = tokio::process::Command::new(dir.join(executable(name)));
                 cmd.arg(if t == Tool::YtDlp {
@@ -267,6 +356,7 @@ impl Manager {
                     previous: previous.clone(),
                 },
             )?;
+            let _ = fs::remove_file(dir.join(".pending"));
             if let Some(s) = old {
                 for v in std::iter::once(s.active).chain(s.previous) {
                     if previous.as_ref().map(|p| p.id) != Some(v.id) {
@@ -278,8 +368,7 @@ impl Manager {
         }
         .await;
         if let Err(e) = result {
-            let _ = fs::remove_file(dir.join("package"));
-            self.discard(t, &r);
+            Self::clean_candidate(t, &dir);
             return Err(e);
         }
         self.status(t)
@@ -304,6 +393,82 @@ mod tests {
     use super::*;
 
     #[test]
+    fn interrupted_install_preserves_committed_and_unrelated_files() -> Result<()> {
+        let manager = Manager {
+            root: std::env::temp_dir().join(format!("fdownly-test-{}", Uuid::new_v4())),
+        };
+        let t = Tool::Ffmpeg;
+        let root = manager.dir(t);
+        let guard = manager.lock(t)?;
+        let make = || -> Result<Release> {
+            let id = Uuid::new_v4();
+            let dir = root.join(id.to_string());
+            fs::create_dir(&dir)?;
+            fs::write(dir.join(".pending"), b"")?;
+            for name in t.programs() {
+                let path = dir.join(executable(name));
+                fs::write(&path, b"fixture")?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
+                }
+            }
+            Ok(Release {
+                id,
+                version: id.to_string(),
+                digest: id.to_string(),
+                sizes: Some(vec![7, 7]),
+            })
+        };
+        let active = make()?;
+        let previous = make()?;
+        manager.activate(
+            t,
+            &State {
+                active: active.clone(),
+                previous: Some(previous.clone()),
+            },
+        )?;
+        let abandoned = root.join(make()?.id.to_string());
+        fs::write(abandoned.join("package"), b"partial")?;
+        let unrelated = root.join(make()?.id.to_string());
+        fs::write(unrelated.join("notes"), b"keep")?;
+        drop(guard);
+        drop(manager.lock(t)?);
+        assert!(!abandoned.exists());
+        assert_eq!(fs::read(unrelated.join("notes"))?, b"keep");
+        for r in [&active, &previous] {
+            assert!(manager.valid(t, r));
+            assert!(!root.join(r.id.to_string()).join(".pending").exists());
+        }
+        // A partial ffprobe invalidates the pair, even when ffmpeg is intact.
+        fs::write(
+            root.join(active.id.to_string()).join(executable("ffprobe")),
+            b"x",
+        )?;
+        assert_eq!(manager.usable_release(t)?.unwrap().id, previous.id);
+        assert!(manager.rollback(t).is_err());
+        assert!(manager
+            .activate(
+                t,
+                &State {
+                    active,
+                    previous: None
+                }
+            )
+            .is_err());
+        assert_eq!(manager.usable_release(t)?.unwrap().id, previous.id);
+        manager.remove(t)?;
+        fs::remove_file(unrelated.join("notes"))?;
+        fs::remove_dir(unrelated)?;
+        fs::remove_file(root.join("install.lock"))?;
+        fs::remove_dir(root)?;
+        fs::remove_dir(manager.root)?;
+        Ok(())
+    }
+
+    #[test]
     fn activation_is_atomic_and_reversible() -> Result<()> {
         let manager = Manager {
             root: std::env::temp_dir().join(format!("fdownly-test-{}", Uuid::new_v4())),
@@ -317,6 +482,7 @@ mod tests {
                 id: Uuid::new_v4(),
                 version: version.into(),
                 digest: version.into(),
+                sizes: Some(vec![7]),
             };
             let dir = manager.dir(t).join(r.id.to_string());
             fs::create_dir(&dir)?;
@@ -346,6 +512,17 @@ mod tests {
             },
         )?;
         assert_eq!(manager.status(t)?.version.as_deref(), Some("2"));
+        assert!(manager.can_rollback(t)?);
+        let binary = manager
+            .dir(t)
+            .join(b.id.to_string())
+            .join(executable(t.name()));
+        let missing = binary.with_extension("missing");
+        fs::rename(&binary, &missing)?;
+        assert_eq!(manager.status(t)?.version.as_deref(), Some("1"));
+        assert_eq!(manager.usable_release(t)?.unwrap().digest, a.digest);
+        assert!(!manager.can_rollback(t)?);
+        fs::rename(missing, binary)?;
         assert_eq!(manager.rollback(t)?.version.as_deref(), Some("1"));
         manager.discard(t, &b);
         assert!(manager.rollback(t).is_err());

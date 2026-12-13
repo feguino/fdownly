@@ -4,6 +4,7 @@
 
 ### Added
 
+- Recover interrupted media tool installations and detect truncated executables in newly installed releases. Update checks now follow the working fallback version.
 - Use Settings → Dependencies to manage video tools, enable on-demand installation from the paired extension and check for updates in the background.
 - Manage optional yt-dlp and FFmpeg installations with `fdownly tools`. The desktop app automatically detects these copies.
 - Choose a quality for public YouTube, Facebook and TikTok videos from the paired browser extension. Adapted from [GovarJabbar’s contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).
