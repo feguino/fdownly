@@ -1,20 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { settingsStorage } from '@/lib/storage';
 import type { ExtensionSettings } from '@/types';
 import { DEFAULT_EXTENSION_SETTINGS } from '@/types';
-import {
-  Download,
-  Settings,
-  Globe,
-  Zap,
-  Save,
-  RotateCcw,
-  CheckCircle,
-  X,
-  Plus,
-  FileType,
-} from 'lucide-react';
+import { CheckCircle, Loader, Plus, RotateCcw, X } from '@/components/icons';
+import { Button, IconButton, Input, Switch } from '@/components/ui';
 import { PairingSection } from './PairingSection';
+import { Card } from './Card';
 import { normalizeSiteRule } from '@/lib/site-rules';
 
 export default function App() {
@@ -28,11 +19,9 @@ export default function App() {
     settingsStorage.get().then(setSettings);
   }, []);
 
-  // Detect theme
   const isDark =
     settings?.theme === 'dark' ||
-    (settings?.theme === 'system' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
+    (settings?.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const handleSave = async () => {
     if (settings) {
@@ -46,53 +35,34 @@ export default function App() {
     setSettings({ ...DEFAULT_EXTENSION_SETTINGS });
   };
 
-  const updateSetting = <K extends keyof ExtensionSettings>(
-    key: K,
-    value: ExtensionSettings[K]
-  ) => {
-    if (settings) {
-      setSettings({ ...settings, [key]: value });
-    }
+  const updateSetting = <K extends keyof ExtensionSettings>(key: K, value: ExtensionSettings[K]) => {
+    if (settings) setSettings({ ...settings, [key]: value });
   };
 
   const addDisabledSite = () => {
     if (!newSite.trim() || !settings) return;
     const rule = normalizeSiteRule(newSite);
     if (!rule) {
-      setSiteError(`"${newSite.trim()}" is not a valid rule. Use a host such as example.com, *.example.com or example.com/videos/*.`);
+      setSiteError(`"${newSite.trim()}" isn't a valid rule. Use a host such as example.com, *.example.com or example.com/videos/*.`);
       return;
     }
     setSiteError(null);
     if (!settings.disabledSites.includes(rule)) {
-      setSettings({
-        ...settings,
-        disabledSites: [...settings.disabledSites, rule],
-      });
+      setSettings({ ...settings, disabledSites: [...settings.disabledSites, rule] });
     }
     setNewSite('');
   };
 
   const removeDisabledSite = (site: string) => {
-    if (settings) {
-      setSettings({
-        ...settings,
-        disabledSites: settings.disabledSites.filter((s) => s !== site),
-      });
-    }
+    if (settings) setSettings({ ...settings, disabledSites: settings.disabledSites.filter((s) => s !== site) });
   };
 
   const addPattern = () => {
     if (newPattern.trim() && settings) {
-      // Ensure it starts with a dot
       let pattern = newPattern.trim().toLowerCase();
-      if (!pattern.startsWith('.') && !pattern.startsWith('*')) {
-        pattern = '.' + pattern;
-      }
+      if (!pattern.startsWith('.') && !pattern.startsWith('*')) pattern = '.' + pattern;
       if (!settings.interceptPatterns.includes(pattern)) {
-        setSettings({
-          ...settings,
-          interceptPatterns: [...settings.interceptPatterns, pattern],
-        });
+        setSettings({ ...settings, interceptPatterns: [...settings.interceptPatterns, pattern] });
       }
       setNewPattern('');
     }
@@ -100,358 +70,223 @@ export default function App() {
 
   const removePattern = (pattern: string) => {
     if (settings) {
-      setSettings({
-        ...settings,
-        interceptPatterns: settings.interceptPatterns.filter((p) => p !== pattern),
-      });
+      setSettings({ ...settings, interceptPatterns: settings.interceptPatterns.filter((p) => p !== pattern) });
     }
   };
 
   const resetPatterns = () => {
-    if (settings) {
-      setSettings({
-        ...settings,
-        interceptPatterns: DEFAULT_EXTENSION_SETTINGS.interceptPatterns,
-      });
-    }
+    if (settings) setSettings({ ...settings, interceptPatterns: DEFAULT_EXTENSION_SETTINGS.interceptPatterns });
   };
 
   if (!settings) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="flex min-h-screen items-center justify-center bg-ground text-muted-foreground">
+        <Loader className="h-6 w-6 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className={`${isDark ? 'dark' : ''}`}>
-      <div className="min-h-screen bg-background text-foreground">
-        <div className="w-full max-w-4xl mx-auto py-8 px-6">
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center">
-              <Download className="w-7 h-7 text-primary-foreground" />
-            </div>
+    <div className={isDark ? 'dark' : ''}>
+      <div className="min-h-screen bg-ground text-foreground">
+        <header className="border-b bg-background">
+          <div className="mx-auto flex max-w-2xl items-center gap-3 px-6 py-5">
+            <img src="/icon/48.png" alt="" className="h-10 w-10" />
             <div>
-              <h1 className="text-2xl font-bold">FDownly Extension Settings</h1>
-              <p className="text-muted-foreground">
-                Configure how the extension behaves
-              </p>
+              <h1 className="text-xl font-semibold tracking-tight">FDownly for your browser</h1>
+              <p className="text-sm text-muted-foreground">Choose which downloads go to the FDownly app.</p>
             </div>
           </div>
+        </header>
 
-          {/* Save notification */}
-          {saved && (
-            <div className="mb-6 flex items-center gap-2 text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-4 py-2 rounded-lg">
-              <CheckCircle className="w-5 h-5" />
-              <span>Settings saved successfully!</span>
-            </div>
-          )}
-
+        <main className="mx-auto max-w-2xl space-y-4 px-6 py-6 pb-28">
           <PairingSection />
 
-          {/* General Settings */}
-          <section className="mb-8">
-            <h2 className="flex items-center gap-2 text-lg font-semibold mb-4">
-              <Settings className="w-5 h-5" />
-              General
-            </h2>
+          <Card title="General">
+            <Row label="Send downloads to FDownly" hint="Turn the extension on or off in this browser.">
+              <Switch checked={settings.enabled} onCheckedChange={(v) => updateSetting('enabled', v)} aria-label="Send downloads to FDownly" />
+            </Row>
+            <Row label="Take over matching downloads" hint="Send downloads that match your file types without asking.">
+              <Switch checked={settings.autoIntercept} onCheckedChange={(v) => updateSetting('autoIntercept', v)} aria-label="Take over matching downloads" />
+            </Row>
+            <Row label="App port" hint="The port FDownly listens on. Change it only if you changed it in the app.">
+              <Input
+                type="number"
+                value={settings.port}
+                onChange={(e) => updateSetting('port', parseInt(e.target.value) || 7899)}
+                aria-label="App port"
+                className="w-24 tabular-nums"
+              />
+            </Row>
+            <Row label="Theme" hint="How the popup and this page look.">
+              <select
+                value={settings.theme}
+                onChange={(e) => updateSetting('theme', e.target.value as ExtensionSettings['theme'])}
+                aria-label="Theme"
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="system">Match system</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </Row>
+          </Card>
 
-            <div className="space-y-4 bg-card border rounded-lg p-4">
-              {/* Enabled */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Enable Extension</p>
-                  <p className="text-sm text-muted-foreground">
-                    Turn the extension on or off
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.enabled}
-                    onChange={(e) => updateSetting('enabled', e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted rounded-full peer peer-checked:bg-primary peer-focus:ring-2 peer-focus:ring-primary/50 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-                </label>
-              </div>
+          <Card title="When FDownly isn't available">
+            <Row label="Download in the browser instead" hint="If the app isn't running, the browser keeps the download.">
+              <Switch checked={settings.fallbackToBrowser} onCheckedChange={(v) => updateSetting('fallbackToBrowser', v)} aria-label="Download in the browser instead" />
+            </Row>
+            <Row label="Show notifications" hint="Tell me when a download is sent to FDownly or stays in the browser.">
+              <Switch checked={settings.showNotifications} onCheckedChange={(v) => updateSetting('showNotifications', v)} aria-label="Show notifications" />
+            </Row>
+          </Card>
 
-              {/* Auto Intercept */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Auto-Intercept Downloads</p>
-                  <p className="text-sm text-muted-foreground">
-                    Automatically capture downloads matching file patterns
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.autoIntercept}
-                    onChange={(e) =>
-                      updateSetting('autoIntercept', e.target.checked)
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-                </label>
-              </div>
-
-              {/* Port */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Connection Port</p>
-                  <p className="text-sm text-muted-foreground">
-                    Port for connecting to FDownly desktop app
-                  </p>
-                </div>
-                <input
-                  type="number"
-                  value={settings.port}
-                  onChange={(e) =>
-                    updateSetting('port', parseInt(e.target.value) || 7899)
-                  }
-                  className="w-24 px-3 py-1.5 text-sm bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50"
-                />
-              </div>
-
-              {/* Theme */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Theme</p>
-                  <p className="text-sm text-muted-foreground">
-                    Extension color scheme
-                  </p>
-                </div>
-                <select
-                  value={settings.theme}
-                  onChange={(e) =>
-                    updateSetting('theme', e.target.value as ExtensionSettings['theme'])
-                  }
-                  className="px-3 py-1.5 text-sm bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50"
-                >
-                  <option value="system">System</option>
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
-                </select>
-              </div>
-            </div>
-          </section>
-
-          {/* Behavior Settings */}
-          <section className="mb-8">
-            <h2 className="flex items-center gap-2 text-lg font-semibold mb-4">
-              <Zap className="w-5 h-5" />
-              Behavior
-            </h2>
-
-            <div className="space-y-4 bg-card border rounded-lg p-4">
-              {/* Fallback to Browser */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Fallback to Browser</p>
-                  <p className="text-sm text-muted-foreground">
-                    Use browser downloads when FDownly is not running
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.fallbackToBrowser}
-                    onChange={(e) =>
-                      updateSetting('fallbackToBrowser', e.target.checked)
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-                </label>
-              </div>
-
-              {/* Notifications */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Show Notifications</p>
-                  <p className="text-sm text-muted-foreground">
-                    Display notifications for downloads
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.showNotifications}
-                    onChange={(e) =>
-                      updateSetting('showNotifications', e.target.checked)
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-                </label>
-              </div>
-            </div>
-          </section>
-
-          {/* Disabled Sites */}
-          <section className="mb-8">
-            <h2 className="flex items-center gap-2 text-lg font-semibold mb-4">
-              <Globe className="w-5 h-5" />
-              Disabled Sites
-            </h2>
-
-            <div className="bg-card border rounded-lg p-4">
-              <p className="text-sm text-muted-foreground mb-2">
-                On these sites FDownly does not take over downloads, show video buttons or
-                detect streams. Right-click menu commands still work.
-              </p>
-              <ul className="text-xs text-muted-foreground mb-4 space-y-0.5 list-disc pl-5">
-                <li><code>example.com</code> — only that host (not www.example.com)</li>
-                <li><code>*.example.com</code> — its subdomains (add example.com too for the main site)</li>
-                <li><code>https://example.com</code> — only HTTPS pages</li>
-                <li><code>example.com/videos/*</code> — only pages under /videos/</li>
-              </ul>
-
-              <div className="flex gap-2 mb-4">
-                <input
-                  type="text"
+          <Card
+            title="Sites FDownly ignores"
+            description="On these sites FDownly doesn't take over downloads, show video buttons or detect streams. Right-click commands still work."
+          >
+            <div className="py-3">
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addDisabledSite();
+                }}
+              >
+                <Input
                   value={newSite}
                   onChange={(e) => {
                     setNewSite(e.target.value);
                     setSiteError(null);
                   }}
-                  onKeyDown={(e) => e.key === 'Enter' && addDisabledSite()}
-                  placeholder="example.com or *.example.com"
+                  placeholder="example.com"
                   aria-label="Site rule"
                   aria-invalid={siteError !== null}
-                  className="flex-1 px-3 py-2 text-sm bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  aria-describedby="site-rule-help"
                 />
-                <button
-                  onClick={addDisabledSite}
-                  className="px-3 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-
+                <Button type="submit" variant="outline">
+                  <Plus className="h-4 w-4" />
+                  Add site
+                </Button>
+              </form>
               {siteError && (
-                <p className="text-sm text-destructive -mt-2 mb-4" role="alert">
+                <p className="mt-2 text-sm text-destructive" role="alert">
                   {siteError}
                 </p>
               )}
-
-              {settings.disabledSites.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic">
-                  No sites disabled
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {settings.disabledSites.map((site) => (
-                    <div
-                      key={site}
-                      className="flex items-center justify-between bg-muted/50 px-3 py-2 rounded-md"
-                    >
-                      <span className="text-sm">
-                        {site}
-                        {normalizeSiteRule(site) === null && (
-                          <span className="ml-2 text-xs text-destructive">(invalid, ignored)</span>
-                        )}
-                      </span>
-                      <button
-                        onClick={() => removeDisabledSite(site)}
-                        className="p-1 hover:bg-destructive/20 rounded transition-colors text-muted-foreground hover:text-destructive"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <dl id="site-rule-help" className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+                <dt><code className="text-foreground">example.com</code></dt>
+                <dd>Only that host, not www.example.com</dd>
+                <dt><code className="text-foreground">*.example.com</code></dt>
+                <dd>Its subdomains; add example.com too for the main site</dd>
+                <dt><code className="text-foreground">https://example.com</code></dt>
+                <dd>Only its HTTPS pages</dd>
+                <dt><code className="text-foreground">example.com/videos/*</code></dt>
+                <dd>Only pages under /videos/</dd>
+              </dl>
             </div>
-          </section>
 
-          {/* File Patterns */}
-          <section className="mb-8">
-            <h2 className="flex items-center gap-2 text-lg font-semibold mb-4">
-              <FileType className="w-5 h-5" />
-              File Patterns
-            </h2>
+            {settings.disabledSites.length === 0 ? (
+              <p className="py-3 text-sm text-muted-foreground">No sites yet. FDownly works everywhere.</p>
+            ) : (
+              <ul>
+                {settings.disabledSites.map((site) => (
+                  <li key={site} className="flex items-center justify-between gap-3 py-2">
+                    <span className="min-w-0 truncate text-sm">
+                      {site}
+                      {normalizeSiteRule(site) === null && (
+                        <span className="ms-2 text-[13px] text-destructive">Not a valid rule, ignored</span>
+                      )}
+                    </span>
+                    <IconButton
+                      icon={X}
+                      label={`Remove ${site}`}
+                      bordered={false}
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => removeDisabledSite(site)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
 
-            <div className="bg-card border rounded-lg p-4">
-              <p className="text-sm text-muted-foreground mb-4">
-                File extensions that will be intercepted when auto-intercept is
-                enabled. Add extensions like <code className="px-1 bg-muted rounded">.pdf</code> or patterns like <code className="px-1 bg-muted rounded">*.zip</code>.
-              </p>
-
-              <div className="flex gap-2 mb-4">
-                <input
-                  type="text"
+          <Card
+            title="File types to take over"
+            description="With Take over matching downloads on, files ending in these go to FDownly. Add an extension such as .pdf or a pattern such as *.zip."
+          >
+            <div className="py-3">
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addPattern();
+                }}
+              >
+                <Input
                   value={newPattern}
                   onChange={(e) => setNewPattern(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && addPattern()}
-                  placeholder="Enter extension (e.g., .pdf, .zip)"
-                  className="flex-1 px-3 py-2 text-sm bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  placeholder=".pdf"
+                  aria-label="File type"
                 />
-                <button
-                  onClick={addPattern}
-                  className="px-3 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-                  title="Add pattern"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={resetPatterns}
-                  className="px-3 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80 transition-colors text-sm"
-                  title="Reset to defaults"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              </div>
+                <Button type="submit" variant="outline">
+                  <Plus className="h-4 w-4" />
+                  Add type
+                </Button>
+                <IconButton icon={RotateCcw} label="Restore the default file types" className="h-9 w-9" onClick={resetPatterns} />
+              </form>
 
-              <div className="flex flex-wrap gap-2">
-                {settings.interceptPatterns.map((pattern) => (
-                  <span
-                    key={pattern}
-                    className="group flex items-center gap-1 px-2 py-1 bg-muted text-sm rounded-md hover:bg-muted/80 transition-colors"
-                  >
-                    {pattern}
-                    <button
-                      onClick={() => removePattern(pattern)}
-                      className="ml-1 p-0.5 rounded hover:bg-destructive/20 hover:text-destructive transition-colors opacity-50 group-hover:opacity-100"
-                      title={`Remove ${pattern}`}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-
-              {settings.interceptPatterns.length === 0 && (
-                <p className="text-sm text-muted-foreground italic mt-2">
-                  No patterns defined - all downloads will be intercepted
-                </p>
+              {settings.interceptPatterns.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">No file types, so every download goes to FDownly.</p>
+              ) : (
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {settings.interceptPatterns.map((pattern) => (
+                    <li key={pattern} className="inline-flex items-center gap-0.5 rounded-md bg-secondary py-0.5 pe-0.5 ps-2 text-[13px] text-secondary-foreground">
+                      {pattern}
+                      <button
+                        type="button"
+                        onClick={() => removePattern(pattern)}
+                        className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label={`Remove ${pattern}`}
+                        title={`Remove ${pattern}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
-          </section>
+          </Card>
+        </main>
 
-          {/* Actions */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-            >
-              <Save className="w-4 h-4" />
-              Save Settings
-            </button>
-            <button
-              onClick={handleReset}
-              className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80 transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reset to Defaults
-            </button>
+        <div className="fixed inset-x-0 bottom-0 border-t bg-background/95 backdrop-blur">
+          <div className="mx-auto flex max-w-2xl items-center gap-3 px-6 py-3">
+            <Button onClick={() => void handleSave()}>Save changes</Button>
+            <Button variant="ghost" onClick={handleReset}>
+              Restore defaults
+            </Button>
+            {saved && (
+              <span className="ms-auto flex items-center gap-1.5 text-sm text-success" role="status">
+                <CheckCircle className="h-4 w-4" />
+                Saved
+              </span>
+            )}
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-6 py-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        <p className="text-[13px] text-muted-foreground">{hint}</p>
+      </div>
+      {children}
     </div>
   );
 }

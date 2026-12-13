@@ -105,7 +105,7 @@ export class SocialOverlay {
     this.host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;display:none;pointer-events:none';
     const shadow = this.host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
-    style.textContent = shadowCSS() + '.pill{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.dd{max-height:60vh;overflow:auto}.pill.up .dd{top:auto;bottom:calc(100% + 6px)}.dd-msg{padding:8px 12px;font-size:11.5px;color:#bbb;max-width:280px;white-space:normal}';
+    style.textContent = shadowCSS() + '.pill{font-family:"Geist Variable",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.dd{max-height:60vh;overflow:auto}.pill.up .dd{top:auto;bottom:calc(100% + 6px)}.dd-msg{padding:8px 12px;font-size:11.5px;color:#bbb;max-width:280px;white-space:normal}';
     shadow.appendChild(style);
 
     this.pill = document.createElement('div');
@@ -235,7 +235,7 @@ export class SocialOverlay {
     const dd = this.menu();
     const hdr = document.createElement('div');
     hdr.className = 'dd-hdr';
-    hdr.textContent = `${res.video.site} · select quality`;
+    hdr.textContent = `Choose a quality from ${res.video.site}`;
     dd.appendChild(hdr);
     for (const f of res.video.formats) {
       const item = document.createElement('div');

@@ -1,24 +1,27 @@
-import { Settings, ExternalLink, Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { usePopupStore } from '../store';
+import { Download, ExternalLink, Loader } from '@/components/icons';
+import { formatSpeed } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
+/** A status bar like the app's: what is running and how fast, and a way into the app. */
 export function Footer() {
+  const { isConnected, activeDownloads } = usePopupStore();
   const [isOpening, setIsOpening] = useState(false);
+
+  const downloading = activeDownloads.filter((d) => d.status === 'downloading');
+  const speed = downloading.reduce((sum, d) => sum + (d.speed ?? 0), 0);
 
   const openFDownly = async () => {
     setIsOpening(true);
-    
     try {
-      // Try to open via custom URL scheme (works on macOS/Windows if registered)
-      // FDownly registers 'fdownly://' protocol handler
       const opened = await tryOpenProtocol('fdownly://open');
-      
       if (!opened) {
-        // Fallback: Show helpful message
         browser.notifications.create({
           type: 'basic',
           iconUrl: 'icon/128.png',
           title: 'Open FDownly',
-          message: 'Please open the FDownly app from your Applications folder',
+          message: 'Open the FDownly app from your Start menu or Applications folder.',
         });
       }
     } finally {
@@ -26,67 +29,60 @@ export function Footer() {
     }
   };
 
-  const tryOpenProtocol = async (url: string): Promise<boolean> => {
-    return new Promise((resolve) => {
-      // Create a hidden iframe to test protocol handler
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      document.body.appendChild(iframe);
-      
-      let handled = false;
-      
-      // Set timeout - if we're still here, the protocol wasn't handled
-      const timeout = setTimeout(() => {
-        if (!handled) {
-          document.body.removeChild(iframe);
-          resolve(false);
-        }
-      }, 500);
-      
-      // Try to navigate the iframe
-      try {
-        iframe.contentWindow?.location.replace(url);
-        // If we're still here after a short delay, it worked
-        setTimeout(() => {
-          handled = true;
-          clearTimeout(timeout);
-          document.body.removeChild(iframe);
-          resolve(true);
-        }, 100);
-      } catch {
-        clearTimeout(timeout);
-        document.body.removeChild(iframe);
-        resolve(false);
-      }
-    });
-  };
-
-  const openOptions = () => {
-    browser.runtime.openOptionsPage();
-  };
-
   return (
-    <footer className="flex items-center justify-between px-4 py-2 border-t bg-card">
+    <footer className="flex h-9 items-center gap-3 border-t bg-background px-4 text-[12.5px] text-muted-foreground">
+      {isConnected ? (
+        <>
+          <span className="flex items-center gap-1.5">
+            <Download className={cn('h-3.5 w-3.5', downloading.length > 0 && 'text-flow')} />
+            {downloading.length === 0 ? 'Connected' : `${downloading.length} downloading`}
+          </span>
+          {speed > 0 && <span className="tabular-nums text-foreground">{formatSpeed(speed)}</span>}
+        </>
+      ) : (
+        <span>Not connected</span>
+      )}
+
       <button
-        onClick={openFDownly}
+        type="button"
+        onClick={() => void openFDownly()}
         disabled={isOpening}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+        className="ms-auto flex items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
       >
-        {isOpening ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        ) : (
-          <ExternalLink className="w-3.5 h-3.5" />
-        )}
+        {isOpening ? <Loader className="h-3.5 w-3.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5" />}
         Open FDownly
-      </button>
-      
-      <button
-        onClick={openOptions}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <Settings className="w-3.5 h-3.5" />
-        Settings
       </button>
     </footer>
   );
+}
+
+/** Tries the fdownly:// link in a hidden frame; false if nothing handled it. */
+function tryOpenProtocol(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+
+    let handled = false;
+    const timeout = setTimeout(() => {
+      if (!handled) {
+        document.body.removeChild(iframe);
+        resolve(false);
+      }
+    }, 500);
+
+    try {
+      iframe.contentWindow?.location.replace(url);
+      setTimeout(() => {
+        handled = true;
+        clearTimeout(timeout);
+        document.body.removeChild(iframe);
+        resolve(true);
+      }, 100);
+    } catch {
+      clearTimeout(timeout);
+      document.body.removeChild(iframe);
+      resolve(false);
+    }
+  });
 }

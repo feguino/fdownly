@@ -1,34 +1,33 @@
 import { usePopupStore } from '../store';
-import { Download, Power } from 'lucide-react';
+import { Settings } from '@/components/icons';
+import { IconButton, Switch } from '@/components/ui';
 
 export function Header() {
   const { settings, toggleEnabled } = usePopupStore();
+  const enabled = !!settings?.enabled;
 
   return (
-    <header className="flex items-center justify-between px-4 py-3 border-b bg-card">
-      <div className="flex items-center gap-2">
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-          <Download className="w-5 h-5 text-primary-foreground" />
-        </div>
-        <div>
-          <h1 className="font-semibold text-base">FDownly</h1>
-          <p className="text-xs text-muted-foreground">Download Manager</p>
-        </div>
+    <header className="flex items-center gap-2.5 border-b bg-background px-4 py-3">
+      <img src="/icon/32.png" alt="" className="h-7 w-7" />
+      <h1 className="text-[15px] font-semibold tracking-tight">FDownly</h1>
+
+      <div className="ms-auto flex items-center gap-3">
+        <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
+          {enabled ? 'On' : 'Off'}
+          <Switch
+            checked={enabled}
+            onCheckedChange={() => void toggleEnabled()}
+            disabled={!settings}
+            aria-label="Send downloads to FDownly"
+          />
+        </label>
+        <IconButton
+          icon={Settings}
+          label="Extension settings"
+          bordered={false}
+          onClick={() => browser.runtime.openOptionsPage()}
+        />
       </div>
-      
-      <button
-        onClick={toggleEnabled}
-        className={`
-          p-2 rounded-lg transition-colors
-          ${settings?.enabled 
-            ? 'bg-primary/10 text-primary hover:bg-primary/20' 
-            : 'bg-muted text-muted-foreground hover:bg-muted/80'
-          }
-        `}
-        title={settings?.enabled ? 'Disable extension' : 'Enable extension'}
-      >
-        <Power className="w-5 h-5" />
-      </button>
     </header>
   );
 }

@@ -1,46 +1,28 @@
 import { usePopupStore } from '../store';
-import { Globe, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Globe } from '@/components/icons';
+import { Switch } from '@/components/ui';
 
 export function SiteToggle() {
   const { currentHostname, isSiteDisabled, toggleSite, settings } = usePopupStore();
 
-  if (!settings?.enabled || !currentHostname) {
-    return null;
-  }
+  if (!settings?.enabled || !currentHostname) return null;
 
   return (
-    <div className="bg-card rounded-lg border p-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Globe className="w-4 h-4 text-muted-foreground" />
-          <div>
-            <p className="text-sm font-medium truncate max-w-[180px]" title={currentHostname}>
-              {currentHostname}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {isSiteDisabled ? 'FDownly disabled on this site' : 'FDownly enabled on this site'}
-            </p>
-          </div>
-        </div>
-        
-        <button
-          onClick={toggleSite}
-          className={`
-            p-1 rounded-md transition-colors
-            ${isSiteDisabled 
-              ? 'text-muted-foreground hover:text-foreground' 
-              : 'text-primary hover:text-primary/80'
-            }
-          `}
-          title={isSiteDisabled ? 'Enable on this site' : 'Disable on this site'}
-        >
-          {isSiteDisabled ? (
-            <ToggleLeft className="w-8 h-8" />
-          ) : (
-            <ToggleRight className="w-8 h-8" />
-          )}
-        </button>
-      </div>
-    </div>
+    <label className="flex cursor-pointer items-center gap-3 border-b bg-background px-4 py-2.5">
+      <Globe className="h-[18px] w-[18px] shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium" title={currentHostname}>
+          {currentHostname}
+        </span>
+        <span className="block text-[12.5px] text-muted-foreground">
+          {isSiteDisabled ? 'Downloads here stay in the browser' : 'Downloads here go to FDownly'}
+        </span>
+      </span>
+      <Switch
+        checked={!isSiteDisabled}
+        onCheckedChange={() => void toggleSite()}
+        aria-label={`Send downloads from ${currentHostname} to FDownly`}
+      />
+    </label>
   );
 }

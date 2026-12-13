@@ -2,50 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The desktop app's palette (apps/desktop/src/styles/globals.css): ink #13293D
+   on a cool paper ground, amber for data in flight, teal for finished work.
+   Keep the two in step. */
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 210 32.4% 13.3%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 210 32.4% 13.3%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --popover-foreground: 210 32.4% 13.3%;
+    --primary: 208.6 52.5% 15.7%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 21.4% 94.5%;
+    --secondary-foreground: 208.6 52.5% 15.7%;
+    --muted: 210 18.2% 95.7%;
+    --muted-foreground: 208.8 12.7% 38.6%;
+    --accent: 208 28.3% 89.6%;
+    --accent-foreground: 208.6 52.5% 15.7%;
+    --destructive: 4.2 76.5% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 172.1 59.5% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 35.5 100% 30.2%;
+    --warning-foreground: 0 0% 100%;
+    --border: 212.7 16.4% 86.9%;
+    --input: 212.7 16.4% 86.9%;
+    --ring: 208.6 52.5% 15.7%;
+    --ground: 210 18.2% 95.7%;
+    --flow: 35.9 76.5% 53.3%;
+    --flow-foreground: 35.5 100% 27.1%;
+    --track: 210 16.7% 90.6%;
+    --selected: 210 41.7% 95.3%;
     --radius: 0.5rem;
+    --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --background: 210 24.3% 14.5%;
+    --foreground: 210 22.7% 91.4%;
+    --card: 210 24.3% 14.5%;
+    --card-foreground: 210 22.7% 91.4%;
+    --popover: 210 23.3% 16.9%;
+    --popover-foreground: 210 22.7% 91.4%;
+    --primary: 207.7 46.4% 89%;
+    --primary-foreground: 208.6 52.5% 15.7%;
+    --secondary: 208.6 21.6% 19%;
+    --secondary-foreground: 210 22.7% 91.4%;
+    --muted: 210 23.3% 16.9%;
+    --muted-foreground: 210 13% 63.9%;
+    --accent: 209 27% 22.5%;
+    --accent-foreground: 207.7 46.4% 89%;
+    --destructive: 4.9 81.7% 67.8%;
+    --destructive-foreground: 210 24.3% 14.5%;
+    --success: 170.3 46.8% 46.5%;
+    --success-foreground: 170 36% 9.8%;
+    --warning: 35.2 83.3% 64.7%;
+    --warning-foreground: 37.3 78.7% 9.2%;
+    --border: 210 18.3% 23.5%;
+    --input: 210 18.3% 23.5%;
+    --ring: 207.7 46.4% 89%;
+    --ground: 210 25% 11%;
+    --flow: 35.9 76.5% 53.3%;
+    --flow-foreground: 35.2 83.3% 64.7%;
+    --track: 210 18.5% 21.2%;
+    --selected: 208.9 28.4% 18.6%;
   }
 }
 
@@ -53,97 +75,76 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--muted-foreground) / 0.35);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-/* Extension-specific styles */
-html, body {
-  width: 360px;
-  min-height: 400px;
-  margin: 0;
-  padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+/* The popup is a fixed-width window. */
+.popup-root {
+  width: 380px;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.3);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
-}
-
-/* Custom animations */
-@keyframes bounce-in {
+/* Indeterminate progress for downloads of unknown size (same as the app). */
+@keyframes indeterminate {
   0% {
-    transform: scale(0);
-    opacity: 0;
+    width: 20%;
+    transform: translateX(-100%);
   }
   50% {
-    transform: scale(1.2);
+    width: 35%;
   }
   100% {
-    transform: scale(1);
-    opacity: 1;
+    width: 20%;
+    transform: translateX(400%);
   }
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse-success {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-bounce-in {
-  animation: bounce-in 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-}
-
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out;
-}
-
-.animate-pulse-success {
-  animation: pulse-success 1s ease-in-out;
-}
-
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out;
+/* File-type tiles: a tint with a stronger icon colour (same as the app). */
+@layer components {
+  .tile-amber { background: #fbefd9; color: #b66e0b; }
+  .tile-blue { background: #e1eaf3; color: #3e6a96; }
+  .tile-violet { background: #ece6f4; color: #6b4e96; }
+  .tile-teal { background: #ddefec; color: #1a6b60; }
+  .tile-red { background: #f8e3e1; color: #b42318; }
+  .tile-slate { background: #e6ebf0; color: #3a4754; }
+  .dark .tile-amber { background: #3a2e1a; color: #e9a13f; }
+  .dark .tile-blue { background: #1f2e3d; color: #7fa8d3; }
+  .dark .tile-violet { background: #2c2440; color: #b39ad9; }
+  .dark .tile-teal { background: #173530; color: #5cc2b2; }
+  .dark .tile-red { background: #3d1f1c; color: #f0756a; }
+  .dark .tile-slate { background: #27313b; color: #b9c3cd; }
 }
