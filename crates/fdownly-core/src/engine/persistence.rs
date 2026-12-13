@@ -273,6 +273,16 @@ impl DownloadDatabase {
         crate::engine::extraction_store::create_extraction_tables(pool).await?;
         // Migration: mirrors (issue #23).
         crate::engine::mirror_store::create_mirror_tables(pool).await?;
+        for (column, migration) in [
+            ("referrer", "ALTER TABLE downloads ADD COLUMN referrer TEXT"),
+            ("social_audio", "ALTER TABLE downloads ADD COLUMN social_audio TEXT"),
+        ] {
+            let exists: i64 = sqlx::query_scalar("SELECT count(*) FROM pragma_table_info('downloads') WHERE name = ?")
+                .bind(column).fetch_one(pool).await?;
+            if exists == 0 {
+                sqlx::query(migration).execute(pool).await?;
+            }
+        }
         // Migration: chosen quality and referrer of streaming downloads.
         crate::engine::stream_store::create_stream_column(pool).await;
         
@@ -430,8 +440,8 @@ impl DownloadDatabase {
                 id, url, final_url, filename, destination, size, downloaded,
                 status, queue_id, category_id, color, error, speed_limit,
                 created_at, completed_at, retry_count, etag, last_modified, supports_range,
-                cookies
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                cookies, referrer, social_audio
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 url = excluded.url,
                 final_url = excluded.final_url,
@@ -450,7 +460,9 @@ impl DownloadDatabase {
                 retry_count = excluded.retry_count,
                 -- etag / last_modified: written only by set_validators.
                 supports_range = excluded.supports_range,
-                cookies = excluded.cookies
+                cookies = excluded.cookies,
+                referrer = excluded.referrer,
+                social_audio = excluded.social_audio
             "#,
         )
         .bind(download.id.to_string())
@@ -473,6 +485,8 @@ impl DownloadDatabase {
         .bind(None::<String>) // last_modified: set_validators
         .bind(0i64) // supports_range - will add later
         .bind(download.cookies.as_ref())
+        .bind(download.referrer.as_ref())
+        .bind(download.social_audio.as_ref())
         .execute(&mut *tx)
         .await?;
         
@@ -1043,6 +1057,8 @@ fn row_to_download(row: sqlx::sqlite::SqliteRow, segments: Vec<Segment>) -> Resu
         completed_at: row.get::<Option<String>, _>("completed_at").and_then(|s| parse_date(&s)),
         retry_count: row.get::<i64, _>("retry_count") as u32,
         cookies: row.get("cookies"),
+        social_audio: row.get("social_audio"),
+        referrer: row.try_get("referrer").ok().flatten(),
         checksum: row
             .try_get::<Option<String>, _>("checksum")
             .ok()
@@ -1122,4 +1138,23 @@ fn reads_both_date_formats() {
     let date = parse_date("2026-12-06 10:00:00").unwrap();
     assert_eq!(parse_date(&date.to_rfc3339()), Some(date));
     assert_eq!(parse_date("soon"), None);
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn social_metadata_survives_reopen() {
+    let file = std::env::temp_dir().join(format!("fdownly-{}.sqlite", Uuid::new_v4()));
+    let mut d = Download::new("https://example.org/video".into(), PathBuf::from("downloads"), Uuid::nil());
+    d.referrer = Some("https://www.tiktok.com/".into());
+    d.social_audio = Some("https://example.org/audio".into());
+    let db = DownloadDatabase::new(&file).await.unwrap();
+    db.upsert_download(&d).await.unwrap();
+    db.pool.close().await;
+    let db = DownloadDatabase::new(&file).await.unwrap();
+    let saved = db.load_download(d.id).await.unwrap().unwrap();
+    assert_eq!(saved.referrer, d.referrer);
+    assert_eq!(saved.social_audio, d.social_audio);
+    assert!(!serde_json::to_value(&saved).unwrap().as_object().unwrap().contains_key("social_audio"));
+    db.pool.close().await;
+    std::fs::remove_file(file).unwrap();
 }

@@ -45,6 +45,7 @@ pub struct SegmentWorker {
     credentials: Option<(String, String)>, // (username, password)
     /// Optional browser cookies for session-based authentication
     cookies: Option<String>,
+    pub(super) referrer: Option<String>,
     /// Validator (strong ETag or Last-Modified) sent as `If-Range`, so a
     /// changed file comes back whole instead of as a range of the new file.
     if_range: Option<String>,
@@ -96,6 +97,7 @@ impl SegmentWorker {
             downloaded_bytes,
             credentials: None,
             cookies: None,
+            referrer: None,
             if_range: None,
             expected_total: None,
             limiter: None,
@@ -141,6 +143,7 @@ impl SegmentWorker {
             downloaded_bytes,
             credentials,
             cookies,
+            referrer: None,
             if_range: None,
             expected_total: None,
             limiter: None,
@@ -280,6 +283,7 @@ impl SegmentWorker {
             request = request.basic_auth(username, Some(password));
         }
         
+        if let Some(value) = &self.referrer { request = request.header(reqwest::header::REFERER, value); }
         // Apply browser cookies if available (session-based auth)
         if let Some(ref cookies) = self.cookies {
             request = request.header(reqwest::header::COOKIE, cookies);

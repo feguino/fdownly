@@ -292,3 +292,13 @@ Right-click on a page and select "Disable FDownly on this site" to prevent inter
 - The `Host` header must be the loopback address and port, which blocks DNS rebinding
 - A request with an `Origin` must come from a browser extension, so web pages cannot call the API
 - Responses never include cookies, full URLs or local paths
+
+## Public video downloads
+
+Pair the extension with FDownly and open a public YouTube video or Short, Facebook video or reel, or TikTok video. Select **Download this video** next to the player, then choose a quality. FDownly saves the file in the default download folder. Only download media you have permission to save.
+
+The extension sends the page URL and quality selection to the desktop app. It does not send browser cookies for this feature. Private and login-only videos are unsupported. An excluded site or disabled extension hides the button.
+
+For best results install yt-dlp on the desktop PATH and restart FDownly. Install FFmpeg for qualities with separate audio and video tracks. FDownly combines those tracks before reporting completion. If a signed link expires, reopen the menu and select the quality again.
+
+Adapted from [GovarJabbar’s DLMan contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).

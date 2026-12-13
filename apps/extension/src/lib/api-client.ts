@@ -258,6 +258,7 @@ export class FDownlyClient {
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
     body?: unknown,
+    timeout = 10_000,
   ): Promise<T> {
     const token = await pairingStorage.get();
     if (!token) {
@@ -273,7 +274,7 @@ export class FDownlyClient {
         'X-DLMan-Protocol': String(PROTOCOL_VERSION),
       },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeout),
     });
 
     if (response.status === 401) {
@@ -470,6 +471,10 @@ export class FDownlyClient {
         error: error instanceof Error ? error.message : 'Unknown error',
       };
     }
+  }
+
+  social(action: 'resolve' | 'download', body: { url: string; format_id?: string }) {
+    return this.httpRequest('POST', '/api/social/' + action, body, 120_000);
   }
 
   /**

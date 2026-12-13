@@ -26,6 +26,7 @@ mod error;
 mod export;
 pub mod filename;
 pub mod media;
+pub mod social;
 pub mod ordering;
 pub mod packages;
 pub mod torrent;
@@ -417,6 +418,49 @@ impl FDownlyCore {
         let download = self.get_download(id).await?;
         self.emit(CoreEvent::DownloadUpdated { download: download.clone() });
         Ok(download)
+    }
+
+    /// A YouTube / Facebook / TikTok video as one finished file: the page is
+    /// resolved again here (fresh, short-lived media URLs) and the chosen format
+    /// is queued like any download. YouTube above 360p comes as a video and an
+    /// audio track: both are downloaded, then joined with ffmpeg (`-c copy`) and
+    /// the list keeps one entry.
+    pub async fn add_social_download(
+        &self,
+        page: &str,
+        format_id: &str,
+        destination: PathBuf,
+        queue_id: Uuid,
+    ) -> Result<Vec<Download>, FDownlyError> {
+        let video = social::resolve(page).await?;
+        let format = video
+            .formats
+            .iter()
+            .find(|f| f.id == format_id)
+            .cloned()
+            .ok_or_else(|| FDownlyError::Unknown("That quality is no longer offered — open the menu again".into()))?;
+        let stem = crate::filename::sanitize_filename(&video.title).unwrap_or_else(|| "video".into());
+        let final_name = self.unique_filename(&destination, &format!("{stem}.{}", format.ext), None).await;
+
+        if format.audio_url.is_some() && social::find_tool("ffmpeg").is_none() {
+            return Err(FDownlyError::Unknown("Install FFmpeg or select a single-file quality.".into()));
+        }
+        let mut d = Download::new(format.video_url.clone(), destination, queue_id);
+        d.social_audio = format.audio_url.clone();
+        d.filename = final_name;
+        d.status = DownloadStatus::Queued;
+        d.cookies = video.cookies.clone();
+        d.referrer = video.referrer.clone();
+        self.download_manager.db().upsert_download(&d).await?;
+        self.emit(CoreEvent::DownloadAdded { download: d.clone() });
+        let core = self.clone();
+        let id = d.id;
+        tokio::spawn(async move {
+            if let Err(e) = core.resume_download(id).await {
+                tracing::warn!("Failed to start social download: {}", e);
+            }
+        });
+        Ok(vec![d])
     }
 
     /// Convenience alias — adds a download without starting it.

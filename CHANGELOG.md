@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Choose a quality for public YouTube, Facebook and TikTok videos from the paired browser extension. Adapted from [GovarJabbar’s contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).
+
 ### Changed
 
 - FDownly starts with a separate profile. Back up settings before switching, re-enter credentials and pair the extension again. See [migration notes](docs/REBRANDING.md).

@@ -2,6 +2,7 @@ import { defineContentScript } from 'wxt/sandbox';
 import { VideoDetector } from '@/lib/video-detector';
 import { VideoOverlayManager } from '@/lib/video-overlay';
 import { resolveHlsVariants } from '@/lib/hls-parser';
+import { SocialOverlay, isSocialSite } from '@/lib/social-overlay';
 import { matchesExclusion } from '@/lib/site-rules';
 import { settingsStorage } from '@/lib/storage';
 import type { DetectedMedia, MediaDownloadRequest } from '@/lib/media-types';
@@ -260,13 +261,16 @@ export default defineContentScript({
      * @param count Number of links sent
      */
     function showFDownlyToast(count: number) {
+      const noun = count === 1 ? 'link' : 'links';
+      showFDownlyMessage('Sent to FDownly', `${count} ${noun} sent to download manager`);
+    }
+
+    function showFDownlyMessage(title: string, message: string) {
       ensureToastInfra();
       if (!toastContainer) return;
 
       const toast = document.createElement('div');
       toast.className = 'fdownly-toast';
-
-      const noun = count === 1 ? 'link' : 'links';
 
       // Build toast DOM safely (no innerHTML) to pass Firefox addon validation
       const iconDiv = document.createElement('div');
@@ -292,13 +296,10 @@ export default defineContentScript({
       bodyDiv.className = 'fdownly-toast-body';
       const titleDiv = document.createElement('div');
       titleDiv.className = 'fdownly-toast-title';
-      titleDiv.textContent = 'Sent to FDownly';
+      titleDiv.textContent = title;
       const msgDiv = document.createElement('div');
       msgDiv.className = 'fdownly-toast-message';
-      const accentSpan = document.createElement('span');
-      accentSpan.className = 'fdownly-toast-accent';
-      accentSpan.textContent = String(count);
-      msgDiv.append(accentSpan, ` ${noun} sent to download manager`);
+      msgDiv.textContent = message;
       bodyDiv.append(titleDiv, msgDiv);
 
       toast.append(iconDiv, bodyDiv);
@@ -477,14 +478,21 @@ export default defineContentScript({
       observeDOM: true,
     });
 
+    let social: SocialOverlay | null = null;
     function startMedia() {
-      if (detector) return;
+      if (detector || social) return;
+      if (window === window.top && isSocialSite(location.hostname)) {
+        social = new SocialOverlay(showFDownlyMessage);
+        return;
+      }
       overlayManager = createOverlayManager();
       detector = createDetector(overlayManager);
       detector.start();
     }
 
     function stopMedia() {
+      social?.destroy();
+      social = null;
       detector?.destroy();
       overlayManager?.destroy();
       detector = null;

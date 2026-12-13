@@ -38,6 +38,11 @@ pub struct Download {
     /// Format: "name1=value1; name2=value2" (standard HTTP Cookie header format)
     #[serde(default)]
     pub cookies: Option<String>,
+    #[serde(default)]
+    pub referrer: Option<String>,
+    /// Signed companion track, private to the download engine.
+    #[serde(skip)]
+    pub social_audio: Option<String>,
     /// Expected hash and the result of checking it (DL-004). `None`: no
     /// hash was given, shown as "Not checked".
     #[serde(default)]
@@ -325,6 +330,8 @@ impl Download {
             completed_at: None,
             retry_count: 0,
             cookies: None,
+            referrer: None,
+            social_audio: None,
             checksum: None,
             torrent: None,
         }

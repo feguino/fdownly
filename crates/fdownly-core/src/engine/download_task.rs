@@ -510,6 +510,10 @@ impl DownloadTask {
             total_downloaded = total_downloaded.saturating_add(segment.downloaded);
         }
         
+        if self.download.social_audio.is_some() {
+            total_downloaded = tokio::fs::metadata(self.download.destination.join(&self.download.filename)).await?.len();
+            self.download.size = Some(total_downloaded);
+        }
         // Size was unknown: what arrived is the size.
         if self.download.size.is_none() {
             self.download.size = Some(total_downloaded);
@@ -696,7 +700,7 @@ impl DownloadTask {
     }
 
     fn worker_for(&self, segment: Segment, url: &str) -> SegmentWorker {
-        let worker = SegmentWorker::new_with_credentials(
+        let mut worker = SegmentWorker::new_with_credentials(
             self.download.id,
             segment,
             url.to_string(),
@@ -714,6 +718,7 @@ impl DownloadTask {
         .with_source_check(self.if_range.clone(), self.download.size)
         .with_connection_limiter(self.connection_limiter.clone())
         .with_global_rate_limiter(self.global_rate_limiter.clone());
+        worker.referrer = self.download.referrer.clone();
         match &self.share {
             // Not for mirrors.
             Some(s) if s.url.as_deref() == Some(url) => worker.with_temporary_address(s.link.cipher()),
@@ -983,7 +988,24 @@ impl DownloadTask {
             request = request.header(reqwest::header::COOKIE, cookies);
         }
         
-        let response = super::http_client::send_head(request).await?;
+        if let Some(value) = &self.download.referrer { request = request.header(reqwest::header::REFERER, value); }
+        // Newly issued Google video links can take a few seconds to become usable.
+        let google_video = url::Url::parse(&self.download.url).ok()
+            .and_then(|u| u.host_str().map(|h| crate::social::host_on(h, &["googlevideo.com"])))
+            .unwrap_or(false);
+        let retry = google_video.then(|| request.try_clone()).flatten();
+        let mut response = super::http_client::send_head(request).await?;
+        if let Some(retry) = retry {
+            for delay in [3, 5, 8] {
+                if !response.as_ref().is_some_and(|r| r.status().as_u16() == 403) { break; }
+                let Some(next) = retry.try_clone() else { break; };
+                tokio::select! {
+                    _ = tokio::time::sleep(std::time::Duration::from_secs(delay)) => {},
+                    reason = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone()) => return Err(reason),
+                }
+                response = super::http_client::send_head(next).await?;
+            }
+        }
         
         // An error page's headers say nothing about the file: a 503 with
         // `Content-Length: 0` used to set the size to 0. Nor does a refused HEAD
@@ -1030,6 +1052,7 @@ impl DownloadTask {
                 .get(&probe_url)
                 .header(reqwest::header::RANGE, "bytes=0-0");
             
+            if let Some(value) = &self.download.referrer { range_req = range_req.header(reqwest::header::REFERER, value); }
             // Apply cookies to the fallback probe too (only on their own site)
             if let Some(cookies) = self.cookies_for(&probe_url) {
                 range_req = range_req.header(reqwest::header::COOKIE, cookies);
@@ -1229,7 +1252,12 @@ impl DownloadTask {
                 return Err(e);
             }
         }
-        tokio::fs::rename(&merge_path, &final_path).await?;
+        if let Some(audio) = &self.download.social_audio {
+            let stop = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone());
+            crate::social::join_tracks(audio, &merge_path, &final_path, stop).await?;
+        } else {
+            tokio::fs::rename(&merge_path, &final_path).await?;
+        }
 
         if let Some(last) = segments.last() {
             let _ = tokio::fs::remove_file(self.part_path(last)).await;

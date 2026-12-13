@@ -853,6 +853,7 @@ export default defineBackground(() => {
     links?: string[];
     media?: DetectedMedia;
     request?: MediaDownloadRequest;
+    format_id?: string;
   }
 
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
@@ -976,6 +977,30 @@ export default defineBackground(() => {
         } else {
           sendResponse({ ok: true });
         }
+        return true;
+
+
+      case 'social-resolve':
+      case 'social-download':
+        // YouTube / Facebook / TikTok button → FDownly desktop resolves + downloads.
+        // Only the page link is sent; never the user's cookies.
+        (async () => {
+          try {
+            await ready;
+            if (!currentSettings?.enabled || !msg.url || matchesExclusion(msg.url, currentSettings.disabledSites)) {
+              sendResponse({ success: false, error: 'FDownly is disabled for this page' });
+              return;
+            }
+            const client = getFDownlyClient({ port: currentSettings?.port || 7899 });
+            sendResponse(await client.social(
+              msg.type === 'social-resolve' ? 'resolve' : 'download',
+              { url: msg.url || '', format_id: msg.format_id },
+            ));
+          } catch (error) {
+            const timeout = (error as Error).name === 'TimeoutError';
+            sendResponse({ success: false, error: (error as Error).name === 'UnauthorizedError' ? 'Pair the extension with FDownly first' : timeout ? 'FDownly took too long — try again' : 'FDownly is not running — open the FDownly app' });
+          }
+        })();
         return true;
 
       case 'media-detected':
