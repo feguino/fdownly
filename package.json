@@ -1,0 +1,49 @@
+{
+  "name": "fdownly",
+  "version": "1.13.0",
+  "private": true,
+  "description": "A modern, open-source download manager",
+  "keywords": ["download", "manager", "tauri", "rust", "react"],
+  "license": "MIT",
+  "author": "FDownly Contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/feguino/fdownly.git"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @fdownly/desktop tauri dev",
+    "build": "pnpm --filter @fdownly/desktop build",
+    "preview": "pnpm --filter @fdownly/desktop preview",
+    "ext:dev": "pnpm --filter @fdownly/extension dev",
+    "ext:dev:firefox": "pnpm --filter @fdownly/extension dev:firefox",
+    "ext:build": "pnpm --filter @fdownly/extension build",
+    "ext:build:firefox": "pnpm --filter @fdownly/extension build:firefox",
+    "ext:zip": "pnpm --filter @fdownly/extension zip",
+    "ext:zip:firefox": "pnpm --filter @fdownly/extension zip:firefox",
+    "ext:build:all": "pnpm ext:build && pnpm ext:build:firefox",
+    "ext:zip:all": "pnpm ext:zip && pnpm ext:zip:firefox",
+    "check:version": "node scripts/check-version.mjs",
+    "check:locales": "node scripts/check-locales.mjs",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "clean": "pnpm -r clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "prettier": "^3.2.5",
+    "typescript": "^5.4.2"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "pnpm": {
+    "packageExtensions": {
+      "@hugeicons/react@1.1.10": {
+        "peerDependencies": {
+          "@types/react": "^18 || ^19"
+        }
+      }
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "pnpm": ">=9.0.0"
+  }
+}

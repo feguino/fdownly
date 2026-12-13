@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A4567"/><stop offset="0.45" stop-color="#132A47"/><stop offset="1" stop-color="#0B1B31"/></linearGradient>
+    <linearGradient id="w" gradientUnits="userSpaceOnUse" x1="200" y1="91" x2="260" y2="366"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E8F7"/></linearGradient>
+    <linearGradient id="o" gradientUnits="userSpaceOnUse" x1="290" y1="130" x2="405" y2="205"><stop offset="0" stop-color="#A85A12"/><stop offset="0.45" stop-color="#E08F25"/><stop offset="1" stop-color="#FDBA45"/></linearGradient>
+    <linearGradient id="p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E88A1E"/><stop offset="1" stop-color="#FDBA45"/></linearGradient>
+  </defs>
+  <rect x="24" y="26" width="464" height="464" rx="100" fill="url(#t)"/>
+  <path d="M169 262 V200 C169 135 205 91 250 91 H334 C310 108 291 140 289 176 C289 188 284 196 283 206 L281 262 Z" fill="url(#w)"/>
+  <path d="M330 91 C358 91 376 110 386 135 C396 160 403 185 405 198 C406 205 401 209 395 208 L295 190 C286 188 282 182 283 174 C285 140 305 108 330 91 Z" fill="url(#o)"/>
+  <path d="M131 258 H317 L224 358 Z" fill="url(#w)" stroke="url(#w)" stroke-width="16" stroke-linejoin="round"/>
+  <rect x="135" y="380" width="239" height="41" rx="20.5" fill="#2E4766"/><rect x="135" y="380" width="148" height="41" rx="20.5" fill="url(#p)"/>
+</svg>

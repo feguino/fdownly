@@ -1,0 +1,286 @@
+import type { Messages } from "./en";
+
+/** El texto del sitio en español. Usa «tú», como la app. */
+export const es: Messages = {
+  meta: {
+    homeTitle: "FDownly: gestor de descargas gratuito y de código abierto",
+    description:
+      "Gestor de descargas gratuito y de código abierto hecho con Rust. Divide cada archivo en partes que se descargan en paralelo, continúa tras un fallo y funciona en Windows, macOS y Linux.",
+    keywords: [
+      "gestor de descargas",
+      "gestor de descargas de código abierto",
+      "gestor de descargas gratis",
+      "alternativa a IDM",
+      "gestor de descargas para Windows",
+      "gestor de descargas para Mac",
+      "gestor de descargas para Linux",
+      "descarga multisegmento",
+    ],
+  },
+  nav: {
+    features: "Funciones",
+    download: "Descargar",
+    docs: "Documentación",
+    about: "Acerca de",
+    support: "Apoyar",
+    menu: "Menú",
+    github: "GitHub",
+    githubLabel: "FDownly en GitHub",
+    toggleTheme: "Cambiar entre tema claro y oscuro",
+    language: "Idioma",
+  },
+  footer: {
+    tagline: "Gestor de descargas gratuito y de código abierto hecho con Rust, para Windows, macOS y Linux.",
+    product: "Producto",
+    documentation: "Documentación",
+    github: "GitHub",
+    community: "Comunidad",
+    home: "Inicio",
+    repository: "Repositorio",
+    releases: "Versiones",
+    issues: "Incidencias",
+    contributing: "Cómo contribuir",
+    kofi: "Ko-fi",
+    license: "Licencia MIT",
+    builtWith: "Hecho por la comunidad de FDownly",
+  },
+  common: {
+    copy: "Copiar",
+    copied: "Copiado",
+    loading: "Cargando…",
+    terminal: "Terminal",
+    screenshotTitle: "FDownly – Gestor de descargas",
+  },
+  home: {
+    hero: {
+      title: "Un gestor de descargas que termina lo que empieza.",
+      body:
+        "FDownly divide cada archivo en hasta 32 partes y las descarga a la vez. Si el ordenador se reinicia o se corta la conexión, continúa desde el byte exacto en el que se quedó.",
+      download: "Descargar FDownly",
+      source: "Código en GitHub",
+      platforms: "Gratuito y de código abierto para Windows, macOS y Linux.",
+      version: (version: string) => `Versión ${version}.`,
+      screenshotAlt:
+        "La ventana de FDownly: colas y categorías a la izquierda, una tabla de descargas con tamaño, progreso, velocidad y tiempo restante, y debajo la descarga seleccionada dividida en ocho segmentos.",
+    },
+    features: {
+      title: "Hecho para archivos grandes y conexiones que se cortan",
+      body: "Escrito en Rust y construido con Tauri: arranca rápido y consume poco mientras trabaja. Sin cuenta y sin suscripción.",
+      items: {
+        segments: {
+          title: "Descargas multisegmento",
+          body: "Cada archivo se divide en hasta 32 partes que se descargan en paralelo, para que una descarga pueda aprovechar toda tu conexión.",
+        },
+        resume: {
+          title: "Continúa tras un fallo",
+          body: "El progreso se guarda sobre la marcha. Tras un fallo o un reinicio, cada parte sigue desde el byte exacto en el que se quedó.",
+        },
+        schedules: {
+          title: "Programación",
+          body: "Asigna a una cola horas de inicio y fin y los días en que funciona. Al terminar, FDownly puede ejecutar un comando o apagar el ordenador.",
+        },
+        queues: {
+          title: "Colas y categorías",
+          body: "Organiza las descargas en colas con su propio límite de velocidad y número de descargas simultáneas. Las categorías las ordenan por tipo.",
+        },
+        signIns: {
+          title: "Credenciales por sitio",
+          body: "Guarda un usuario y una contraseña para un sitio y FDownly los usará en todas las descargas de ese sitio.",
+        },
+        views: {
+          title: "Vista de lista y detallada",
+          body: "Temas claro y oscuro, una lista o una tabla ordenable, y un panel que muestra cada parte de la descarga seleccionada.",
+        },
+        cli: {
+          title: "Línea de comandos",
+          body: "El comando fdownly usa el mismo motor de descarga que la app, para scripts y automatización.",
+        },
+        extension: {
+          title: "Extensión del navegador",
+          body: "Envía descargas de Chrome, Edge o Firefox a FDownly, de un enlace en un enlace o todos los enlaces de una página.",
+        },
+      },
+    },
+    views: {
+      title: "Ve el progreso de un vistazo o con todo detalle",
+      body: "La vista de lista muestra cada descarga en una tarjeta con su progreso, velocidad y tiempo restante. Cambia a la vista detallada para ver una tabla que puedes ordenar por cualquier columna.",
+      amber: "Ámbar",
+      amberBody: " indica que la descarga está en curso.",
+      teal: "Verde azulado",
+      tealBody: " indica que ha terminado y está guardada.",
+      grey: "Gris",
+      greyBody: " indica que está en pausa o esperando en una cola.",
+      screenshotAlt:
+        "La vista de lista de FDownly: una tarjeta por descarga con barra de progreso, cantidad descargada, velocidad y tiempo restante.",
+    },
+    cli: {
+      title: "Automatiza tus descargas desde la línea de comandos",
+      before: "El comando ",
+      after:
+        " usa el mismo motor que la app. Añade, pausa y reanuda descargas, gestiona colas y úsalo en tus propios scripts.",
+      guide: "Leer la guía de la línea de comandos",
+    },
+    extension: {
+      title: "Envía descargas directamente desde tu navegador",
+      body: "La extensión pasa las descargas a FDownly en lugar de al navegador. Haz clic derecho en un enlace para enviarlo, o recoge todos los enlaces de una página y elige los que quieras. Desactívala en los sitios donde prefieras no usarla.",
+      setup: "Configurar la extensión",
+      firefox: "Firefox en GitHub",
+    },
+    get: {
+      title: "Descarga FDownly",
+      body: "Elige tu sistema. Los instaladores vienen directamente de la última versión publicada en GitHub.",
+    },
+    docs: {
+      title: "Documentación",
+      gettingStarted: "Primeros pasos",
+      gettingStartedBody: "Instala FDownly y añade tu primera descarga.",
+      cli: "Línea de comandos",
+      cliBody: "Todos los comandos de fdownly, con ejemplos.",
+      contributing: "Cómo contribuir",
+      contributingBody: "Compila FDownly desde el código fuente y envía un cambio.",
+    },
+    support: {
+      title: "FDownly es gratuito y de código abierto",
+      body: "Una estrella, un informe de error, una corrección o un pequeño donativo ayudan a que siga siéndolo.",
+      support: "Apoyar el proyecto",
+      star: "Dar una estrella en GitHub",
+    },
+  },
+  downloads: {
+    version: "Versión",
+    released: (date: string) => `, publicada el ${date}`,
+    installer: "Instalador (.msi)",
+    setup: "Programa de instalación (.exe)",
+    appleSilicon: "Apple silicon (.dmg)",
+    intel: "Intel (.dmg)",
+    deb: "Debian y Ubuntu (.deb)",
+    rpm: "Fedora y RHEL (.rpm)",
+    appImage: "AppImage",
+    macNote: "Después de instalarlo, ejecuta esto para que macOS deje abrir FDownly:",
+    copyCommand: "Copiar el comando",
+    notInRelease: "No está en la última versión. Consulta todas las versiones en GitHub.",
+    download: "Descargar",
+    browserExtension: "Extensión del navegador",
+    store: "Tienda",
+  },
+  downloadPage: {
+    metaTitle: "Descargar",
+    metaDescription: "Descarga FDownly para Windows, macOS y Linux. Un gestor de descargas gratuito y de código abierto.",
+    title: "Descarga FDownly",
+    body: "Para Windows, macOS y Linux",
+    installCommands: "Instalar desde la terminal",
+    cliFromSource: "Instalar la línea de comandos desde el código fuente",
+  },
+  osPages: {
+    metaTitle: (os: string) => `Descarga FDownly para ${os}`,
+    metaDescription: (os: string) =>
+      `Descarga FDownly, el gestor de descargas gratuito y de código abierto para ${os}. Descargas en paralelo que continúan tras un fallo.`,
+    windows: {
+      title: "FDownly para Windows",
+      body: "Como instalador MSI o como programa de instalación",
+      noteTitle: "Si Windows muestra un aviso",
+      note: "FDownly aún no tiene firma de código, así que Windows SmartScreen puede avisarte la primera vez. Selecciona «Más información» y después «Ejecutar de todas formas».",
+    },
+    mac: {
+      title: "FDownly para macOS",
+      body: "Para Mac con Apple silicon (M1 o posterior) o con Intel",
+      afterTitle: "Después de instalarlo",
+      quarantineTitle: "Quita la cuarentena",
+      quarantine:
+        "FDownly aún no está firmado con un certificado de Apple Developer. Ejecuta el comando xattr de arriba para que macOS deje abrirlo.",
+      gatekeeperTitle: "O permítelo en Ajustes",
+      gatekeeper: "Abre Ajustes del Sistema, luego Privacidad y seguridad, y selecciona «Abrir igualmente».",
+    },
+    linux: {
+      title: "FDownly para Linux",
+      body: "Como paquete .deb, .rpm o AppImage",
+      terminal: "Instalar desde la terminal",
+    },
+  },
+  about: {
+    metaDescription: "Acerca de FDownly, un gestor de descargas gratuito y de código abierto hecho con Rust.",
+    title: "Acerca de FDownly",
+    whyTitle: "Por qué FDownly",
+    why1:
+      "La mayoría de los gestores de descargas son de pago, solo funcionan en Windows o no han cambiado de aspecto en veinte años. FDownly es gratuito, de código abierto y funciona en Windows, macOS y Linux.",
+    why2:
+      "Su motor está escrito en Rust. Divide los archivos en partes que se descargan en paralelo, guarda el progreso en una base de datos SQLite para no perder nada si hay un fallo, y lo muestra todo en una interfaz hecha con Tauri y React.",
+    stackTitle: "Hecho con",
+    stack: {
+      rust: "Motor de descarga y línea de comandos",
+      tauri: "App de escritorio",
+      react: "Interfaz",
+      typescript: "Código de la interfaz",
+      sqlite: "Descargas y progreso guardados",
+      tailwind: "Estilos",
+    },
+    linksTitle: "Enlaces",
+    repo: "Repositorio en GitHub",
+    repoBody: "Código fuente, incidencias y versiones",
+    docs: "Documentación",
+    docsBody: "Guías, línea de comandos y arquitectura",
+    licenseTitle: "Licencia MIT",
+    licenseBody: "Libre para usar, modificar y compartir. Hecho por",
+  },
+  supportPage: {
+    metaDescription: "Ayuda a que FDownly, un gestor de descargas gratuito y de código abierto, siga adelante.",
+    title: "Apoya FDownly",
+    body: "FDownly es gratuito, de código abierto y lo hace un equipo pequeño. Tu apoyo hace que siga adelante.",
+    thanks: "Toda ayuda cuenta. Gracias.",
+    options: {
+      kofi: { title: "Ko-fi", body: "Una forma rápida de dar las gracias.", cta: "Apoyar en Ko-fi" },
+      star: { title: "Dale una estrella al repositorio", body: "Las estrellas ayudan a que otras personas encuentren FDownly. Solo es un clic.", cta: "Dar una estrella en GitHub" },
+      share: { title: "Cuéntaselo a otros", body: "Cuéntaselo a un amigo, compártelo en redes o escribe sobre FDownly.", cta: "Abrir el repositorio" },
+      contribute: { title: "Contribuye", body: "Corrige un error, añade una función o mejora la documentación.", cta: "Leer la guía para contribuir" },
+    },
+  },
+  blog: {
+    metaDescription: "Novedades, guías y anuncios de FDownly.",
+    title: "Blog",
+    body: "Novedades, guías y anuncios",
+    back: "Volver al blog",
+    tags: { announcement: "anuncio", "open-source": "código abierto" },
+    posts: {
+      "introducing-fdownly": {
+        title: "Presentamos FDownly",
+        description: "Por qué creamos un gestor de descargas moderno y de código abierto.",
+        author: "El equipo de FDownly",
+        intro:
+          "Los gestores de descargas existen desde hace décadas. IDM es el más conocido, pero cuesta más de 25 $, solo funciona en Windows y su interfaz apenas ha cambiado desde principios de los 2000. Queríamos algo mejor.",
+        rustTitle: "Hecho con Rust",
+        rust:
+          "El motor de descarga de FDownly está escrito en Rust, lo que le da velocidad nativa sin el peso de Electron. Tauri mantiene ligera la app de escritorio: el programa entero ocupa menos de 10 MB.",
+        crashTitle: "A salvo de fallos",
+        crash:
+          "El progreso de cada descarga se guarda en SQLite sobre la marcha. Si FDownly falla, se va la luz o se corta la red, tus descargas siguen desde el byte exacto en el que se quedaron. Sin archivos dañados y sin empezar de cero.",
+        tryTitle: "Pruébalo",
+        tryBefore: "FDownly funciona en Windows, macOS y Linux. Consíguelo en la ",
+        tryLink: "página de descarga",
+        tryAfter: " o instala la línea de comandos desde el código fuente:",
+        endBefore: "Esto acaba de empezar. Dale una estrella al ",
+        endLink: "repositorio en GitHub",
+        endAfter: " y únete.",
+      },
+    },
+  },
+  docs: {
+    navTitle: "Documentación",
+    openNav: "Abrir el menú de la documentación",
+    englishOnly: "Por ahora la documentación solo está en inglés.",
+    categories: {
+      Overview: "Introducción",
+      Tools: "Herramientas",
+      Technical: "Detalles técnicos",
+      Community: "Comunidad",
+    },
+    pages: {
+      introduction: "Introducción",
+      "getting-started": "Primeros pasos",
+      cli: "Línea de comandos",
+      extension: "Extensión del navegador",
+      "core-engine": "Motor de descarga",
+      architecture: "Arquitectura",
+      contributing: "Cómo contribuir",
+    },
+  },
+};

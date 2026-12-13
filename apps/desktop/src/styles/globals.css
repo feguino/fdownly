@@ -1,0 +1,203 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* FDownly palette: ink #13293D on a cool paper ground, amber for data in
+       flight, teal for finished work. */
+    --background: 0 0% 100%;
+    --foreground: 210 32.4% 13.3%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 32.4% 13.3%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 32.4% 13.3%;
+    --primary: 208.6 52.5% 15.7%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 21.4% 94.5%;
+    --secondary-foreground: 208.6 52.5% 15.7%;
+    --muted: 210 18.2% 95.7%;
+    --muted-foreground: 208.8 12.7% 38.6%;
+    --accent: 208 28.3% 89.6%;
+    --accent-foreground: 208.6 52.5% 15.7%;
+    --destructive: 4.2 76.5% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 172.1 59.5% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 35.5 100% 30.2%;
+    --warning-foreground: 0 0% 100%;
+    --border: 212.7 16.4% 86.9%;
+    --input: 212.7 16.4% 86.9%;
+    --ring: 208.6 52.5% 15.7%;
+    /* App ground behind panels, the in-flight colour, progress track,
+       selected row. */
+    --ground: 210 18.2% 95.7%;
+    --flow: 35.9 76.5% 53.3%;
+    --flow-foreground: 35.5 100% 27.1%;
+    --track: 210 16.7% 90.6%;
+    --selected: 210 41.7% 95.3%;
+    --swatch-blue: #3e6a96;
+    --swatch-violet: #6b4e96;
+    --radius: 0.5rem;
+    /* Drives the whole UI font. Set at runtime from the active language /
+       the user's font override (see src/i18n/apply.ts). */
+    --font-sans: "Geist Variable", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .dark {
+    --background: 210 24.3% 14.5%;
+    --foreground: 210 22.7% 91.4%;
+    --card: 210 24.3% 14.5%;
+    --card-foreground: 210 22.7% 91.4%;
+    --popover: 210 23.3% 16.9%;
+    --popover-foreground: 210 22.7% 91.4%;
+    --primary: 207.7 46.4% 89%;
+    --primary-foreground: 208.6 52.5% 15.7%;
+    --secondary: 208.6 21.6% 19%;
+    --secondary-foreground: 210 22.7% 91.4%;
+    --muted: 210 23.3% 16.9%;
+    --muted-foreground: 210 13% 63.9%;
+    --accent: 209 27% 22.5%;
+    --accent-foreground: 207.7 46.4% 89%;
+    --destructive: 4.9 81.7% 67.8%;
+    --destructive-foreground: 210 24.3% 14.5%;
+    --success: 170.3 46.8% 46.5%;
+    --success-foreground: 170 36% 9.8%;
+    --warning: 35.2 83.3% 64.7%;
+    --warning-foreground: 37.3 78.7% 9.2%;
+    --border: 210 18.3% 23.5%;
+    --input: 210 18.3% 23.5%;
+    --ring: 207.7 46.4% 89%;
+    --ground: 210 25% 11%;
+    --flow: 35.9 76.5% 53.3%;
+    --flow-foreground: 35.2 83.3% 64.7%;
+    --track: 210 18.5% 21.2%;
+    --selected: 208.9 28.4% 18.6%;
+    --swatch-blue: #7fa8d3;
+    --swatch-violet: #b39ad9;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+
+  /* Scrollbars: hidden until the scrolling area is hovered, then a thin
+     4 px thumb that widens to 8 px while the thumb itself is hovered. The
+     bar keeps a fixed 10 px gutter; the thumb's transparent border sets
+     how much of it is painted, so nothing reflows on hover. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* The thumb colour comes from a variable each element sets for itself:
+     Chromium repaints a custom scrollbar only when its element's own style
+     changes, and `:hover::-webkit-scrollbar-thumb` alone left the thumb
+     showing after the pointer moved away. */
+  * {
+    --scrollbar-thumb: transparent;
+  }
+
+  :hover {
+    --scrollbar-thumb: hsl(var(--muted-foreground) / 0.35);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 1px;
+    background-color: hsl(var(--muted-foreground) / 0.55);
+  }
+
+  /* Prevent text selection during drag */
+  .dragging {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Truncate with ellipsis */
+  .truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* Indeterminate progress animation for unknown size downloads */
+@keyframes indeterminate {
+  0% {
+    width: 20%;
+    transform: translateX(-100%);
+  }
+  50% {
+    width: 35%;
+  }
+  100% {
+    width: 20%;
+    transform: translateX(400%);
+  }
+}
+
+/* File-type tiles (FileTypeTile): a tint with a stronger icon colour. */
+@layer components {
+  .tile-amber { background: #fbefd9; color: #b66e0b; }
+  .tile-blue { background: #e1eaf3; color: #3e6a96; }
+  .tile-violet { background: #ece6f4; color: #6b4e96; }
+  .tile-teal { background: #ddefec; color: #1a6b60; }
+  .tile-red { background: #f8e3e1; color: #b42318; }
+  .tile-slate { background: #e6ebf0; color: #3a4754; }
+  .dark .tile-amber { background: #3a2e1a; color: #e9a13f; }
+  .dark .tile-blue { background: #1f2e3d; color: #7fa8d3; }
+  .dark .tile-violet { background: #2c2440; color: #b39ad9; }
+  .dark .tile-teal { background: #173530; color: #5cc2b2; }
+  .dark .tile-red { background: #3d1f1c; color: #f0756a; }
+  .dark .tile-slate { background: #27313b; color: #b9c3cd; }
+}
+
+/* Settings: each titled section is a card on the dialog's ground. */
+@layer components {
+  .settings-pane div:has(> h3) {
+    @apply rounded-xl border bg-card p-4;
+  }
+  .settings-pane h3 {
+    @apply font-semibold;
+  }
+}

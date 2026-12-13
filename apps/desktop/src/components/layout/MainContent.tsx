@@ -1,0 +1,134 @@
+import { useMemo } from "react";
+import { FilterBar, type FilterCounts } from "./FilterBar";
+import { useTranslation } from "react-i18next";
+import { translateQueueName } from "@/stores/queues";
+import { translateCategoryName } from "@/stores/categories";
+import { cn } from "@/lib/utils";
+import { SelectionToolbar } from "./SelectionToolbar";
+import { DownloadList } from "@/components/downloads/DownloadList";
+import { EmptyState } from "@/components/downloads/EmptyState";
+import { DetailedView } from "@/components/downloads/detailed/DetailedView";
+import { useViewPreferences } from "@/stores/view-preferences";
+import { usePackageStore } from "@/stores/packages";
+import { useSchedulingStore } from "@/stores/scheduling";
+import { compareManual } from "@/lib/manual-order";
+import { useDownloadStore, selectFilteredDownloads } from "@/stores/downloads";
+import { useQueueStore } from "@/stores/queues";
+import { useCategoryStore } from "@/stores/categories";
+import { useShallow } from "zustand/react/shallow";
+import { useGlobalContextMenu } from "@/components/ContextMenu";
+
+export function MainContent() {
+  const { t } = useTranslation();
+  const allDownloads = useDownloadStore((s) => s.downloads);
+  const queuesMap = useQueueStore((s) => s.queues);
+  const packagesMap = usePackageStore((s) => s.packages);
+  const hasDownloads = useDownloadStore((s) => s.downloads.size > 0);
+  const baseFilteredDownloads = useDownloadStore(useShallow(selectFilteredDownloads));
+  const handleContextMenu = useGlobalContextMenu();
+  const viewMode = useViewPreferences((s) => s.viewMode);
+  
+  // Get selected queue and category
+  const selectedQueueId = useQueueStore((s) => s.selectedQueueId);
+  const selectedCategoryId = useCategoryStore((s) => s.selectedCategoryId);
+  const categories = useCategoryStore((s) => s.categories);
+  const packageFilter = usePackageStore((s) => s.packageFilter);
+  const membership = usePackageStore((s) => s.membership);
+  const sortBy = useDownloadStore((s) => s.sortBy);
+  const sortOrder = useDownloadStore((s) => s.sortOrder);
+  const scheduling = useSchedulingStore((s) => s.meta);
+
+  // Filter by queue and category
+  const downloads = useMemo(() => {
+    let filtered = baseFilteredDownloads;
+
+    // Filter by queue
+    if (selectedQueueId !== null) {
+      filtered = filtered.filter((d) => d.queue_id === selectedQueueId);
+    }
+
+    // Filter by category (based on assigned category_id)
+    if (selectedCategoryId !== null) {
+      filtered = filtered.filter((d) => d.category_id === selectedCategoryId);
+    }
+
+    // Filter by package ("all" = any packaged download)
+    if (packageFilter === "all") {
+      filtered = filtered.filter((d) => membership.has(d.id));
+    } else if (packageFilter !== null) {
+      filtered = filtered.filter((d) => membership.get(d.id) === packageFilter);
+    }
+
+    // Manual order: persisted queue rank (ascending order shows the actual queue order)
+    if (sortBy === "manual") {
+      filtered = [...filtered].sort((a, b) => compareManual(a, b, scheduling));
+      if (sortOrder === "desc") filtered.reverse();
+    }
+
+    return filtered;
+  }, [baseFilteredDownloads, selectedQueueId, selectedCategoryId, packageFilter, membership, sortBy, sortOrder, scheduling]);
+
+  // Scope (sidebar) without the status filter: what the chips count.
+  const counts = useMemo<FilterCounts>(() => {
+    const c: FilterCounts = { all: 0, active: 0, seeding: 0, queued: 0, paused: 0, completed: 0, failed: 0 };
+    for (const d of allDownloads.values()) {
+      if (selectedQueueId !== null && d.queue_id !== selectedQueueId) continue;
+      if (selectedCategoryId !== null && d.category_id !== selectedCategoryId) continue;
+      if (packageFilter === "all" && !membership.has(d.id)) continue;
+      if (packageFilter !== null && packageFilter !== "all" && membership.get(d.id) !== packageFilter) continue;
+      c.all++;
+      if (d.status === "downloading") c.active++;
+      else if (d.status === "queued" || d.status === "pending") c.queued++;
+      else if (d.status === "paused") c.paused++;
+      else if (d.status === "failed") c.failed++;
+      else if (d.status === "completed") {
+        c.completed++;
+        if (d.torrent?.seeding) c.seeding++;
+      }
+    }
+    return c;
+  }, [allDownloads, selectedQueueId, selectedCategoryId, packageFilter, membership]);
+
+  const title = useMemo(() => {
+    const queue = selectedQueueId ? queuesMap.get(selectedQueueId) : undefined;
+    if (queue) return translateQueueName(queue.name);
+    const category = selectedCategoryId ? categories.get(selectedCategoryId) : undefined;
+    if (category) return translateCategoryName(category.name);
+    const pkg = packageFilter && packageFilter !== "all" ? packagesMap.get(packageFilter) : undefined;
+    if (pkg) return pkg.name;
+    if (packageFilter === "all") return t("packages.title");
+    return t("sidebar.allDownloads");
+  }, [selectedQueueId, selectedCategoryId, packageFilter, queuesMap, categories, packagesMap, t]);
+
+  return (
+    <div 
+      className="flex flex-col h-full min-w-0 bg-ground" 
+      data-global-context-area
+      onContextMenu={handleContextMenu}
+    >
+      {/* Filter Bar */}
+      <FilterBar title={title} counts={counts} />
+
+      {/* Selection Toolbar (shows when items are selected) */}
+      <SelectionToolbar />
+
+      {/* Download List: the table sits on a card; list cards sit on the ground */}
+      <div
+        className={cn(
+          "mx-3 mb-3 flex-1 overflow-hidden min-w-0",
+          viewMode === "detailed" && downloads.length > 0 && "rounded-md border bg-card"
+        )}
+      >
+        {downloads.length > 0 ? (
+          viewMode === "detailed" ? (
+            <DetailedView downloads={downloads} />
+          ) : (
+            <DownloadList downloads={downloads} />
+          )
+        ) : (
+          <EmptyState hasAnyDownloads={hasDownloads} />
+        )}
+      </div>
+    </div>
+  );
+}

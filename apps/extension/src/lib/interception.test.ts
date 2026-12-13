@@ -1,0 +1,112 @@
+/**
+ * Runs the real background script against a fake browser and a fake desktop
+ * app. The rule under test: the browser's download is cancelled only after
+ * FDownly has accepted it.
+ */
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+interface Item {
+  id: number;
+  url: string;
+  mime?: string;
+}
+
+const calls: string[] = [];
+const app = { running: true, dialogStatus: 200 };
+/** State of the browser's download by the time FDownly has answered. */
+let browserState = 'in_progress';
+let onCreated: ((item: Item) => Promise<void>) | undefined;
+
+const event = { addListener: () => {} };
+
+vi.mock('wxt/sandbox', () => ({ defineBackground: (main: () => void) => main }));
+vi.mock('wxt/storage', () => ({
+  storage: {
+    getItem: async (key: string) => (key === 'local:pairingToken' ? 'token' : null),
+    watch: () => () => {},
+  },
+}));
+
+beforeAll(async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('browser', {
+    action: { setBadgeText: () => {}, setBadgeBackgroundColor: () => {} },
+    alarms: { create: () => {}, onAlarm: event },
+    contextMenus: { create: () => {}, removeAll: async () => {}, onClicked: event },
+    cookies: { getAll: async () => [] },
+    downloads: {
+      onCreated: { addListener: (f: typeof onCreated) => (onCreated = f) },
+      search: async ({ id }: { id: number }) => [{ id, state: browserState }],
+      cancel: async () => calls.push('cancel'),
+      erase: async () => calls.push('erase'),
+      download: async () => calls.push('second browser download'),
+    },
+    notifications: { create: () => calls.push('notify') },
+    runtime: { getManifest: () => ({ version: '0' }), onMessage: event, sendMessage: async () => {} },
+    tabs: { onRemoved: event, onUpdated: event, query: async () => [], sendMessage: async () => {} },
+    webRequest: { onBeforeRequest: event, onHeadersReceived: event },
+  });
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      onerror?: () => void;
+      constructor() {
+        setTimeout(() => this.onerror?.());
+      }
+    },
+  );
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (!app.running) throw new Error('connection refused');
+    if (!url.endsWith('/api/show-dialog')) return new Response('{}');
+    calls.push('offer');
+    return new Response(JSON.stringify({ success: true }), { status: app.dialogStatus });
+  });
+
+  const background = (await import('@/entrypoints/background')).default as unknown as () => void;
+  background();
+  // Not later: the browser drops the event that started the script otherwise.
+  expect(onCreated).toBeDefined();
+});
+
+beforeEach(() => {
+  calls.length = 0;
+  app.running = true;
+  app.dialogStatus = 200;
+  browserState = 'in_progress';
+});
+
+const zip: Item = { id: 1, url: 'https://example.com/a.zip', mime: 'application/zip' };
+
+describe('download interception', () => {
+  it('cancels the browser download after FDownly accepts it', async () => {
+    await onCreated!(zip);
+    expect(calls).toEqual(['offer', 'cancel', 'erase']);
+  });
+
+  it.each([401, 400, 500])('keeps the browser download when FDownly answers %i', async (status) => {
+    app.dialogStatus = status;
+    await onCreated!(zip);
+    expect(calls).toEqual(['offer', 'notify']);
+  });
+
+  it('keeps the browser download when FDownly is not running', async () => {
+    app.running = false;
+    await onCreated!(zip);
+    expect(calls).toEqual([]);
+  });
+
+  it.each(['blob:https://example.com/1b2c', 'data:application/pdf;base64,AAAA'])(
+    'leaves %s to the browser',
+    async (url) => {
+      await onCreated!({ id: 2, url, mime: 'application/pdf' });
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it('keeps a file the browser finished in the meantime', async () => {
+    browserState = 'complete';
+    await onCreated!(zip);
+    expect(calls).toEqual(['offer']);
+  });
+});

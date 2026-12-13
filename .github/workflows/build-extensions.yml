@@ -1,0 +1,75 @@
+name: Build Browser Extensions
+
+# Test builds by hand. Release files come from release.yml.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-extensions:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 9
+      
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+      
+      - name: Setup pnpm cache
+        uses: actions/cache@v3
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+      
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      
+      - name: Copy icons
+        run: pnpm --filter @fdownly/extension run copy-icons
+      
+      - name: Build Chrome extension
+        run: pnpm --filter @fdownly/extension run build:chrome
+      
+      - name: Build Firefox extension
+        run: pnpm --filter @fdownly/extension run build:firefox
+      
+      - name: Get version
+        id: version
+        run: |
+          echo "tag=$(date +v%Y%m%d)" >> $GITHUB_OUTPUT
+      
+      - name: Create Chrome extension ZIP
+        run: |
+          cd apps/extension/dist/chrome-mv3
+          zip -r ../../fdownly-extension-chrome-${{ steps.version.outputs.tag }}.zip .
+          cd ../../../
+      
+      - name: Create Firefox extension ZIP
+        run: |
+          cd apps/extension/dist/firefox-mv2
+          zip -r ../../fdownly-extension-firefox-${{ steps.version.outputs.tag }}.zip .
+          cd ../../../
+      
+      - name: Keep the ZIPs with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: extensions
+          path: apps/extension/fdownly-extension-*.zip
+          if-no-files-found: error

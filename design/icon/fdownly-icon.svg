@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 1250" width="1250" height="1250" role="img" aria-labelledby="title">
+  <title id="title">FDownly</title>
+  <defs>
+    <radialGradient id="tile" cx="8%" cy="0%" r="103%">
+      <stop stop-color="#304960"/>
+      <stop offset=".6" stop-color="#102b43"/>
+      <stop offset="1" stop-color="#041c33"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="20%" y1="20%" x2="83%" y2="85%">
+      <stop stop-color="#804000"/>
+      <stop offset=".38" stop-color="#d17a10"/>
+      <stop offset=".76" stop-color="#fba52a"/>
+      <stop offset="1" stop-color="#ffbe46"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="35%" y1="0%" x2="57%" y2="100%">
+      <stop stop-color="#fff"/>
+      <stop offset=".29" stop-color="#eff5fc"/>
+      <stop offset=".66" stop-color="#d6e7f8"/>
+      <stop offset="1" stop-color="#eaf3ff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop stop-color="white" stop-opacity=".85"/>
+      <stop offset=".48" stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="white" stop-opacity=".54"/>
+    </linearGradient>
+    <linearGradient id="progress" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#e2841a"/>
+      <stop offset="1" stop-color="#ffbe46"/>
+    </linearGradient>
+    <linearGradient id="gloss" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity=".28"/>
+      <stop offset=".5" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <path id="arrow" d="M413 612V503C413 349 489 222 592 222H826Q865 222 891 251C812 168 677 363 677 527V612H768C793 612 804 637 787 655L568 889Q548 908 527 889L307 655C290 637 302 612 326 612Z"/>
+    <rect id="bar" x="331" y="927" width="579" height="99" rx="49.5"/>
+    <rect id="fill" x="331" y="927" width="347" height="99" rx="49.5"/>
+  </defs>
+  <rect x="55" y="60" width="1140" height="1130" rx="279" fill="url(#tile)"/>
+  <path fill="url(#amber)" d="M690 406C735 260 831 182 898 258C937 302 965 402 988 481Q994 513 964 508L725 464Q687 458 690 406Z"/>
+  <use href="#arrow" fill="url(#silk)"/>
+  <use href="#arrow" fill="url(#shine)"/>
+  <use href="#bar" fill="#2a4560"/>
+  <use href="#fill" fill="url(#progress)"/>
+  <use href="#fill" fill="url(#gloss)"/>
+</svg>

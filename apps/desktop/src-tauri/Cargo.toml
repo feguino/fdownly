@@ -1,0 +1,70 @@
+[package]
+name = "fdownly-desktop"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "FDownly Desktop Application"
+
+[build-dependencies]
+tauri-build = { workspace = true, features = [] }
+
+[dependencies]
+fdownly-core = { workspace = true }
+fdownly-types = { workspace = true }
+
+tauri = { workspace = true, features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-process = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-deep-link = "2"
+# Start at sign-in (per user) and one running copy; deep links reach it
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# tauri-plugin-drag = "2" # DISABLED: Causes crash on macOS "Rust cannot catch foreign exceptions"
+
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+uuid = { workspace = true }
+directories = { workspace = true }
+urlencoding = "2"
+
+# Browser extension integration server
+axum = { version = "0.7", features = ["ws"] }
+tower-http = { version = "0.5", features = ["cors"] }
+futures-util = "0.3"
+# Pairing token and one-time codes (OS random number generator)
+getrandom = "0.2"
+url = { workspace = true }
+chrono = { workspace = true }
+# Open files/folders without a shell (Explorer select, Finder reveal, xdg)
+opener = { version = "0.7", features = ["reveal"] }
+# Opt-in clipboard watching for the Link Collector (DL-011), text only
+arboard = { version = "3", default-features = false }
+
+# Microsoft Store (MSIX) build: package identity and the startup task
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["ApplicationModel", "ApplicationModel_Activation", "Foundation", "Win32_UI_Shell"] }
+# Magnet link and .torrent file associations (HKCU, when turned on)
+winreg = "0.55"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+devtools = ["tauri/devtools"]
+
+[lib]
+name = "fdownly_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "fdownly-desktop"
+path = "src/main.rs"

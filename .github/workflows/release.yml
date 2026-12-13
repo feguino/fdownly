@@ -1,0 +1,396 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.create-release.outputs.id }}
+      upload_url: ${{ steps.create-release.outputs.upload_url }}
+      version: ${{ steps.get_version.outputs.version }}
+      prerelease: ${{ steps.get_version.outputs.prerelease }}
+      make_latest: ${{ steps.get_version.outputs.make_latest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get version from tag
+        id: get_version
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF#refs/tags/}"
+          fi
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+
+          # Refuse to release when the tag and the version files disagree (#15).
+          node scripts/check-version.mjs --tag "${VERSION}"
+
+          # Every language must have every English key (Phase F).
+          node scripts/check-locales.mjs
+
+          # A pre-release tag carries a semver suffix, e.g. v1.10.0-beta.1.
+          # Those are published as GitHub prereleases and kept OUT of the stable
+          # "latest" channel, so existing users and the AppImage zsync "latest"
+          # pointer never auto-pull an untested build.
+          if [[ "${VERSION}" == *-* ]]; then
+            echo "prerelease=true" >> $GITHUB_OUTPUT
+            echo "make_latest=false" >> $GITHUB_OUTPUT
+          else
+            echo "prerelease=false" >> $GITHUB_OUTPUT
+            echo "make_latest=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Extract changelog for version
+        id: changelog
+        run: |
+          VERSION="${{ steps.get_version.outputs.version }}"
+          VERSION_NUM="${VERSION#v}"
+          # Strip any pre-release suffix so a beta tag (1.10.0-beta.1) reuses the
+          # target release's changelog section (## [1.10.0]).
+          VERSION_NUM="${VERSION_NUM%%-*}"
+
+          echo "Looking for version: ${VERSION_NUM}"
+          
+          # Extract changelog section for this version
+          # Match ## [VERSION] or ## [VERSION] - DATE format
+          # Stop at next ## [ or end of file
+          CHANGELOG=$(sed -n "/^## \[${VERSION_NUM}\]/,/^## \[/{ /^## \[${VERSION_NUM}\]/d; /^## \[/d; p; }" CHANGELOG.md)
+          
+          # Trim leading/trailing whitespace
+          CHANGELOG=$(echo "$CHANGELOG" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+          
+          # Debug: show what we found
+          echo "Extracted changelog:"
+          echo "$CHANGELOG"
+          
+          # If no changelog found, use default message
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
+          fi
+          
+          # Write to file with download instructions + changelog
+          {
+            echo "## Downloads"
+            echo ""
+            echo "### Desktop App"
+            echo "| Platform | File |"
+            echo "|----------|------|"
+            echo "| Windows | \`.msi\` or \`.exe\` |"
+            echo "| macOS Intel | \`.dmg\` (x64) |"
+            echo "| macOS Apple Silicon | \`.dmg\` (aarch64) |"
+            echo "| Linux | \`.deb\` / \`.rpm\` / \`.AppImage\` |"
+            echo ""
+            echo "> **macOS:** Run \`xattr -cr /Applications/FDownly.app\` after install."
+            echo ""
+            echo "### Browser Extension"
+            echo "| Browser | File |"
+            echo "|---------|------|"
+            echo "| Chrome / Edge / Brave | \`fdownly-extension-chrome-*.zip\` |"
+            echo "| Firefox | \`fdownly-extension-firefox-*.zip\` |"
+            echo ""
+            echo "> **Install:** Extract and load as unpacked extension, or submit to browser stores."
+            echo ""
+            echo "---"
+            echo ""
+            echo "$CHANGELOG"
+          } > /tmp/release_body.txt
+          
+          # Debug: show final body
+          echo "Final release body:"
+          cat /tmp/release_body.txt
+          
+          echo "changelog_file=/tmp/release_body.txt" >> $GITHUB_OUTPUT
+
+      # A draft until every file is there: see the publish job.
+      - name: Create Release
+        id: create-release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.get_version.outputs.version }}
+          name: FDownly ${{ steps.get_version.outputs.version }}
+          body_path: /tmp/release_body.txt
+          draft: true
+          prerelease: ${{ steps.get_version.outputs.prerelease }}
+
+  build-tauri:
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            args: '--target x86_64-apple-darwin'
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: '--target aarch64-apple-darwin'
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            args: ''
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            args: ''
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v3
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - name: Install Rust target (macOS cross-compile)
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Install dependencies (Ubuntu)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          # Remove problematic Microsoft repos that cause 403 errors
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo rm -f /etc/apt/sources.list.d/azure-cli.list
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libgtk-3-dev \
+            zsync \
+            binutils
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+
+      # Microsoft Store package: the same .exe, wrapped as an MSIX. It is kept
+      # as a workflow artifact, not a release asset: it is unsigned (the Store
+      # signs it on upload), so it is only useful for Partner Center. Runs for
+      # stable tags once the MSSTORE_* repository variables are set (Settings >
+      # Secrets and variables > Actions > Variables), copied from Partner
+      # Center > Product identity.
+      - name: Build MSIX for the Microsoft Store (Windows)
+        if: >-
+          matrix.platform == 'windows-latest'
+          && vars.MSSTORE_IDENTITY_NAME != ''
+          && !contains(needs.create-release.outputs.version, '-')
+        shell: pwsh
+        env:
+          MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+          MSSTORE_DISPLAY_NAME: ${{ vars.MSSTORE_DISPLAY_NAME }}
+        run: ./scripts/build-msix.ps1 -Version '${{ needs.create-release.outputs.version }}'
+
+      - name: Upload MSIX artifact
+        if: >-
+          matrix.platform == 'windows-latest'
+          && vars.MSSTORE_IDENTITY_NAME != ''
+          && !contains(needs.create-release.outputs.version, '-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: msstore-msix
+          path: target/msix/*.msix
+          if-no-files-found: error
+
+      # Embed AppImage update information so AppImageUpdate / AppImageLauncher / AM
+      # can perform zsync delta updates (downloading only the changed chunks).
+      # Tauri's bundler does not emit this, so we patch the reserved `.upd_info`
+      # ELF section in place and generate the companion `.zsync` file, then
+      # re-upload the patched AppImage (replacing the one tauri-action uploaded)
+      # alongside the `.zsync`. See: https://github.com/AppImage/AppImageSpec
+      - name: Embed AppImage update information (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.create-release.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          # This is a Cargo workspace, so the bundle output is under the
+          # workspace-root target dir (target/release/bundle/appimage/...),
+          # not apps/desktop/src-tauri/target.
+          APPIMAGE=$(find target -type f -name '*.AppImage' | head -1)
+          if [ -z "${APPIMAGE}" ]; then
+            echo "::error::No AppImage produced by the Tauri build"; exit 1
+          fi
+          NAME=$(basename "${APPIMAGE}")
+          echo "Found AppImage: ${NAME}"
+
+          # gh-releases-zsync|<user>|<repo>|<release>|<asset-glob>
+          # `latest` makes AppImageUpdate always pull the newest release; the glob
+          # must match the .zsync asset name (version-independent, amd64 build).
+          UPDATE_INFO="gh-releases-zsync|${GITHUB_REPOSITORY%%/*}|${GITHUB_REPOSITORY#*/}|latest|FDownly_*_amd64.AppImage.zsync"
+
+          # The AppImage type-2 runtime reserves a zeroed `.upd_info` ELF section
+          # exactly so update information can be embedded after the fact.
+          read -r OFF SZ < <(objdump -h "${APPIMAGE}" | awk '$2==".upd_info"{print $6, $3; exit}')
+          if [ -z "${OFF:-}" ]; then
+            echo "::error::.upd_info section not found in AppImage runtime"; exit 1
+          fi
+          OFF_DEC=$((16#$OFF)); SZ_DEC=$((16#$SZ))
+          echo ".upd_info at offset 0x${OFF} (${OFF_DEC}), size 0x${SZ} (${SZ_DEC} bytes)"
+          if [ "${#UPDATE_INFO}" -ge "${SZ_DEC}" ]; then
+            echo "::error::Update info string (${#UPDATE_INFO}B) exceeds section size"; exit 1
+          fi
+
+          # Clear the section, then write the update-info string into it (in place).
+          dd if=/dev/zero of="${APPIMAGE}" bs=1 seek="${OFF_DEC}" count="${SZ_DEC}" conv=notrunc status=none
+          printf '%s' "${UPDATE_INFO}" | dd of="${APPIMAGE}" bs=1 seek="${OFF_DEC}" conv=notrunc status=none
+
+          echo "Embedded: $(dd if="${APPIMAGE}" bs=1 skip="${OFF_DEC}" count="${#UPDATE_INFO}" status=none)"
+
+          # Build the zsync control file from the patched AppImage. The relative
+          # `-u` name is resolved by AppImageUpdate against the release assets.
+          zsyncmake -u "${NAME}" -o "${NAME}.zsync" "${APPIMAGE}"
+
+          # Replace the release assets with the update-info-enabled versions.
+          gh release upload "${TAG}" "${APPIMAGE}" "${NAME}.zsync" \
+            --repo "${GITHUB_REPOSITORY}" --clobber
+
+  build-extension:
+    needs: create-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Get version
+        id: get_version
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Update extension version
+        run: |
+          VERSION="${{ steps.get_version.outputs.version }}"
+          VERSION_NUM="${VERSION#v}"
+          cd apps/extension
+          # Update version in package.json and wxt.config.ts manifest
+          sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"${VERSION_NUM}\"/" package.json
+          sed -i "s/version: '[^']*'/version: '${VERSION_NUM}'/" wxt.config.ts
+
+      - name: Build and package extensions
+        env:
+          TAG: ${{ steps.get_version.outputs.version }}
+        run: |
+          pnpm --filter @fdownly/extension run build:chrome
+          pnpm --filter @fdownly/extension run build:firefox
+          cd apps/extension
+          for target in chrome-mv3 firefox-mv2; do
+            test -s "dist/$target/manifest.json"
+            (cd "dist/$target" && zip -qr "../../fdownly-extension-${target%-*}-${TAG#v}.zip" .)
+          done
+
+      - name: Upload extensions to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.create-release.outputs.version }}
+        run: |
+          gh release upload "$TAG" apps/extension/fdownly-extension-*.zip --repo "$GITHUB_REPOSITORY" --clobber
+
+  # SHA-256 for every uploaded asset, so downloads can be verified (#15).
+  checksums:
+    needs: [create-release, build-tauri, build-extension]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.create-release.outputs.version }}
+        run: |
+          mkdir assets && cd assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --skip-existing
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+
+  # Runs only when every build worked. After a failure the release stays a
+  # draft: re-run the failed jobs, and this one follows.
+  publish:
+    needs: [create-release, checksums]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.create-release.outputs.version }}
+          PRERELEASE: ${{ needs.create-release.outputs.prerelease }}
+          LATEST: ${{ needs.create-release.outputs.make_latest }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$PRERELEASE" --latest="$LATEST"

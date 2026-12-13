@@ -1,0 +1,169 @@
+//! Queue Manager - manages download queues and scheduling
+//!
+//! Holds the queues and which of them are running. What a running queue starts,
+//! and when, is decided in `slots.rs`.
+
+use crate::error::FDownlyError;
+use fdownly_types::{CoreEvent, Queue, QueueOptions};
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use tokio::sync::{broadcast, RwLock};
+use tracing::info;
+use uuid::Uuid;
+
+/// Queue manager for organizing and scheduling downloads
+pub struct QueueManager {
+    /// All queues
+    queues: Arc<RwLock<HashMap<Uuid, Queue>>>,
+    /// Currently running queues
+    running: Arc<RwLock<HashSet<Uuid>>>,
+    /// Event broadcaster
+    event_tx: broadcast::Sender<CoreEvent>,
+}
+
+impl QueueManager {
+    /// Create a new queue manager
+    pub fn new(queues: Vec<Queue>, event_tx: broadcast::Sender<CoreEvent>) -> Self {
+        let mut queue_map = HashMap::new();
+        for queue in queues {
+            queue_map.insert(queue.id, queue);
+        }
+        
+        // Ensure default queue exists
+        if !queue_map.contains_key(&Uuid::nil()) {
+            queue_map.insert(Uuid::nil(), Queue::default_queue());
+        }
+        
+        Self {
+            queues: Arc::new(RwLock::new(queue_map)),
+            running: Arc::new(RwLock::new(HashSet::new())),
+            event_tx,
+        }
+    }
+    
+    /// Get all queues
+    pub async fn get_all_queues(&self) -> Vec<Queue> {
+        self.queues.read().await.values().cloned().collect()
+    }
+    
+    /// Get a queue by ID
+    pub async fn get_queue(&self, id: Uuid) -> Option<Queue> {
+        self.queues.read().await.get(&id).cloned()
+    }
+    
+    /// Create a new queue
+    pub async fn create_queue(&self, name: &str, options: QueueOptions) -> Result<Queue, FDownlyError> {
+        let mut queue = Queue::new(name.to_string());
+        
+        // Apply options
+        if let Some(color) = options.color {
+            queue.color = color;
+        }
+        if let Some(icon) = options.icon {
+            queue.icon = Some(icon);
+        }
+        if let Some(max_concurrent) = options.max_concurrent {
+            queue.max_concurrent = max_concurrent;
+        }
+        if let Some(speed_limit) = options.speed_limit {
+            // 0 clears the limit (an absent value leaves it unchanged).
+            queue.speed_limit = Some(speed_limit).filter(|l| *l > 0);
+        }
+        if let Some(schedule) = options.schedule {
+            queue.schedule = Some(schedule);
+        }
+        if let Some(post_action) = options.post_action {
+            queue.post_action = post_action;
+        }
+        
+        self.queues.write().await.insert(queue.id, queue.clone());
+        
+        Ok(queue)
+    }
+    
+    /// Update a queue
+    pub async fn update_queue(&self, id: Uuid, options: QueueOptions) -> Result<Queue, FDownlyError> {
+        tracing::info!("update_queue: id={}, options={:?}", id, options);
+        
+        let mut queues = self.queues.write().await;
+        let queue = queues.get_mut(&id).ok_or(FDownlyError::NotFound(id))?;
+        
+        // Apply options
+        if let Some(name) = options.name {
+            queue.name = name;
+        }
+        if let Some(color) = options.color {
+            queue.color = color;
+        }
+        if let Some(icon) = options.icon {
+            queue.icon = Some(icon);
+        }
+        if let Some(max_concurrent) = options.max_concurrent {
+            queue.max_concurrent = max_concurrent;
+        }
+        if let Some(speed_limit) = options.speed_limit {
+            // 0 clears the limit (an absent value leaves it unchanged).
+            queue.speed_limit = Some(speed_limit).filter(|l| *l > 0);
+        }
+        // Note: segment_count is now managed at app settings level, not per-queue
+        if let Some(schedule) = options.schedule {
+            queue.schedule = Some(schedule);
+        }
+        if let Some(post_action) = options.post_action {
+            queue.post_action = post_action;
+        }
+        
+        let updated = queue.clone();
+        Ok(updated)
+    }
+    
+    /// Delete a queue
+    pub async fn delete_queue(&self, id: Uuid) -> Result<(), FDownlyError> {
+        if id == Uuid::nil() {
+            return Err(FDownlyError::InvalidOperation(
+                "Cannot delete default queue".to_string(),
+            ));
+        }
+        
+        self.queues.write().await.remove(&id);
+        self.running.write().await.remove(&id);
+        
+        Ok(())
+    }
+    
+    /// Put a queue in as it is, replacing one with the same id (import).
+    pub async fn insert_queue(&self, queue: Queue) {
+        self.queues.write().await.insert(queue.id, queue);
+    }
+
+    /// Mark a queue as running
+    pub(crate) async fn mark_running(&self, queue_id: Uuid) -> Result<(), FDownlyError> {
+        let queue = self.get_queue(queue_id).await
+            .ok_or(FDownlyError::NotFound(queue_id))?;
+        self.running.write().await.insert(queue_id);
+        let _ = self.event_tx.send(CoreEvent::QueueStarted { id: queue_id });
+        info!("Started queue: {} (max_concurrent: {})", queue.name, queue.max_concurrent);
+        Ok(())
+    }
+
+    /// The queues that are running
+    pub async fn running_queues(&self) -> Vec<Uuid> {
+        self.running.read().await.iter().copied().collect()
+    }
+    
+    /// Stop a queue
+    pub async fn stop_queue(&self, queue_id: Uuid) -> Result<(), FDownlyError> {
+        self.running.write().await.remove(&queue_id);
+        
+        // Emit event
+        let _ = self.event_tx.send(CoreEvent::QueueCompleted { id: queue_id });
+        
+        Ok(())
+    }
+    
+    /// Check if a queue is running
+    pub async fn is_running(&self, queue_id: Uuid) -> bool {
+        self.running.read().await.contains(&queue_id)
+    }
+
+}
