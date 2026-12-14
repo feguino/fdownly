@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="apps/desktop/src-tauri/icons/128x128@2x.png" alt="FDownly" width="80" height="80">
-</p>
-
-<h1 align="center">FDownly</h1>
+<h1 align="center"><img src="docs/banner.svg" alt="FDownly" width="100%"></h1>
 
 <p align="center">
   <strong>A fast, reliable, open-source download manager.</strong><br>
@@ -10,11 +6,17 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/feguino/fdownly/releases">
+    <img src="https://img.shields.io/github/v/release/feguino/fdownly?style=flat-square" alt="Release">
+  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License: MIT">
   </a>
   <a href="https://github.com/feguino/fdownly/stargazers">
     <img src="https://img.shields.io/github/stars/feguino/fdownly?style=flat-square" alt="Stars">
+  </a>
+  <a href="https://github.com/feguino/fdownly/issues">
+    <img src="https://img.shields.io/github/issues/feguino/fdownly?style=flat-square" alt="Issues">
   </a>
 </p>
 
@@ -191,7 +193,7 @@ Contributions are welcome! Whether it's bug fixes, features, or documentation:
 
 <p align="center">
   <a href="https://ko-fi.com/feguens">
-    <img src="docs/become-supporter.png" alt="Become a Supporter" width="256">
+    <img src="docs/become-supporter.svg" alt="Become a Supporter" width="256">
   </a>
 </p>
 
@@ -199,9 +201,9 @@ You can support development of this fork on [Ko-fi](https://ko-fi.com/feguens). 
 
 #### Supporters
 
-| Supporter | How they helped |
+| Supporters | How they helped |
 |-----------|-----------------|
-| @tom_doerr | Shared FDownly on X/Twitter: https://x.com/tom_doerr/status/2070526815467143459 |
+|  @your-name | your contributions |
 
 ---
 

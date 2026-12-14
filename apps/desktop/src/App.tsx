@@ -38,6 +38,7 @@ import { useTranslation } from "react-i18next";
 import { initSystemIntegrations } from "@/lib/system-tray";
 import { useApplyZoom } from "@/lib/app-actions";
 import { DocumentDialog } from "@/components/dialogs/DocumentDialog";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2 } from "@/components/ui/icons";
 import { AfterDownloadsDialog } from "@/components/dialogs/AfterDownloadsDialog";
 import { AddTorrentDialog } from "@/components/dialogs/AddTorrentDialog";
 import { openMagnetIn, startTorrentIntake } from "@/lib/torrent";
@@ -327,11 +328,19 @@ function AppContent() {
       <Toaster
         theme={actualTheme}
         position="bottom-right"
-        richColors
         closeButton
         duration={3000}
+        visibleToasts={3}
+        gap={8}
+        icons={{
+          success: <CheckCircle2 />,
+          error: <AlertCircle />,
+          warning: <AlertTriangle />,
+          info: <Info />,
+          loading: <Loader2 className="animate-spin" />,
+        }}
         toastOptions={{
-          className: 'text-sm',
+          classNames: { toast: 'fd-toast' },
         }}
       />
     </div>

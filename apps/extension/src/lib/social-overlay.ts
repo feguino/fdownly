@@ -10,6 +10,9 @@
 
 import { awaitMediaTools } from './media-tools';
 import { shadowCSS, logoSvg, chevSvg, fmtSize } from './video-overlay';
+import type { showPageToast } from './page-toast';
+
+type ShowToast = typeof showPageToast;
 
 const SOCIAL_HOSTS = /(^|\.)(youtube\.com|facebook\.com|tiktok\.com)$/i;
 
@@ -94,12 +97,12 @@ export class SocialOverlay {
   private link: string | null = null;
   private video: HTMLVideoElement | null = null;
   private timer: number;
-  private onToast: (title: string, msg: string) => void;
+  private onToast: ShowToast;
   private outside = (e: MouseEvent) => {
     if (this.dd && !e.composedPath().includes(this.host)) this.close();
   };
 
-  constructor(onToast: (title: string, msg: string) => void) {
+  constructor(onToast: ShowToast) {
     this.onToast = onToast;
     this.host = document.createElement('fdownly-overlay');
     this.host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;display:none;pointer-events:none';
@@ -268,8 +271,8 @@ export class SocialOverlay {
         ).catch((err): Result => ({ success: false, error: String(err) }));
         if (!r) return;
         if (this.dd === menu) this.close();
-        if (r.success) this.onToast('Sent to FDownly', r.filename || res.video.title);
-        else this.onToast('FDownly could not download it', r.error || 'Unknown error');
+        if (r.success) this.onToast('video', 'Video sent to FDownly', r.filename || res.video.title);
+        else this.onToast('error', 'FDownly could not download it', r.error || 'Unknown error');
       };
       item.addEventListener('click', go);
       item.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && go(e));

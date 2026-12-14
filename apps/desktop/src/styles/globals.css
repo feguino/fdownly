@@ -201,3 +201,100 @@
     @apply font-semibold;
   }
 }
+
+/* Toasts (sonner), drawn like the extension's in-page toasts
+   (apps/extension/src/lib/page-toast.ts): a card with a tinted icon tile,
+   bold title, muted description and a quiet close button on the right.
+   The long selectors outweigh sonner's own dark-theme and button rules. */
+@layer components {
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 40px 12px 12px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 10px;
+    background: hsl(var(--card));
+    color: hsl(var(--card-foreground));
+    box-shadow: 0 10px 28px rgb(19 41 61 / 0.14), 0 2px 6px rgb(19 41 61 / 0.06);
+    font-family: var(--font-sans);
+  }
+  .dark [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast {
+    box-shadow: 0 10px 28px rgb(4 14 26 / 0.5);
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-icon] {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    border-radius: 8px;
+    justify-content: center;
+    background: #e6ebf0;
+    color: #3a4754;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-icon] svg {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="success"] [data-icon] { background: #ddefec; color: #1a6b60; }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="error"] [data-icon] { background: #f8e3e1; color: #b42318; }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="warning"] [data-icon] { background: #fbefd9; color: #b66e0b; }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="info"] [data-icon] { background: #13293d; color: #e8a33d; }
+  .dark [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-icon] { background: #27313b; color: #b9c3cd; }
+  .dark [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="success"] [data-icon] { background: #173530; color: #5cc2b2; }
+  .dark [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="error"] [data-icon] { background: #3d1f1c; color: #f0756a; }
+  .dark [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="warning"] [data-icon] { background: #3a2e1a; color: #e9a13f; }
+  .dark [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast[data-type="info"] [data-icon] { background: #13293d; color: #e8a33d; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-content] {
+    /* Centred on the tile, so a title without a description sits level with it. */
+    align-self: center;
+    gap: 1px;
+    min-width: 0;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-title] {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-description] {
+    font-size: 12px;
+    line-height: 1.4;
+    color: hsl(var(--muted-foreground));
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-close-button] {
+    top: 10px;
+    right: 8px;
+    left: auto;
+    width: 24px;
+    height: 24px;
+    transform: none;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-close-button]:hover {
+    border: 0;
+    background: hsl(var(--accent));
+    color: hsl(var(--foreground));
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-close-button] svg {
+    width: 14px;
+    height: 14px;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-button] {
+    align-self: center;
+    height: 28px;
+    margin-left: 0;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"].fd-toast [data-button][data-cancel] {
+    background: transparent;
+    color: hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
+  }
+}

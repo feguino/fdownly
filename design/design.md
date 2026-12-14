@@ -22,11 +22,11 @@ FDownly should remain a lightweight, modern download manager while supporting th
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│ FDownly – Download Manager                                      ─  □  ×         │
+│ FDownly – Download Manager                                           ─  □  ×  │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ File   Edit   Queues   View   Window   Help                                   │
 ├───────────────────────────────────────────────────────────────────────────────┤
-│ + Add ▾   Start   Pause   Remove   Queues ▾ │ ⇈  ↑  ↓  ⇊ │ Tools ▾ Settings  │
+│ + Add ▾   Start   Pause   Remove   Queues ▾ │ ⇈  ↑  ↓  ⇊ │ Tools ▾ Settings   │
 ├───────────────────┬───────────────────────────────────────────────────────────┤
 │ QUEUES            │ Status ▾  Queue ▾  Category ▾  Group by package           │
 │ ACTIVE            │ Search…                         List | Detailed           │

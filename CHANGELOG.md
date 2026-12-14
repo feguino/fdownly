@@ -16,6 +16,7 @@
 - Use the new fdownly CLI command and fdownly:// links. Existing dlman:// links still work.
 - Moved release checks and issue links to [feguino/fdownly](https://github.com/feguino/fdownly).
 - Updated the desktop app and browser extension from React 18 to React 19.1.5 to match the website.
+- Redesigned in-page toasts in the extension and notifications in the desktop app to match the new look. Toasts are white cards (dark on dark systems) with an icon tile for each kind and a close button. In-page toasts also show a timer bar that pauses on hover, and errors stay for 6 seconds.
 
 ## [1.13.0] - 2026-12-06
 

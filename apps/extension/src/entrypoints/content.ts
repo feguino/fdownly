@@ -3,6 +3,7 @@ import { VideoDetector } from '@/lib/video-detector';
 import { VideoOverlayManager } from '@/lib/video-overlay';
 import { resolveHlsVariants } from '@/lib/hls-parser';
 import { SocialOverlay, isSocialSite } from '@/lib/social-overlay';
+import { showPageToast } from '@/lib/page-toast';
 import { matchesExclusion } from '@/lib/site-rules';
 import { settingsStorage } from '@/lib/storage';
 import type { DetectedMedia, MediaDownloadRequest } from '@/lib/media-types';
@@ -160,157 +161,10 @@ export default defineContentScript({
     // In-page Toast Notification
     // ========================================================================
 
-    /** CSS keyframes + styles injected once */
-    let toastStyleInjected = false;
-    let toastContainer: HTMLDivElement | null = null;
-
-    function ensureToastInfra() {
-      if (toastStyleInjected) return;
-      toastStyleInjected = true;
-
-      const style = document.createElement('style');
-      style.textContent = `
-        @keyframes fdownly-slide-in {
-          from { transform: translateX(calc(100% + 16px)); opacity: 0; }
-          to   { transform: translateX(0); opacity: 1; }
-        }
-        @keyframes fdownly-slide-out {
-          from { transform: translateX(0); opacity: 1; }
-          to   { transform: translateX(calc(100% + 16px)); opacity: 0; }
-        }
-        #fdownly-toast-container {
-          position: fixed;
-          top: 16px;
-          right: 16px;
-          z-index: 2147483647;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          pointer-events: none;
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-        }
-        .fdownly-toast {
-          pointer-events: auto;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 12px 16px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #1e3a5f 0%, #0f1f36 100%);
-          color: #e2e8f0;
-          font-size: 13px;
-          font-weight: 500;
-          line-height: 1.4;
-          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(59, 130, 246, 0.15);
-          border: 1px solid rgba(59, 130, 246, 0.25);
-          animation: fdownly-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-          max-width: 340px;
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-        }
-        .fdownly-toast.fdownly-toast-exit {
-          animation: fdownly-slide-out 0.3s cubic-bezier(0.55, 0, 1, 0.45) forwards;
-        }
-        .fdownly-toast-icon {
-          flex-shrink: 0;
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-          background: linear-gradient(135deg, #3b82f6, #2563eb);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
-        }
-        .fdownly-toast-icon svg {
-          width: 16px;
-          height: 16px;
-          color: white;
-        }
-        .fdownly-toast-body {
-          flex: 1;
-          min-width: 0;
-        }
-        .fdownly-toast-title {
-          font-weight: 600;
-          font-size: 13px;
-          color: #f1f5f9;
-          margin-bottom: 1px;
-        }
-        .fdownly-toast-message {
-          font-size: 12px;
-          color: #94a3b8;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .fdownly-toast-accent {
-          color: #60a5fa;
-          font-weight: 600;
-        }
-      `;
-      document.documentElement.appendChild(style);
-
-      toastContainer = document.createElement('div');
-      toastContainer.id = 'fdownly-toast-container';
-      document.documentElement.appendChild(toastContainer);
-    }
-
-    /**
-     * Show a FDownly-branded toast notification in the page.
-     * @param count Number of links sent
-     */
+    /** Toast for links handed to the app, which opens a dialog to confirm them. */
     function showFDownlyToast(count: number) {
-      const noun = count === 1 ? 'link' : 'links';
-      showFDownlyMessage('Sent to FDownly', `${count} ${noun} sent to download manager`);
-    }
-
-    function showFDownlyMessage(title: string, message: string) {
-      ensureToastInfra();
-      if (!toastContainer) return;
-
-      const toast = document.createElement('div');
-      toast.className = 'fdownly-toast';
-
-      // Build toast DOM safely (no innerHTML) to pass Firefox addon validation
-      const iconDiv = document.createElement('div');
-      iconDiv.className = 'fdownly-toast-icon';
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '2.5');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4');
-      const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-      polyline.setAttribute('points', '7 10 12 15 17 10');
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', '12'); line.setAttribute('y1', '15');
-      line.setAttribute('x2', '12'); line.setAttribute('y2', '3');
-      svg.append(path, polyline, line);
-      iconDiv.appendChild(svg);
-
-      const bodyDiv = document.createElement('div');
-      bodyDiv.className = 'fdownly-toast-body';
-      const titleDiv = document.createElement('div');
-      titleDiv.className = 'fdownly-toast-title';
-      titleDiv.textContent = title;
-      const msgDiv = document.createElement('div');
-      msgDiv.className = 'fdownly-toast-message';
-      msgDiv.textContent = message;
-      bodyDiv.append(titleDiv, msgDiv);
-
-      toast.append(iconDiv, bodyDiv);
-
-      toastContainer.appendChild(toast);
-
-      // Auto-dismiss after 3.5 seconds
-      setTimeout(() => {
-        toast.classList.add('fdownly-toast-exit');
-        toast.addEventListener('animationend', () => toast.remove(), { once: true });
-      }, 3500);
+      if (count === 1) showPageToast('sent', 'Sent to FDownly', 'Confirm the download in the app');
+      else showPageToast('sent', `${count} links sent to FDownly`, 'Pick the ones to download in the app');
     }
 
     // ========================================================================
@@ -482,7 +336,7 @@ export default defineContentScript({
     function startMedia() {
       if (detector || social) return;
       if (window === window.top && isSocialSite(location.hostname)) {
-        social = new SocialOverlay(showFDownlyMessage);
+        social = new SocialOverlay(showPageToast);
         return;
       }
       overlayManager = createOverlayManager();
