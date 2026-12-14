@@ -63,6 +63,12 @@ import { DownloadInfoDialog } from "@/components/dialogs/DownloadInfoDialog";
 import { useFileDrag, canDragDownload } from "@/hooks/useFileDrag";
 import type { Download } from "@/types";
 
+/**
+ * DownloadItem is a component that displays information about a single download.
+ * It shows the download's status, progress, and allows users to interact with it.
+ * @returns A React component representing a download item with actions and details.
+ */
+
 // Check if we're in Tauri context
 const isTauri = () => typeof window !== 'undefined' && (window as any).__TAURI_INTERNALS__ !== undefined;
 

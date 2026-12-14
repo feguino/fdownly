@@ -122,6 +122,9 @@ function runPreviewTask(id: string) {
   }, 400);
 }
 
+// A slower scan must never replace a newer snapshot of the folder.
+let latestScan = 0;
+
 export const useExtractionStore = create<ExtractionState>()((set, get) => ({
   workspace: "downloads",
   sets: [],
@@ -130,9 +133,15 @@ export const useExtractionStore = create<ExtractionState>()((set, get) => ({
   policy: DEFAULT_EXTRACTION_POLICY,
   scanning: false,
 
-  setWorkspace: (workspace) => set({ workspace }),
+  setWorkspace: (workspace) => {
+    const enteringUnpack = workspace === "unpack" && get().workspace !== workspace;
+    set({ workspace });
+    // Files copied beside a download do not emit download-store events.
+    if (enteringUnpack) void get().refreshSets().catch((err) => console.error("Archive scan failed", err));
+  },
 
   refreshSets: async () => {
+    const scan = ++latestScan;
     set({ scanning: true });
     try {
       let sets: ArchiveSet[];
@@ -144,9 +153,9 @@ export const useExtractionStore = create<ExtractionState>()((set, get) => ({
           has_password: previewPasswords.has(s.key),
         }));
       }
-      set({ sets, setByDownload: indexSets(sets) });
+      if (scan === latestScan) set({ sets, setByDownload: indexSets(sets) });
     } finally {
-      set({ scanning: false });
+      if (scan === latestScan) set({ scanning: false });
     }
   },
 
@@ -301,13 +310,13 @@ const ARCHIVE_NAME =
 
 /**
  * Re-detect archive sets when an archive-like download is added, removed,
- * renamed or changes status. Progress ticks do not trigger a rescan, and the
+ * renamed, moved or changes status. Progress ticks do not trigger a rescan, and the
  * check compares objects by reference so large lists stay cheap.
  */
 export function watchDownloadsForArchives(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const relevant = (a: { filename: string; status: string } | undefined, b: { filename: string; status: string } | undefined) =>
-    a?.filename !== b?.filename || a?.status !== b?.status;
+  const relevant = (a: { filename: string; status: string; destination: string } | undefined, b: { filename: string; status: string; destination: string } | undefined) =>
+    a?.filename !== b?.filename || a?.destination !== b?.destination || a?.status !== b?.status;
   const unsubscribe = useDownloadStore.subscribe((state, prev) => {
     if (state.downloads === prev.downloads) return;
     let changed = state.downloads.size !== prev.downloads.size;

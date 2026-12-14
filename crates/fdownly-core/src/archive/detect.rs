@@ -3,7 +3,7 @@
 //! Groups files by exact volume-naming schemes only (`.part01.rar`, `.rar` +
 //! `.r00`, `.7z.001`, `.zip.001`, `.z01` + `.zip`) and never by a loose common
 //! prefix, so unrelated files with similar names stay apart. Tarballs and
-//! single compressed files (`.tar.gz`, `.gz`, …) are always one-file sets.
+//! compressed files can also be split into numbered or lettered volumes.
 
 use fdownly_types::{ArchiveFormat, ArchivePart, ArchiveSet, ArchiveSetState, DownloadStatus};
 use std::collections::BTreeMap;
@@ -182,6 +182,11 @@ fn classify(filename: &str) -> Option<Volume> {
                 return None;
             }
             // name.r00 / name.z01
+            // Sibling scans see arbitrary filenames. Only split after an ASCII
+            // volume prefix, so an unrelated Unicode extension cannot abort the scan.
+            if !ext.starts_with(['r', 'z']) {
+                return None;
+            }
             let (letter, digits) = ext.split_at(1);
             if digits.len() >= 2 && digits.bytes().all(|b| b.is_ascii_digit()) {
                 let n: u32 = digits.parse().ok()?;
@@ -419,6 +424,34 @@ mod tests {
         assert_eq!(s[0].missing_parts, vec!["a.part02.rar"]);
         let s = sets(&["b.r00", "b.r01"]);
         assert_eq!(s[0].missing_parts, vec!["b.rar"]);
+    }
+
+    #[test]
+    fn later_tracked_volume_finds_disk_siblings_among_unrelated_files() {
+        for names in [
+            ["set.part01.rar", "set.part02.rar"],
+            ["set.7z.001", "set.7z.002"],
+            ["set.zip.001", "set.zip.002"],
+            ["set.rar", "set.r00"],
+            ["set.z01", "set.zip"],
+        ] {
+            for selected in names {
+                let mut tracked = disk(selected);
+                tracked.download_id = Some(Uuid::nil());
+                tracked.download_status = Some(DownloadStatus::Completed);
+                let siblings = ["notes.日本語", "other.", names[1], names[0]]
+                    .into_iter()
+                    .filter(|name| is_archive_name(name))
+                    .map(disk);
+                let sets = group_sets(std::iter::once(tracked).chain(siblings).collect());
+                assert_eq!(sets.len(), 1);
+                let set = &sets[0];
+                assert_eq!(set.parts.len(), 2);
+                assert_eq!(set.parts[0].filename, names[0]);
+                assert!(set.missing_parts.is_empty(), "{selected}");
+                assert_eq!(set.state, ArchiveSetState::Ready);
+            }
+        }
     }
 
     #[test]

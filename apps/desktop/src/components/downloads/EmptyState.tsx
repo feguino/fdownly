@@ -8,6 +8,13 @@ import { WorkspaceEmptyState } from "@/components/layout/WorkspaceEmptyState";
 interface EmptyStateProps {
   hasAnyDownloads: boolean;
 }
+/**
+ * EmptyState is a component that displays an empty state message when there are no downloads or when no downloads match the current filter.
+ * It provides actions for adding a new download or importing links, and shows a tip for the user.
+ * @param param0 - An object containing the hasAnyDownloads boolean property.
+ * @param hasAnyDownloads - A boolean indicating whether there are any downloads in the application.
+ * @returns A React component representing the empty state of the downloads section.
+ */
 
 export function EmptyState({ hasAnyDownloads }: EmptyStateProps) {
   const { setShowNewDownloadDialog, setShowBatchImportDialog } = useUIStore();

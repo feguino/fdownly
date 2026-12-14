@@ -1,5 +1,10 @@
 import { useDroppable } from "@dnd-kit/core";
 
+/**
+ * DroppableSidebarItem is a component that makes its children droppable within the DnD context.
+ * It uses the useDroppable hook from @dnd-kit/core to handle drop events and state.
+ */
+
 interface DroppableSidebarItemProps {
   id: string;
   type: "queue" | "category";

@@ -19,6 +19,13 @@ import { toast } from "sonner";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 
+/**
+ * DndProvider is a component that provides drag-and-drop functionality to its children.
+ * It uses the DndContext from @dnd-kit/core to manage drag-and-drop state and events.
+ * It handles drag start, drag end, and drag cancel events, and provides visual feedback during dragging.
+ * It also manages the active item being dragged and updates the application state accordingly.
+ */
+
 export type DndItemType = "download" | "queue" | "category";
 
 export interface DndItem {

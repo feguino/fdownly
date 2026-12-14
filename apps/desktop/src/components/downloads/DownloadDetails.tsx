@@ -24,6 +24,12 @@ import { copyFilePath } from "@/lib/download-actions";
 import { cn, formatBytes, formatDuration, formatSpeed } from "@/lib/utils";
 import type { Download } from "@/types";
 
+/**
+ * DownloadDetails is a component that displays detailed information about a download.
+ * It shows the source and destination of the download, progress, facts, quick actions, and advanced settings.
+ * It allows users to apply speed limits and view connection details for the download.
+ */
+
 const isTauri = () =>
   typeof window !== "undefined" &&
   (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ !== undefined;

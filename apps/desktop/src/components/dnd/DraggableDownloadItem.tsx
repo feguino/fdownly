@@ -1,6 +1,11 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 
+/**
+ * DraggableDownloadItem is a component that makes its children draggable within the DnD context.
+ * It uses the useDraggable hook from @dnd-kit/core to handle drag events and state.
+ */
+
 interface DraggableDownloadItemProps {
   id: string;
   children: React.ReactNode;

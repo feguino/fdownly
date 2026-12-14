@@ -10,6 +10,12 @@ import { useViewPreferences } from "@/stores/view-preferences";
 import { DeleteConfirmDialog } from "@/components/dialogs/DeleteConfirmDialog";
 import type { Download } from "@/types";
 
+/**
+ * DownloadList is a component that displays a list of download items.
+ * It uses virtualization to efficiently render a large number of downloads.
+ * @returns A React component representing a list of download items.
+ */
+
 // Check if we're in Tauri context
 const isTauri = () => typeof window !== 'undefined' && (window as any).__TAURI_INTERNALS__ !== undefined;
 
