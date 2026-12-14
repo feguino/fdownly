@@ -164,8 +164,8 @@ export function ArchiveTab({ downloadId }: { downloadId: string }) {
         </Button>
       </div>
 
-      <div className="grid flex-1 content-start gap-x-8 gap-y-4 overflow-auto px-4 py-3 text-xs lg:grid-cols-2">
-        <dl className="grid grid-cols-[8rem_1fr] items-start gap-x-3 gap-y-2">
+      <div className="grid flex-1 content-start gap-x-8 gap-y-4 overflow-auto px-4 py-3 text-xs">
+        <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
           <dt className="text-muted-foreground">{t("extraction.fields.format")}</dt>
           <dd>
             {FORMAT_LABEL[set.format]}
@@ -225,7 +225,7 @@ export function ArchiveTab({ downloadId }: { downloadId: string }) {
         </dl>
 
         <div className="space-y-4">
-          <dl className="grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-2">
+          <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
             <dt className="text-muted-foreground">{t("extraction.fields.progress")}</dt>
             <dd className="flex items-center gap-2">
               <div

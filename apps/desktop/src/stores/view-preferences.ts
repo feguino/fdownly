@@ -190,3 +190,14 @@ export const useViewPreferences = create<ViewPreferencesState>()(
 export function getColumnWidth(widths: Partial<Record<ColumnId, number>>, id: ColumnId): number {
   return widths[id] ?? COLUMNS.find((c) => c.id === id)?.defaultWidth ?? 100;
 }
+
+/** The narrowest the name column gets before the table scrolls sideways. */
+export const NAME_MIN_WIDTH = COLUMNS.find((c) => c.id === "name")?.minWidth ?? 160;
+
+/**
+ * The name column takes what is left: it grows into spare room and gives way,
+ * down to NAME_MIN_WIDTH, when the inspector or a narrow window takes space.
+ */
+export function columnFlex(id: ColumnId): { flexGrow: number; flexShrink: number; minWidth: number } | undefined {
+  return id === "name" ? { flexGrow: 1, flexShrink: 1, minWidth: NAME_MIN_WIDTH } : undefined;
+}

@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { Copy, ExternalLink, FolderOpen, RefreshCw } from "@/components/ui/icons";
+import { RefreshCw } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQueueStore } from "@/stores/queues";
 import { useCategoryStore } from "@/stores/categories";
 import { usePackageStore, usePackagesArray } from "@/stores/packages";
-import { formatBytes, formatSpeed, formatDuration, cn } from "@/lib/utils";
+import { formatBytes, cn } from "@/lib/utils";
 import { progressTone } from "@/lib/progress-tone";
-import { copyDownloadUrl, openDownloadFolder, openDownloadedFile } from "@/lib/download-actions";
 import { assignToPackage, removeFromPackage } from "@/components/downloads/detailed/package-commands";
-import { StatusPill, type DetailedDownload } from "@/components/downloads/detailed/DetailedCells";
+import type { DetailedDownload } from "@/components/downloads/detailed/DetailedCells";
 import { PrioritySelect } from "@/components/downloads/PrioritySelect";
 import { ALGORITHM_LABEL } from "@/lib/checksum";
 import { useAutosaveField, type SaveState } from "./useAutosaveField";
@@ -47,12 +46,8 @@ function SegmentBar({ download: d }: { download: Download }) {
   if (!d.size || d.segments.length < 2 || d.torrent) return null;
   const size = d.size;
   return (
-    <div className="border-b px-4 py-2.5">
-      <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-        <span>{t("inspector.segments")}</span>
-        <span className="tabular-nums">{d.segments.length}</span>
-      </div>
-      <div className="flex h-3 gap-0.5" role="img" aria-label={t("inspector.segments")}>
+    <div className="col-span-2">
+      <div className="flex h-2.5 gap-0.5" role="img" aria-label={t("inspector.segments")}>
         {d.segments.map((s) => {
           const len = Math.max(1, s.end - s.start + 1);
           const pct = s.complete ? 100 : Math.min(100, (s.downloaded / len) * 100);
@@ -114,8 +109,9 @@ function ChecksumField({ download: d }: { download: DetailedDownload }) {
 
   return (
     <>
-      <dt className="text-muted-foreground">{t("checksum.label")}</dt>
-      <dd className="min-w-0 space-y-1">
+      {/* The section heading shows the label; the term stays for screen readers. */}
+      <dt className="sr-only">{t("checksum.label")}</dt>
+      <dd className="col-span-2 min-w-0 space-y-1">
         <Input
           {...field}
           className="h-7 font-mono text-xs"
@@ -152,13 +148,22 @@ function ChecksumField({ download: d }: { download: DetailedDownload }) {
   );
 }
 
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-2 text-xs font-semibold">{title}</h3>
+      <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2">{children}</dl>
+    </section>
+  );
+}
+
+/** The Details tab for one download, in one column beside the table. Size, speed and actions are in the header. */
 export function DownloadTab({ download: d }: { download: DetailedDownload }) {
   const { t } = useTranslation();
   const queue = useQueueStore((s) => s.queues.get(d.queue_id));
   const category = useCategoryStore((s) => (d.category_id ? s.categories.get(d.category_id) : undefined));
   const packages = usePackagesArray();
   const packageId = usePackageStore((s) => s.membership.get(d.id) ?? null);
-  const active = d.status === "downloading";
   const dateFmt = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
 
@@ -171,76 +176,58 @@ export function DownloadTab({ download: d }: { download: DetailedDownload }) {
   };
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 border-b px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold" title={d.filename}>{d.filename}</h2>
-          <p className="truncate text-xs text-muted-foreground" title={d.url}>{shortUrl(d.url)}</p>
-        </div>
-        <StatusPill status={d.status} />
-        {d.status === "completed" && (
-          <Button variant="outline" size="sm" className="h-8" onClick={() => openDownloadedFile(d)}>
-            <ExternalLink className="me-1.5 h-3.5 w-3.5" />
-            {t("downloadItem.openFile")}
-          </Button>
+    <div className="flex h-full flex-col gap-5 overflow-auto px-4 py-4 text-xs">
+      <Section title={t("inspector.sections.transfer")}>
+        <Field label={t("detailedView.columns.size")}>{d.size != null ? formatBytes(d.size) : t("inspector.unknown")}</Field>
+        <Field label={t("inspector.downloaded")}>{formatBytes(d.downloaded)}</Field>
+        <Field label={t("inspector.segments")}>{d.segments.length || "—"}</Field>
+        <SegmentBar download={d} />
+        <Field label={t("inspector.retries")}>{d.retry_count ?? 0}</Field>
+        <Field label={t("detailedView.columns.added")}>{dateFmt(d.created_at)}</Field>
+        {d.completed_at && <Field label={t("inspector.completed")}>{dateFmt(d.completed_at)}</Field>}
+        {d.error && (
+          <>
+            <dt className="self-start text-muted-foreground">{t("inspector.lastError")}</dt>
+            <dd className="min-w-0 text-destructive [overflow-wrap:anywhere]">{d.error}</dd>
+          </>
         )}
-        <Button variant="outline" size="sm" className="h-8" onClick={() => copyDownloadUrl(d)}>
-          <Copy className="me-1.5 h-3.5 w-3.5" />
-          {t("downloadItem.copyUrl")}
-        </Button>
-        <Button variant="outline" size="sm" className="h-8" onClick={() => openDownloadFolder(d)}>
-          <FolderOpen className="me-1.5 h-3.5 w-3.5" />
-          {t("categories.openFolder")}
-        </Button>
-      </div>
+      </Section>
 
-      <SegmentBar download={d} />
+      <Section title={t("inspector.sections.organize")}>
+        <dt className="text-muted-foreground">{t("packages.packageLabel")}</dt>
+        <dd className="min-w-0">
+          <Select value={packageId ?? NO_PACKAGE} onValueChange={changePackage}>
+            <SelectTrigger className="h-7 text-xs" aria-label={t("packages.packageLabel")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_PACKAGE} className="text-xs">{t("packages.noPackage")}</SelectItem>
+              {packages.map((p) => (
+                <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </dd>
+        <dt className="text-muted-foreground">{t("detailedView.columns.priority")}</dt>
+        <dd className="min-w-0">
+          <PrioritySelect downloadId={d.id} className="h-7 w-full" />
+        </dd>
+        <Field label={t("detailedView.columns.queue")}>{queue?.name ?? "—"}</Field>
+        <Field label={t("detailedView.columns.category")}>{category?.name ?? "—"}</Field>
+      </Section>
 
-      <div className="grid flex-1 content-start gap-x-8 overflow-auto px-4 py-3 text-xs lg:grid-cols-2">
-        <dl className="grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-2">
-          <dt className="text-muted-foreground">{t("packages.packageLabel")}</dt>
-          <dd>
-            <Select value={packageId ?? NO_PACKAGE} onValueChange={changePackage}>
-              <SelectTrigger className="h-7 text-xs" aria-label={t("packages.packageLabel")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_PACKAGE} className="text-xs">{t("packages.noPackage")}</SelectItem>
-                {packages.map((p) => (
-                  <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </dd>
-          <Field label={t("inspector.host")}>{hostOf(d.final_url ?? d.url)}</Field>
-          <Field label={t("inspector.destination")}>
-            <span title={d.destination}>{d.destination}</span>
-          </Field>
-          <Field label={t("detailedView.columns.queue")}>{queue?.name ?? "—"}</Field>
-          <dt className="text-muted-foreground">{t("detailedView.columns.priority")}</dt>
-          <dd>
-            <PrioritySelect downloadId={d.id} className="h-7 w-40" />
-          </dd>
-          <Field label={t("detailedView.columns.category")}>{category?.name ?? "—"}</Field>
-          <ChecksumField download={d} />
-        </dl>
+      <Section title={t("inspector.sections.location")}>
+        <dt className="self-start text-muted-foreground">{t("inspector.destination")}</dt>
+        <dd className="min-w-0 [overflow-wrap:anywhere]">{d.destination}</dd>
+        <Field label={t("inspector.host")}>{hostOf(d.final_url ?? d.url)}</Field>
+        <Field label={t("inspector.link")}>
+          <span title={d.url}>{shortUrl(d.url)}</span>
+        </Field>
+      </Section>
 
-        <dl className="grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-2">
-          <Field label={t("detailedView.columns.size")}>{d.size != null ? formatBytes(d.size) : t("inspector.unknown")}</Field>
-          <Field label={t("inspector.downloaded")}>{formatBytes(d.downloaded)}</Field>
-          <Field label={t("detailedView.columns.speed")}>{active && d.speed ? formatSpeed(d.speed) : "—"}</Field>
-          <Field label={t("detailedView.columns.eta")}>{active && d.eta ? formatDuration(d.eta) : "—"}</Field>
-          <Field label={t("inspector.segments")}>{d.segments.length || "—"}</Field>
-          <Field label={t("inspector.retries")}>{d.retry_count ?? 0}</Field>
-          <Field label={t("detailedView.columns.added")}>{dateFmt(d.created_at)}</Field>
-          <Field label={t("inspector.completed")}>{dateFmt(d.completed_at)}</Field>
-          {d.error && (
-            <Field label={t("inspector.lastError")}>
-              <span className="text-destructive" title={d.error}>{d.error}</span>
-            </Field>
-          )}
-        </dl>
-      </div>
+      <Section title={t("checksum.label")}>
+        <ChecksumField download={d} />
+      </Section>
     </div>
   );
 }

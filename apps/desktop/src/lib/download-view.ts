@@ -47,15 +47,6 @@ export function statusText(d: Download, t: TFunction, seedRatio: number): string
   return t(`status.${d.status}`);
 }
 
-/** The short second line under a name in the table (never the error: that is the Status cell's tooltip). */
-export function nameSubline(d: Download): { key: string; count?: number } | null {
-  if (d.torrent) return { key: "workspace.torrentPeers", count: d.torrent.peers };
-  if (d.status === "downloading" && d.segments.length > 1) {
-    return { key: "workspace.connections", count: d.segments.filter((s) => !s.complete).length };
-  }
-  return null;
-}
-
 /** The one-sentence summary a List card shows under its bar. */
 export function detailSentence(d: Live, t: TFunction, seedRatio: number): string {
   const total = d.size ?? 0;

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FilterRemove, Search, SlidersHorizontal, SortAsc, SortDesc, LayoutList, Table2, PanelBottomOpen, X } from "@/components/ui/icons";
+import { FilterRemove, Search, SlidersHorizontal, SortAsc, SortDesc, LayoutList, Table2, PanelRight, X } from "@/components/ui/icons";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -72,6 +72,10 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
     usePackageStore.getState().setPackageFilter(null);
   };
 
+  const inspectorShown = viewMode === "detailed" && inspectorOpen;
+  const inspectorTitle =
+    viewMode !== "detailed" ? t("inspector.detailedOnly") : inspectorOpen ? t("inspector.close") : t("inspector.open");
+
   const [headerRef, width] = useElementWidth();
   const [searchFocused, setSearchFocused] = useState(false);
   const blurTimer = useRef<number | undefined>(undefined);
@@ -89,7 +93,7 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
   ];
 
   return (
-    <div ref={headerRef} className="flex min-w-0 items-center gap-x-3 px-3 pb-3 pt-3.5">
+    <div ref={headerRef} className="flex min-w-0 items-center gap-x-3 px-1.5 pb-1.5 pt-2">
       <SidebarToggleButton />
       <h1 className={cn("min-w-0 truncate text-xl font-semibold tracking-tight", searchTakesOver && "sr-only")} title={title}>
         {title}
@@ -219,19 +223,6 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {!inspectorOpen && (
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8 rounded-lg"
-            onClick={() => setInspectorOpen(true)}
-            title={t("inspector.open")}
-            aria-label={t("inspector.open")}
-          >
-            <PanelBottomOpen className="h-4 w-4" />
-          </Button>
-        )}
-
         <ToggleGroup
           type="single"
           value={viewMode}
@@ -246,6 +237,22 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
             <Table2 className="h-4 w-4" />
           </ToggleGroupItem>
         </ToggleGroup>
+
+        {/* Always here so the header doesn't shift; the inspector is part of the detailed view only.
+            The span carries the tooltip, since a disabled button gets no pointer events. */}
+        <span className="shrink-0" title={inspectorTitle}>
+          <Button
+            variant={inspectorShown ? "default" : "outline"}
+            size="icon"
+            className="h-8 w-8 rounded-lg"
+            onClick={() => setInspectorOpen(!inspectorOpen)}
+            disabled={viewMode !== "detailed"}
+            aria-pressed={inspectorShown}
+            aria-label={t("inspector.label")}
+          >
+            <PanelRight className="h-4 w-4" />
+          </Button>
+        </span>
       </div>
     </div>
   );

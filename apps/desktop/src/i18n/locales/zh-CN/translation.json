@@ -713,6 +713,15 @@
     "seeding": "分享中"
   },
   "inspector": {
+    "detailedOnly": "检查器仅在详细视图中可用",
+    "detailsTab": "详情",
+    "empty": "选择一个下载以查看其详情",
+    "link": "链接",
+    "sections": {
+      "location": "位置",
+      "organize": "整理",
+      "transfer": "传输"
+    },
     "autosaveHint": "按 Enter 或离开字段时保存更改。按 Esc 取消。",
     "close": "关闭检查器",
     "completed": "完成时间",

@@ -3,7 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
 import { useDownloadStore } from "@/stores/downloads";
 import { useUIStore } from "@/stores/ui";
-import { getColumnWidth, useViewPreferences } from "@/stores/view-preferences";
+import { NAME_MIN_WIDTH, getColumnWidth, useViewPreferences } from "@/stores/view-preferences";
 import { DownloadInfoDialog } from "@/components/dialogs/DownloadInfoDialog";
 import { DetailedHeader, MENU_COLUMN_WIDTH } from "./DetailedHeader";
 import { DetailedRow } from "./DetailedRow";
@@ -60,7 +60,8 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
   const downloads = useMemo(() => navigableDownloads(rows), [rows]);
 
   const totalWidth = useMemo(
-    () => columns.reduce((sum, id) => sum + getColumnWidth(columnWidths, id), MENU_COLUMN_WIDTH),
+    // Name counts at its minimum: it shrinks before the table scrolls sideways.
+    () => columns.reduce((sum, id) => sum + (id === "name" ? NAME_MIN_WIDTH : getColumnWidth(columnWidths, id)), MENU_COLUMN_WIDTH),
     [columns, columnWidths]
   );
 

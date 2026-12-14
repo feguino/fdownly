@@ -716,6 +716,15 @@
     "seeding": "در حال اشتراک"
   },
   "inspector": {
+    "detailedOnly": "بازرس بخشی از نمای جزئیات است",
+    "detailsTab": "جزئیات",
+    "empty": "برای دیدن جزئیات، یک دانلود را انتخاب کنید",
+    "link": "پیوند",
+    "sections": {
+      "location": "مکان",
+      "organize": "سازماندهی",
+      "transfer": "انتقال"
+    },
     "autosaveHint": "تغییرات با زدن Enter یا ترک فیلد ذخیره می\u200cشوند. Esc لغو می\u200cکند.",
     "close": "بستن بازرس",
     "completed": "تکمیل\u200cشده",

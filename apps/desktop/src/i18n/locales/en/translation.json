@@ -716,6 +716,15 @@
     "seeding": "Seeding"
   },
   "inspector": {
+    "detailedOnly": "The inspector is part of the detailed view",
+    "detailsTab": "Details",
+    "empty": "Select a download to see its details",
+    "link": "Link",
+    "sections": {
+      "location": "Location",
+      "organize": "Organize",
+      "transfer": "Transfer"
+    },
     "autosaveHint": "Changes save when you press Enter or leave a field. Esc cancels.",
     "close": "Close inspector",
     "completed": "Completed",

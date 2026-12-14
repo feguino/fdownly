@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { DraggableDownloadItem } from "@/components/dnd/DraggableDownloadItem";
-import { getColumnWidth, type ColumnId } from "@/stores/view-preferences";
+import { columnFlex, getColumnWidth, type ColumnId } from "@/stores/view-preferences";
 import { cn } from "@/lib/utils";
 import { DetailedCell, type DetailedDownload } from "./DetailedCells";
 import { DetailedRowMenu } from "./DetailedRowMenu";
@@ -98,8 +98,9 @@ export const DetailedRow = memo(function DetailedRow({
             className={cn(
               "flex items-center border-b border-border/50 text-sm cursor-default",
               "hover:bg-accent/40",
-              selected && "bg-selected shadow-[inset_3px_0_0_hsl(var(--primary))] hover:bg-selected",
-              focused && "outline outline-2 -outline-offset-2 outline-ring"
+              selected && "bg-selected hover:bg-selected",
+              // The fill already marks a selected row; the ring shows the cursor elsewhere (Shift/Ctrl selection).
+              focused && !selected && "outline outline-1 -outline-offset-1 outline-ring/50"
             )}
             style={{ height }}
             onClick={(e) => onRowClick(e, download)}
@@ -113,7 +114,7 @@ export const DetailedRow = memo(function DetailedRow({
                 className="flex items-center px-3 shrink-0 min-w-0 overflow-hidden whitespace-nowrap text-xs"
                 style={{
                   width: getColumnWidth(columnWidths, id),
-                  flexGrow: id === "name" ? 1 : undefined,
+                  ...columnFlex(id),
                   paddingInlineStart: id === "name" && depth ? 36 : undefined,
                 }}
               >

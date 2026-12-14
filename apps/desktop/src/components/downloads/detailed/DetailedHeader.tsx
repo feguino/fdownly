@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Columns3 } from "@/components/ui/icons";
 import { useDownloadStore, type SortField } from "@/stores/downloads";
 import {
   COLUMNS,
+  columnFlex,
   getColumnWidth,
   useViewPreferences,
   type ColumnId,
@@ -94,7 +95,7 @@ export function DetailedHeader({ height }: { height: number }) {
               "relative flex items-center gap-1 px-3 shrink-0",
               field && "cursor-pointer hover:text-foreground"
             )}
-            style={{ width: getColumnWidth(columnWidths, id), flexGrow: id === "name" ? 1 : undefined }}
+            style={{ width: getColumnWidth(columnWidths, id), ...columnFlex(id) }}
             onClick={() => handleSort(id)}
             title={field ? t("detailedView.sortBy", { column: t(col.labelKey) }) : undefined}
           >

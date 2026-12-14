@@ -85,9 +85,9 @@ export function TorrentTab({ download: d }: { download: Download }) {
         </Button>
       </div>
 
-      <div className="grid flex-1 content-start gap-x-8 gap-y-4 overflow-auto px-4 py-3 text-xs lg:grid-cols-2">
+      <div className="grid flex-1 content-start gap-x-8 gap-y-4 overflow-auto px-4 py-3 text-xs">
         <section className="space-y-3">
-          <dl className="grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-2">
+          <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
             <dt className="text-muted-foreground">{t("torrent.inspector.sharing")}</dt>
             <dd>
               {isSeeding(d)

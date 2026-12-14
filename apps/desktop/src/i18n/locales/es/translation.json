@@ -716,6 +716,15 @@
     "seeding": "Compartiendo"
   },
   "inspector": {
+    "detailedOnly": "El inspector forma parte de la vista detallada",
+    "detailsTab": "Detalles",
+    "empty": "Selecciona una descarga para ver sus detalles",
+    "link": "Enlace",
+    "sections": {
+      "location": "Ubicación",
+      "organize": "Organización",
+      "transfer": "Transferencia"
+    },
     "autosaveHint": "Los cambios se guardan al pulsar Intro o salir del campo. Esc cancela.",
     "close": "Cerrar inspector",
     "completed": "Completada",

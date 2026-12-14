@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { translateQueueName } from "@/stores/queues";
 import { translateCategoryName } from "@/stores/categories";
 import { cn } from "@/lib/utils";
-import { SelectionToolbar } from "./SelectionToolbar";
+import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
+import { Inspector, useInspectorTarget } from "@/components/inspector/Inspector";
 import { DownloadList } from "@/components/downloads/DownloadList";
 import { EmptyState } from "@/components/downloads/EmptyState";
 import { DetailedView } from "@/components/downloads/detailed/DetailedView";
@@ -27,7 +28,9 @@ export function MainContent() {
   const baseFilteredDownloads = useDownloadStore(useShallow(selectFilteredDownloads));
   const handleContextMenu = useGlobalContextMenu();
   const viewMode = useViewPreferences((s) => s.viewMode);
-  
+  const inspectorOpen = useViewPreferences((s) => s.inspectorOpen);
+  const inspectorTarget = useInspectorTarget();
+
   // Get selected queue and category
   const selectedQueueId = useQueueStore((s) => s.selectedQueueId);
   const selectedCategoryId = useCategoryStore((s) => s.selectedCategoryId);
@@ -109,19 +112,34 @@ export function MainContent() {
       {/* Filter Bar */}
       <FilterBar title={title} counts={counts} />
 
-      {/* Selection Toolbar (shows when items are selected) */}
-      <SelectionToolbar />
-
-      {/* Download List: the table sits on a card; list cards sit on the ground */}
+      {/* Download List: the table and its inspector share one card; list cards sit on the ground */}
       <div
         className={cn(
-          "mx-3 mb-3 flex-1 overflow-hidden min-w-0",
+          "mx-1.5 mb-1.5 flex-1 overflow-hidden min-h-0 min-w-0",
           viewMode === "detailed" && downloads.length > 0 && "rounded-md border bg-card"
         )}
       >
         {downloads.length > 0 ? (
           viewMode === "detailed" ? (
-            <DetailedView downloads={downloads} />
+            // autoSaveId keeps the inspector's width between sessions.
+            <PanelGroup direction="horizontal" className="h-full" autoSaveId="fdownly-inspector-split">
+              <Panel id="table" order={1} minSize={40} className="min-w-0">
+                <DetailedView downloads={downloads} />
+              </Panel>
+              {/* The inspector belongs to the detailed view only; the list view opens details in place. */}
+              {inspectorOpen && (
+                <>
+                  <PanelResizeHandle
+                    hitAreaMargins={{ coarse: 15, fine: 5 }}
+                    className="w-px shrink-0 bg-border transition-colors data-[resize-handle-state=hover]:bg-primary/40 data-[resize-handle-active]:bg-primary/60 focus-visible:bg-ring focus-visible:outline-none"
+                    aria-label={t("inspector.resize")}
+                  />
+                  <Panel id="inspector" order={2} defaultSize={28} minSize={22} maxSize={50} className="min-w-[18rem]">
+                    <Inspector target={inspectorTarget} />
+                  </Panel>
+                </>
+              )}
+            </PanelGroup>
           ) : (
             <DownloadList downloads={downloads} />
           )

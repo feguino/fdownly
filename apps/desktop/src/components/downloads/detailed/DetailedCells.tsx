@@ -19,7 +19,7 @@ import type { Download, DownloadStatus } from "@/types";
 import { useSettingsStore } from "@/stores/settings";
 import { DEFAULT_TORRENT_SETTINGS } from "@/types";
 import { isSeeding } from "@/lib/download-actions";
-import { nameSubline, shareRatio, statusText, statusTone } from "@/lib/download-view";
+import { shareRatio, statusText, statusTone } from "@/lib/download-view";
 import { FileTypeTile } from "@/components/downloads/FileTypeTile";
 
 export type DetailedDownload = Download & { speed?: number; eta?: number | null };
@@ -119,22 +119,13 @@ function CategoryCell({ categoryId }: { categoryId: string | null }) {
   );
 }
 
+/** The file name alone: connections, peers and errors are in the inspector and the Status cell. */
 function NameCell({ download }: { download: DetailedDownload }) {
-  const { t } = useTranslation();
-  const sub = nameSubline(download);
   return (
     <span className="inline-flex min-w-0 items-center gap-2.5">
       <FileTypeTile filename={download.filename} isTorrent={!!download.torrent} size="sm" />
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-[13px] font-medium" title={download.filename}>
-          {download.filename}
-        </span>
-        {/* A failure's message is the Status cell's tooltip, not a line here. */}
-        {sub && (
-          <span className="truncate text-xs text-muted-foreground">
-            {t(sub.key, { count: sub.count })}
-          </span>
-        )}
+      <span className="truncate text-[13px] font-medium" title={download.filename}>
+        {download.filename}
       </span>
     </span>
   );

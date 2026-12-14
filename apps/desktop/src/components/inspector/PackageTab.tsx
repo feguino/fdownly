@@ -99,8 +99,8 @@ export function PackageTab({ pkg }: { pkg: Package }) {
         </Button>
       </div>
 
-      <div className="grid flex-1 gap-x-8 gap-y-3 overflow-auto px-4 py-3 text-xs lg:grid-cols-2">
-        <div className="grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-3">
+      <div className="grid flex-1 gap-x-8 gap-y-3 overflow-auto px-4 py-3 text-xs">
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3">
           <Label htmlFor="pkg-name" className="text-xs">{t("packages.fields.name")}</Label>
           <Input id="pkg-name" className="h-8 text-xs" {...name} />
 
@@ -130,7 +130,7 @@ export function PackageTab({ pkg }: { pkg: Package }) {
           </Select>
         </div>
 
-        <div className="grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-3">
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-3">
           <div className="col-span-2 flex items-center gap-2">
             <Checkbox
               id="pkg-subfolder"

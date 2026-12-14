@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { PanelGroup, Panel, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels";
 import { MenuBar } from "./MenuBar";
 import { AppMenuBar } from "./AppMenuBar";
@@ -11,23 +10,16 @@ import { StatusBar } from "./StatusBar";
 import { useSettingsStore } from "@/stores/settings";
 import { useUIStore } from "@/stores/ui";
 import { cn } from "@/lib/utils";
-import { Inspector, useInspectorTarget } from "@/components/inspector/Inspector";
-import { useViewPreferences } from "@/stores/view-preferences";
 import { useExtractionStore } from "@/stores/extraction";
 import { UnpackTasksView } from "@/components/extraction/UnpackTasksView";
 import { LinkCollectorView } from "@/components/collector/LinkCollectorView";
 
 export function Layout() {
-  const { t } = useTranslation();
   const devMode = useSettingsStore((s) => s.settings.dev_mode);
   const { sidebarCollapsed, setSidebarCollapsed, showDevConsole } = useUIStore();
   const sidebarPanel = useRef<ImperativePanelHandle>(null);
   const [consoleCollapsed, setConsoleCollapsed] = useState(false);
-  const inspectorTarget = useInspectorTarget();
-  const inspectorOpen = useViewPreferences((s) => s.inspectorOpen);
   const workspace = useExtractionStore((s) => s.workspace);
-  // The inspector describes the download selection, so it belongs to the downloads workspace.
-  const showInspector = inspectorOpen && inspectorTarget !== null && workspace === "downloads";
 
   useLayoutEffect(() => {
     if (sidebarCollapsed) {
@@ -76,7 +68,7 @@ export function Layout() {
 
           {/* Main Content */}
           <Panel defaultSize={80} minSize={50} className="bg-ground">
-            {/* autoSaveId persists the workspace/inspector split between sessions */}
+            {/* autoSaveId persists the workspace/dev console split between sessions */}
             <PanelGroup direction="vertical" className="h-full" autoSaveId="dlman-workspace-split">
               <Panel id="workspace" order={1} defaultSize={devMode && showDevConsole ? 70 : 100} minSize={30}>
                 {workspace === "unpack" ? (
@@ -87,23 +79,6 @@ export function Layout() {
                   <MainContent />
                 )}
               </Panel>
-
-              {/* Contextual inspector (design.md §10) */}
-              {showInspector && (
-                <>
-                  <PanelResizeHandle
-                    className="group h-1.5 bg-ground cursor-row-resize flex items-center justify-center"
-                    aria-label={t("inspector.resize")}
-                  >
-                    <div className="w-8 h-0.5 rounded-full bg-muted-foreground/30" />
-                  </PanelResizeHandle>
-                  <Panel id="inspector" order={2} defaultSize={35} minSize={15} maxSize={70} className="bg-ground px-4 pb-4">
-                    <div className="h-full overflow-hidden rounded-xl border bg-card">
-                      <Inspector target={inspectorTarget} />
-                    </div>
-                  </Panel>
-                </>
-              )}
 
               {/* Dev Console - resizable, collapsible */}
               {devMode && showDevConsole && (

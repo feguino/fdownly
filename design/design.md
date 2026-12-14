@@ -30,19 +30,19 @@ FDownly should remain a lightweight, modern download manager while supporting th
 ├───────────────────┬───────────────────────────────────────────────────────────┤
 │ QUEUES            │ Status ▾  Queue ▾  Category ▾  Group by package           │
 │ ACTIVE            │ Search…                         List | Detailed           │
-│                   ├───────────────────────────────────────────────────────────┤
-│ CATEGORIES        │ Name | Status | Size | Progress | Speed | ETA | Priority  │
-│ All Categories    │ ▾ Package A                                               │
-│ Music             │    File.part1.rar                                         │
-│ Videos            │    File.part2.rar                                         │
-│ Documents         │ ▸ Package B                                               │
-│ Images            │   Standalone download                                     │
-│ Archives          ├────────────────── resizable splitter ─────────────────────┤
-│ Programs          │ Package | Download | Archive | Activity           ˅  ×    │
-│ PACKAGES          │ Contextual properties / editable fields                   │
-│ All Packages      │                                                           │
-│ Unpack Tasks      │                                                           │
-├───────────────────┴───────────────────────────────────────────────────────────┤
+│                   ├────────────────────────────────────┬──────────────────────┤
+│ CATEGORIES        │ Name | Size | Progress | Status    │ File.part1.rar     × │
+│ All Categories    │ ▾ Package A                        │ ▓▓▓▓▓░░ 62%  Pause   │
+│ Music             │    File.part1.rar                  │ Details | Mirrors    │
+│ Videos            │    File.part2.rar                  │ Archive | Activity   │
+│ Documents         │ ▸ Package B                        │                      │
+│ Images            │   Standalone download              │ Transfer, Organize,  │
+│ Archives          │                                    │ Location, Checksum   │
+│ Programs          │                                    │                      │
+│ PACKAGES          │                                    │                      │
+│ All Packages      │                                    │                      │
+│ Unpack Tasks      │                                    │                      │
+├───────────────────┴────────────────────────────────────┴──────────────────────┤
 │ Active | Queued | Completed          Total speed | Disk free | Speed limit    │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -59,7 +59,7 @@ The diagram is schematic: actual controls should reflow with window width. The e
 | Sidebar | 240–280 px default; 190–340 px adjustable | Resizable, collapsible, independent scrolling |
 | Filter bar | 44–48 px | Filters, grouping, search and view mode |
 | Workspace | Remaining width and height | Virtualized scrolling; sticky detailed-view headers |
-| Inspector | 280–340 px default; 180 px minimum when expanded | Resizable, collapsible, closable; cap at roughly 65% of workspace height |
+| Inspector | About 28% of the workspace width; 288 px minimum | Detailed view only; right of the table in the same card; resizable, closable; cap at half the workspace width |
 | Status bar | 28–32 px | Global aggregate information and quick speed-limit access |
 
 Suggested baseline window size: 1280 × 800 logical px. Target minimum: 900 × 600, subject to testing with the existing framework. At narrow widths, move secondary toolbar commands into overflow, collapse sidebar if requested, and allow horizontal table scrolling. Do not compress text to illegibility.
@@ -232,13 +232,13 @@ Suggested priority levels: Lowest, Low, Normal, High, Highest, with Normal defau
 
 Show inherited priority in the inspector and table. Offer batch priority changes and Reset to inherited. Persist rank transactionally, avoid duplicates, and reconcile ranks after add/remove/move operations. Keep UI order separate from transient sort order.
 
-## 10. Contextual inspector (bottom panel)
+## 10. Contextual inspector (right panel)
 
-The inspector belongs below the main workspace, not under the sidebar. Open on selection by default. It is resizable using a horizontal splitter, collapsible to tab strip and closable. If manually closed, respect that preference until explicitly reopened or the user enables auto-open again. Persist visibility, height and selected tab. Use scrollable content and a two-column form at wider widths; stack fields at narrow widths.
+The inspector is part of the detailed view: it sits to the right of the table, inside the same card, separated by a one-pixel splitter. The list view has no inspector; a list card opens its details in place. A toggle in the filter bar is always present: pressed when the inspector is open, disabled in the list view. If manually closed, respect that preference until explicitly reopened. Persist visibility, width and selected tab. Content is one column; with nothing selected, the panel says to select a download.
 
-Tabs: **Package | Download | Archive | Activity**. Show relevant tabs only or disable irrelevant tabs with explanation. A standalone file may show Package tab with Assign to package action. Selecting a package shows its shared settings; selecting a child provides both parent-package properties and file properties, with clear scope labels. Multi-selection shows common values and Mixed placeholders; only explicitly changed fields are applied.
+Header: file-type tile, filename, source host, progress bar with the one-line state summary, the state's primary action (Pause, Resume, Retry, Open file, Stop sharing), Open folder and Copy URL. Tabs for a download: **Details | Mirrors (Torrent for torrents) | Archive | Activity**; for a package or a multi-selection: **Details | Activity**. Disable irrelevant tabs with explanation. The download's package is a field in Details (Organize); selecting a package header shows its shared settings. Multi-selection offers package actions; only explicitly changed fields are applied.
 
-### 10.1 Package tab
+### 10.1 Package details
 
 Header: folder icon, name, child count, compact aggregate state. Fields:
 
@@ -253,9 +253,9 @@ Header: folder icon, name, child count, compact aggregate state. Fields:
 | Archive password | Masked input, reveal control, clear action; optional |
 | Extraction destination | Same as download / package subfolder / custom path |
 
-### 10.2 Download tab
+### 10.2 Download details
 
-Filename, original/source URL (masked or shortened when sensitive), source host, destination, package, category, queue, priority, size, downloaded bytes, speed, ETA, resumability if known, retry status, timestamps, connection/segment details where engine supports them. Offer copy URL, open folder, edit destination, rename, and connection settings if supported. Active-state limitations must be visible; prevent unsafe mid-transfer changes.
+The header carries filename, host, progress, speed and ETA. Details groups the rest in sections: Transfer (size, downloaded bytes, segments and their bar, retries, timestamps, last error), Organize (package, priority, queue, category), Location (destination, source host, original/source URL masked or shortened when sensitive) and Checksum. Offer copy URL, open folder, edit destination, rename, and connection settings if supported. Active-state limitations must be visible; prevent unsafe mid-transfer changes.
 
 ### 10.3 Archive tab
 

@@ -716,6 +716,15 @@
     "seeding": "En partage"
   },
   "inspector": {
+    "detailedOnly": "L’inspecteur fait partie de la vue détaillée",
+    "detailsTab": "Détails",
+    "empty": "Sélectionnez un téléchargement pour voir ses détails",
+    "link": "Lien",
+    "sections": {
+      "location": "Emplacement",
+      "organize": "Organisation",
+      "transfer": "Transfert"
+    },
     "autosaveHint": "Les modifications sont enregistrées quand vous appuyez sur Entrée ou quittez un champ. Échap annule.",
     "close": "Fermer l'inspecteur",
     "completed": "Terminé",

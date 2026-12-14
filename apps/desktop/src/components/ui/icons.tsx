@@ -131,6 +131,7 @@ import {
   Shield01Icon,
   SidebarLeft01Icon,
   SidebarLeftIcon,
+  SidebarRightIcon,
   SlidersHorizontalIcon,
   SmileIcon,
   SortByDown01Icon,
@@ -250,6 +251,7 @@ export const PackageOpen = make(PackageOpenIcon, "PackageOpen");
 export const PanelBottomOpen = make(LayoutBottomIcon, "PanelBottomOpen");
 export const PanelLeftClose = make(SidebarLeft01Icon, "PanelLeftClose");
 export const PanelLeftOpen = make(SidebarLeftIcon, "PanelLeftOpen");
+export const PanelRight = make(SidebarRightIcon, "PanelRight");
 export const Pause = make(PauseIcon, "Pause");
 export const Pencil = make(PencilEdit02Icon, "Pencil");
 export const Play = make(PlayIcon, "Play");

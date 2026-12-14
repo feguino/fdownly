@@ -9,7 +9,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { useQueueStore } from "@/stores/queues";
-import { getColumnWidth, useViewPreferences, type ColumnId } from "@/stores/view-preferences";
+import { columnFlex, getColumnWidth, useViewPreferences, type ColumnId } from "@/stores/view-preferences";
 import { usePackageStore } from "@/stores/packages";
 import { useDownloadStore } from "@/stores/downloads";
 import { formatBytes, formatSpeed, formatDuration, cn } from "@/lib/utils";
@@ -151,7 +151,7 @@ export const PackageHeaderRow = memo(function PackageHeaderRow(props: PackageHea
               key={id}
               role="gridcell"
               className="flex items-center px-3 shrink-0 min-w-0 overflow-hidden whitespace-nowrap"
-              style={{ width: getColumnWidth(columnWidths, id), flexGrow: id === "name" ? 1 : undefined, paddingInlineStart: id === "name" ? 4 : undefined }}
+              style={{ width: getColumnWidth(columnWidths, id), ...columnFlex(id), paddingInlineStart: id === "name" ? 4 : undefined }}
             >
               <HeaderCell column={id} props={props} />
             </div>

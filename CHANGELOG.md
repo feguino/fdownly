@@ -17,6 +17,10 @@
 - Moved release checks and issue links to [feguino/fdownly](https://github.com/feguino/fdownly).
 - Updated the desktop app and browser extension from React 18 to React 19.1.5 to match the website.
 - Redesigned in-page toasts in the extension and notifications in the desktop app to match the new look. Toasts are white cards (dark on dark systems) with an icon tile for each kind and a close button. In-page toasts also show a timer bar that pauses on hover, and errors stay for 6 seconds.
+- The inspector now sits to the right of the Detailed view's table, in the same card. It shows the selected download's progress and main actions at the top, and groups the details into Transfer, Organize, Location and Checksum. A button in the header shows or hides it; the List view has no inspector and still opens details in place.
+- The Detailed view's Name column shows only the file name. When the inspector takes space, the Name column narrows before the table scrolls sideways.
+- Removed the selection bar above the downloads. Its actions are in the toolbar, the right-click menu and Edit → Select all.
+- Narrowed the gap around the downloads area and used smaller corners.
 
 ## [1.13.0] - 2026-12-06
 
