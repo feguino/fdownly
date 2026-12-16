@@ -311,8 +311,7 @@ async fn per_host_cap_limits_open_connections() {
     a.assert_completed_exactly(&body);
     b.assert_completed_exactly(&body);
     let peak = server.peak_connections.lock().unwrap().1;
-    // +2: each download's HEAD probe is not a segment connection.
-    assert!(peak <= 3 + 2, "peak {peak} connections");
+    assert!(peak <= 3, "peak {peak} connections");
     assert_eq!(limiter.open(&server.url), (0, 0), "all slots released");
 }
 
