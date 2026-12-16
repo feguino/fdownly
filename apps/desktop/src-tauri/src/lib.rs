@@ -5,6 +5,7 @@
 mod browser_server;
 mod clipboard_watch;
 mod commands;
+mod extensions;
 mod file_actions;
 mod integration;
 mod keep_awake;
@@ -254,6 +255,7 @@ pub fn run() {
             commands::clear_extraction_tasks,
             commands::get_disk_space,
             commands::browser_pairing_status,
+            extensions::setup_extensions,
             commands::browser_pairing_start,
             commands::browser_pairing_cancel,
             commands::browser_integration_status,

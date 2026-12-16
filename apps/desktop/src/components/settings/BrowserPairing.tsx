@@ -80,9 +80,9 @@ export function BrowserPairing() {
   // Closing Settings withdraws an unused code.
   useEffect(
     () => () => {
-      if (isTauri()) void invoke("browser_pairing_cancel").catch(() => {});
+      if (isTauri() && code) void invoke("browser_pairing_cancel").catch(() => {});
     },
-    []
+    [code]
   );
 
   const startPairing = async () => {
@@ -142,6 +142,18 @@ export function BrowserPairing() {
 
   return (
     <div className="space-y-3">
+      <Button variant="outline" size="sm" disabled={busy || !!code} onClick={async () => {
+        setBusy(true);
+        try {
+          await invoke("setup_extensions");
+        } catch (error) {
+          toast.error(String(error));
+        } finally {
+          setBusy(false);
+        }
+      }}>
+        Set up bundled extension
+      </Button>
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-0.5">
           <p className="text-sm font-medium">{t("settings.pairing.title")}</p>

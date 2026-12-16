@@ -463,6 +463,7 @@ impl BrowserServer {
             format!("Could not listen on 127.0.0.1:{} ({e}). Another program may be using the port.", self.port)
         })?;
         self.monitor.listening(self.port);
+        crate::extensions::offer_setup(&self.app_handle);
 
         let mut shutdown_rx = shutdown_tx.subscribe();
         axum::serve(listener, app)

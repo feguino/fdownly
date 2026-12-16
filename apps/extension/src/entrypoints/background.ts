@@ -1,5 +1,5 @@
 import { defineBackground } from 'wxt/sandbox';
-import { getFDownlyClient, resetFDownlyClient } from '@/lib/api-client';
+import { FDownlyClient, getFDownlyClient, resetFDownlyClient } from '@/lib/api-client';
 import type { WsEvent, Readiness } from '@/lib/api-client';
 import { settingsStorage, disabledSitesStorage, pairingStorage } from '@/lib/storage';
 import { isDownloadableUrl, isFetchableUrl, extractFilename } from '@/lib/utils';
@@ -29,6 +29,25 @@ export default defineBackground(() => {
   // only to listeners added before the script's first wait. So every listener
   // is added right away, and waits for `ready` (the settings) itself.
   const ready = loadSettings();
+
+  // Only desktop-provisioned copies have this private, single-use file.
+  // Never retry on startup, update, revocation or an explicit disconnect.
+  browser.runtime.onInstalled.addListener(async ({ reason }) => {
+    if (reason !== 'install') return;
+    try {
+      await ready;
+      if (await pairingStorage.get()) return;
+      const response = await fetch(browser.runtime.getURL('/setup.json' as any));
+      if (!response.ok) return;
+      const { port, code } = await response.json();
+      if (!Number.isInteger(port) || port < 1 || port > 65535 ||
+          typeof code !== 'string' || !/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return;
+      if (currentSettings?.port !== port) await settingsStorage.update({ port });
+      await new FDownlyClient({ port }).pair(code);
+    } catch {
+      // Standalone builds and expired setup sessions use manual pairing.
+    }
+  });
 
   async function loadSettings() {
     currentSettings = await settingsStorage.get();
