@@ -22,6 +22,8 @@
 - Use Settings → Dependencies to manage video tools, enable on-demand installation from the paired extension and check for updates in the background.
 - Manage optional yt-dlp and FFmpeg installations with `fdownly tools`. The desktop app automatically detects these copies.
 - Choose a quality for public YouTube, Facebook and TikTok videos from the paired browser extension. Adapted from [GovarJabbar’s contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).
+- YouTube videos now offer several audio choices: MP3 at 320, 192 or 128 kbps, M4A and Opus. MP3 and Opus need FFmpeg.
+- The video download button is hidden while a video plays in fullscreen. Turn on **Show the video button in fullscreen** in the extension's settings to keep it.
 
 **Detailed View, Packages and Inspector**
 - A table view with resizable and optional columns, compact or comfortable rows, and keyboard navigation

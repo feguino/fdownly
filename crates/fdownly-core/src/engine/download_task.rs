@@ -510,7 +510,8 @@ impl DownloadTask {
             total_downloaded = total_downloaded.saturating_add(segment.downloaded);
         }
         
-        if self.download.social_audio.is_some() {
+        // Joined or converted: the file on disk is not the bytes received.
+        if self.download.social_audio.is_some() || self.download.audio_convert.is_some() {
             total_downloaded = tokio::fs::metadata(self.download.destination.join(&self.download.filename)).await?.len();
             self.download.size = Some(total_downloaded);
         }
@@ -1286,6 +1287,9 @@ impl DownloadTask {
         if let Some(audio) = &self.download.social_audio {
             let stop = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone());
             crate::social::join_tracks(audio, &merge_path, &final_path, stop).await?;
+        } else if let Some(kind) = &self.download.audio_convert {
+            let stop = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone());
+            crate::social::convert_audio(kind, &merge_path, &final_path, stop).await?;
         } else {
             tokio::fs::rename(&merge_path, &final_path).await?;
         }

@@ -438,7 +438,8 @@ impl FDownlyCore {
     /// resolved again here (fresh, short-lived media URLs) and the chosen format
     /// is queued like any download. YouTube above 360p comes as a video and an
     /// audio track: both are downloaded, then joined with ffmpeg (`-c copy`) and
-    /// the list keeps one entry.
+    /// the list keeps one entry. MP3 and Opus are made from the audio track the
+    /// same way once it has arrived.
     pub async fn add_social_download(
         &self,
         page: &str,
@@ -456,11 +457,12 @@ impl FDownlyCore {
         let stem = crate::filename::sanitize_filename(&video.title).unwrap_or_else(|| "video".into());
         let final_name = self.unique_filename(&destination, &format!("{stem}.{}", format.ext), None).await;
 
-        if format.audio_url.is_some() && social::find_tool("ffmpeg").is_none() {
-            return Err(FDownlyError::Unknown("Install FFmpeg or select a single-file quality.".into()));
+        if format.needs_ffmpeg() && social::find_tool("ffmpeg").is_none() {
+            return Err(FDownlyError::Unknown("Install FFmpeg, or choose M4A or a single-file quality.".into()));
         }
         let mut d = Download::new(format.video_url.clone(), destination, queue_id);
         d.social_audio = format.audio_url.clone();
+        d.audio_convert = format.convert.clone();
         d.filename = final_name;
         d.status = DownloadStatus::Queued;
         d.cookies = video.cookies.clone();

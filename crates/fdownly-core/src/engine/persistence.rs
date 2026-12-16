@@ -280,6 +280,7 @@ impl DownloadDatabase {
         for (column, migration) in [
             ("referrer", "ALTER TABLE downloads ADD COLUMN referrer TEXT"),
             ("social_audio", "ALTER TABLE downloads ADD COLUMN social_audio TEXT"),
+            ("audio_convert", "ALTER TABLE downloads ADD COLUMN audio_convert TEXT"),
         ] {
             let exists = || sqlx::query_scalar::<_, i64>(
                 "SELECT count(*) FROM pragma_table_info('downloads') WHERE name = ?",
@@ -450,8 +451,8 @@ impl DownloadDatabase {
                 id, url, final_url, filename, destination, size, downloaded,
                 status, queue_id, category_id, color, error, speed_limit,
                 created_at, completed_at, retry_count, etag, last_modified, supports_range,
-                cookies, referrer, social_audio
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                cookies, referrer, social_audio, audio_convert
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 url = excluded.url,
                 final_url = excluded.final_url,
@@ -472,7 +473,8 @@ impl DownloadDatabase {
                 supports_range = excluded.supports_range,
                 cookies = excluded.cookies,
                 referrer = excluded.referrer,
-                social_audio = excluded.social_audio
+                social_audio = excluded.social_audio,
+                audio_convert = excluded.audio_convert
             "#,
         )
         .bind(download.id.to_string())
@@ -497,6 +499,7 @@ impl DownloadDatabase {
         .bind(download.cookies.as_ref())
         .bind(download.referrer.as_ref())
         .bind(download.social_audio.as_ref())
+        .bind(download.audio_convert.as_ref())
         .execute(&mut *tx)
         .await?;
         
@@ -1074,6 +1077,7 @@ fn row_to_download(row: sqlx::sqlite::SqliteRow, segments: Vec<Segment>) -> Resu
         retry_count: row.get::<i64, _>("retry_count") as u32,
         cookies: row.get("cookies"),
         social_audio: row.get("social_audio"),
+        audio_convert: row.get("audio_convert"),
         referrer: row.try_get("referrer").ok().flatten(),
         checksum: row
             .try_get::<Option<String>, _>("checksum")
@@ -1163,6 +1167,7 @@ async fn social_metadata_survives_reopen() {
     let mut d = Download::new("https://example.org/video".into(), PathBuf::from("downloads"), Uuid::nil());
     d.referrer = Some("https://www.tiktok.com/".into());
     d.social_audio = Some("https://example.org/audio".into());
+    d.audio_convert = Some("mp3-320".into());
     let db = DownloadDatabase::new(&file).await.unwrap();
     db.upsert_download(&d).await.unwrap();
     db.pool.close().await;
@@ -1170,6 +1175,7 @@ async fn social_metadata_survives_reopen() {
     let saved = db.load_download(d.id).await.unwrap().unwrap();
     assert_eq!(saved.referrer, d.referrer);
     assert_eq!(saved.social_audio, d.social_audio);
+    assert_eq!(saved.audio_convert, d.audio_convert);
     assert!(!serde_json::to_value(&saved).unwrap().as_object().unwrap().contains_key("social_audio"));
     db.pool.close().await;
     std::fs::remove_file(file).unwrap();

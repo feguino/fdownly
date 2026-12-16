@@ -176,6 +176,8 @@ export interface ExtensionSettings {
   disabledSites: string[];
   fallbackToBrowser: boolean;
   showNotifications: boolean;
+  /** Keep the video download button visible in fullscreen. Missing in older saved settings: off. */
+  showButtonInFullscreen?: boolean;
   defaultQueueId: string | null;
   theme: 'light' | 'dark' | 'system';
 }
@@ -195,6 +197,7 @@ export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
   disabledSites: [],
   fallbackToBrowser: true,
   showNotifications: true,
+  showButtonInFullscreen: false,
   defaultQueueId: null,
   theme: 'system',
 };

@@ -162,8 +162,8 @@ export default defineContentScript({
     // ========================================================================
 
     /** Toast for links handed to the app, which opens a dialog to confirm them. */
-    function showFDownlyToast(count: number) {
-      if (count === 1) showPageToast('sent', 'Sent to FDownly', 'Confirm the download in the app');
+    function showFDownlyToast(count: number, overFullscreen = false) {
+      if (count === 1) showPageToast('sent', 'Sent to FDownly', 'Confirm the download in the app', overFullscreen);
       else showPageToast('sent', `${count} links sent to FDownly`, 'Pick the ones to download in the app');
     }
 
@@ -293,6 +293,7 @@ export default defineContentScript({
     // and the extension is enabled. Rules are re-checked when settings change
     // and when a single-page app changes the URL; turning off removes every
     // overlay and drops all detected media, so nothing reaches FDownly.
+    let showButtonInFullscreen = false;
     let overlayManager: VideoOverlayManager | null = null;
     let detector: VideoDetector | null = null;
 
@@ -303,8 +304,8 @@ export default defineContentScript({
       }).catch((err) => {
         console.error('[FDownly] Failed to send media download request:', err);
       });
-      showFDownlyToast(1);
-    });
+      showFDownlyToast(1, showButtonInFullscreen);
+    }, () => showButtonInFullscreen);
 
     const createDetector = (overlays: VideoOverlayManager) => new VideoDetector({
       onDetected: async (media: DetectedMedia) => {
@@ -341,7 +342,7 @@ export default defineContentScript({
     function startMedia() {
       if (detector || social) return;
       if (window === window.top && isSocialSite(location.hostname)) {
-        social = new SocialOverlay(showPageToast);
+        social = new SocialOverlay(showPageToast, () => showButtonInFullscreen);
         return;
       }
       overlayManager = createOverlayManager();
@@ -369,13 +370,17 @@ export default defineContentScript({
     settingsStorage.get().then((settings) => {
       rules = settings.disabledSites;
       extensionEnabled = settings.enabled;
+      showButtonInFullscreen = settings.showButtonInFullscreen ?? false;
       applyRules();
     });
     settingsStorage.watch((settings) => {
       if (!settings) return;
       rules = settings.disabledSites;
       extensionEnabled = settings.enabled;
+      showButtonInFullscreen = settings.showButtonInFullscreen ?? false;
       applyRules();
+      social?.refresh();
+      overlayManager?.refresh();
     });
 
     // Single-page apps change the URL without reloading this script.

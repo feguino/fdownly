@@ -1,4 +1,4 @@
-//! Live check (network): cargo run -p fdownly-core --example social_live -- <YouTube/Facebook/TikTok link>
+//! Live check (network): cargo run -p fdownly-core --example social_live -- <YouTube/Facebook/TikTok link> [format id]
 
 use fdownly_core::{social, FDownlyCore};
 #[tokio::main]
@@ -8,13 +8,16 @@ async fn main() {
     println!(
         "RESOLVED {} {:?}",
         v.title,
-        v.formats.iter().map(|f| &f.label).collect::<Vec<_>>()
+        v.formats.iter().map(|f| (&f.id, &f.label, f.size)).collect::<Vec<_>>()
     );
+    let format = std::env::args()
+        .nth(2)
+        .unwrap_or_else(|| v.formats[0].id.clone());
     let dir = std::env::temp_dir().join(format!("fdownly-social-{}", uuid::Uuid::new_v4()));
     println!("Output: {}", dir.display());
     std::fs::create_dir_all(dir.join("data")).unwrap();
     let core = FDownlyCore::new(dir.join("data")).await.unwrap();
-    core.add_social_download(&link, &v.formats[0].id, dir.join("out"), uuid::Uuid::nil())
+    core.add_social_download(&link, &format, dir.join("out"), uuid::Uuid::nil())
         .await
         .unwrap();
     let t = std::time::Instant::now();
