@@ -1,46 +1,32 @@
 # Changelog
 
-## [Unreleased]
-
-### Added
-
-- Downloads wait while offline and resume when connectivity returns. Enable Data Saver in Settings to also pause on detected metered connections.
-- Choose 15, 30 or 60 minutes in the status bar speed menu. The saved limit returns when the timer ends or FDownly restarts.
-- Undo entry removal for ten seconds, including bulk removal. Removing files from disk is immediate. Interrupted transfers return paused.
-- For a failed signed HTTPS download, refresh the original page in the paired browser, keep that tab selected and choose **Renew link from browser**. The extension looks for one matching same-origin link. The app checks the file path and identifying parameters before resuming.
-
-- Recover interrupted media tool installations and detect truncated executables in newly installed releases. Update checks now follow the working fallback version.
-- Use Settings → Dependencies to manage video tools, enable on-demand installation from the paired extension and check for updates in the background.
-- Manage optional yt-dlp and FFmpeg installations with `fdownly tools`. The desktop app automatically detects these copies.
-- Choose a quality for public YouTube, Facebook and TikTok videos from the paired browser extension. Adapted from [GovarJabbar’s contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).
-
-### Changed
-
-- FDownly starts with a separate profile. Back up settings before switching, re-enter credentials and pair the extension again. See [migration notes](docs/REBRANDING.md).
-- Renamed DLMan to FDownly and refreshed the desktop, Microsoft Store, extension and website icons.
-- Use the new fdownly CLI command and fdownly:// links. Existing dlman:// links still work.
-- Moved release checks and issue links to [feguino/fdownly](https://github.com/feguino/fdownly).
-- Updated the desktop app and browser extension from React 18 to React 19.1.5 to match the website.
-- Redesigned in-page toasts in the extension and notifications in the desktop app to match the new look. Toasts are white cards (dark on dark systems) with an icon tile for each kind and a close button. In-page toasts also show a timer bar that pauses on hover, and errors stay for 6 seconds.
-- The inspector now sits to the right of the Detailed view's table, in the same card. It shows the selected download's progress and main actions at the top, and groups the details into Transfer, Organize, Location and Checksum. A button in the header shows or hides it; the List view has no inspector and still opens details in place.
-- The Detailed view's Name column shows only the file name. When the inspector takes space, the Name column narrows before the table scrolls sideways.
-- Removed the selection bar above the downloads. Its actions are in the toolbar, the right-click menu and Edit → Select all.
-- Narrowed the gap around the downloads area and used smaller corners.
-
-## [1.13.0] - 2026-12-06
+## [1.13.0] - Unreleased
 
 ### ⚠️ Before You Update
 
-- **The browser extension must be updated and paired.** Install the 1.13.0 extension, then open Settings ▸ Browser Integration and enter the one-time code in the extension's options. Until then, downloads stay in the browser
+- FDownly starts with a separate profile. Back up settings before switching, re-enter credentials and pair the extension again. See [migration notes](docs/REBRANDING.md).
+- **Update and pair the browser extension.** Open Settings → Browser Integration and load the bundled extension within five minutes for automatic pairing. For manual pairing, enter the one-time code in the extension’s options. Until pairing succeeds, downloads stay in the browser.
 - **The global speed limit now works.** It was saved but never enforced. If you set one in the past, downloads will slow down to it; change it from the status bar
 - **Saved logins match more strictly.** `example.com` covers only that site; use `*.example.com` for its subdomains
 
 ### ✨ New Features
 
+**Download Management**
+- Downloads wait while offline and resume when connectivity returns. Enable Data Saver in Settings to also pause on detected metered connections.
+- Choose 15, 30 or 60 minutes in the status bar speed menu. The saved limit returns when the timer ends or FDownly restarts.
+- Undo entry removal for ten seconds, including bulk removal. Removing files from disk is immediate. Interrupted transfers return paused.
+- For a failed signed HTTPS download, refresh the original page in the paired browser, keep that tab selected and choose **Renew link from browser**. The extension looks for one matching same-origin link. The app checks the file path and identifying parameters before resuming.
+
+**Media Tools and Video Downloads**
+- Recover interrupted media tool installations and detect truncated executables in newly installed releases. Update checks now follow the working fallback version.
+- Use Settings → Dependencies to manage video tools, enable on-demand installation from the paired extension and check for updates in the background.
+- Manage optional yt-dlp and FFmpeg installations with `fdownly tools`. The desktop app automatically detects these copies.
+- Choose a quality for public YouTube, Facebook and TikTok videos from the paired browser extension. Adapted from [GovarJabbar’s contribution](https://github.com/novincode/dlman/pull/21/commits/7698665355710c27281575eda4969a792569dac9).
+
 **Detailed View, Packages and Inspector**
 - A table view with resizable and optional columns, compact or comfortable rows, and keyboard navigation
 - Group downloads into packages, with combined progress and an optional subfolder
-- A bottom inspector with Package, Download, Mirrors, Archive and Activity tabs
+- The inspector now sits to the right of the Detailed view's table, in the same card. It shows the selected download's progress and main actions at the top, and groups the details into Transfer, Organize, Location and Checksum. A button in the header shows or hides it. The List view has no inspector and still opens details in place.
 - A status bar with download counts, total speed, free disk space and the speed limit
 
 **Queue Order and Priority**
@@ -49,7 +35,7 @@
 **Archive Extraction**
 - Extract ZIP, 7z, RAR, tar and gz/bz2/xz/zst files, including split and multi-part archives
 - Extract by hand or automatically when all parts finish (off by default). Source archives are always kept
-- Manage archive passwords in Settings ▸ Packages: add, show, edit and delete them. Every saved password is tried on encrypted archives, and DLMan asks when none of them works
+- Manage archive passwords in Settings ▸ Packages: add, show, edit and delete them. Every saved password is tried on encrypted archives, and FDownly asks when none of them works
 - Follow progress in the Unpack Tasks view
 
 **Download From Several Mirrors**
@@ -70,8 +56,19 @@
 - Connection limits per server (default 8) and in total (default 32)
 - Change the global speed limit directly from the status bar
 - Added Russian (thanks to Leostrange), and completed every other translation
-- Portable mode on Windows: put a file named `portable.flag` next to the DLMan program to keep its data in a `data` folder there
-- Back up and restore settings from the command line with `dlman config backup` and `dlman config restore`
+- Portable mode on Windows: put a file named `portable.flag` next to the FDownly program to keep its data in a `data` folder there
+- Back up and restore settings from the command line with `fdownly config backup` and `fdownly config restore`
+
+### Changed
+
+- Renamed DLMan to FDownly and refreshed the desktop, Microsoft Store, extension and website icons.
+- Use the new fdownly CLI command and fdownly:// links. Existing dlman:// links still work.
+- Moved release checks and issue links to [feguino/fdownly](https://github.com/feguino/fdownly).
+- Updated the desktop app and browser extension from React 18 to React 19.1.5 to match the website.
+- Redesigned in-page toasts in the extension and notifications in the desktop app to match the new look. Toasts are white cards (dark on dark systems) with an icon tile for each kind and a close button. In-page toasts also show a timer bar that pauses on hover, and errors stay for 6 seconds.
+- The Detailed view's Name column shows only the file name. When the inspector takes space, the Name column narrows before the table scrolls sideways.
+- Removed the selection bar above the downloads. Its actions are in the toolbar, the right-click menu and Edit → Select all.
+- Narrowed the gap around the downloads area and used smaller corners.
 
 ### 🔒 Security
 
@@ -94,7 +91,7 @@
 
 **App and Extension**
 - Open File opens the file instead of its folder, including names with special characters
-- Start on boot now works, starting in the tray, and only one copy of DLMan runs at a time (#18)
+- Start on boot now works, starting in the tray, and only one copy of FDownly runs at a time (#18)
 - Site exclusions also apply to video overlays and stream detection (#17)
 - Added a workaround for startup failures on Linux with Wayland (#16)
 
