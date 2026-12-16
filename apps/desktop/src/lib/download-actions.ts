@@ -239,19 +239,31 @@ export async function removeDownload(d: Download, deleteFile: boolean) {
 export async function removeDownloads(list: Download[], deleteFiles: boolean) {
   const pending: Download[] = [];
   let deleted = 0;
-  for (const d of list) {
+  const results = await Promise.all(list.map(async (d) => {
     try {
       if (deleteFiles && d.status === "completed") {
         if (isTauri()) await invoke("delete_download", { id: d.id, delete_file: true });
-        deleted++;
+        return { d, type: "deleted" as const };
       } else {
         const running = d.status === "downloading" || d.status === "queued" || wantsToShare(d);
         if (running && isTauri()) await invoke("pause_download", { id: d.id });
-        pending.push(running && d.status !== "completed"
-          ? { ...d, status: "paused" } : store().downloads.get(d.id) ?? d);
+        const download: Download = running && d.status !== "completed"
+          ? { ...d, status: "paused" }
+          : store().downloads.get(d.id) ?? d;
+        return { d, type: "pending" as const, download };
       }
-      store().removeDownload(d.id);
     } catch {
+      return { d, type: "failed" as const };
+    }
+  }));
+  for (const result of results) {
+    if (result.type === "deleted") {
+      deleted++;
+      store().removeDownload(result.d.id);
+    } else if (result.type === "pending") {
+      pending.push(result.download);
+      store().removeDownload(result.d.id);
+    } else {
       toast.error(t("toasts.removeFailed"));
     }
   }
@@ -264,14 +276,14 @@ export async function removeDownloads(list: Download[], deleteFiles: boolean) {
     settled = true;
     toast.dismiss(notification);
     if (!isTauri()) return;
-    for (const d of pending) {
+    await Promise.all(pending.map(async (d) => {
       try {
         await invoke("delete_download", { id: d.id, delete_file: false });
       } catch {
         store().addDownload(d);
         toast.error(t("toasts.removeFailed"));
       }
-    }
+    }));
   };
   const timer = setTimeout(commit, 10000);
   const notification = toast(pending.length === 1 ? t("toasts.downloadRemoved")
