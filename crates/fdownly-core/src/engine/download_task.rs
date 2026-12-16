@@ -994,7 +994,17 @@ impl DownloadTask {
             .and_then(|u| u.host_str().map(|h| crate::social::host_on(h, &["googlevideo.com"])))
             .unwrap_or(false);
         let retry = google_video.then(|| request.try_clone()).flatten();
-        let mut response = super::http_client::send_head(request).await?;
+        let mut response = {
+            let _permit = match &self.connection_limiter {
+                Some(limiter) => Some(limiter.acquire(
+                    &self.download.url,
+                    &self.paused,
+                    &self.cancelled,
+                ).await?),
+                None => None,
+            };
+            super::http_client::send_head(request).await?
+        };
         if let Some(retry) = retry {
             for delay in [3, 5, 8] {
                 if !response.as_ref().is_some_and(|r| r.status().as_u16() == 403) { break; }
@@ -1003,7 +1013,17 @@ impl DownloadTask {
                     _ = tokio::time::sleep(std::time::Duration::from_secs(delay)) => {},
                     reason = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone()) => return Err(reason),
                 }
-                response = super::http_client::send_head(next).await?;
+                response = {
+                    let _permit = match &self.connection_limiter {
+                        Some(limiter) => Some(limiter.acquire(
+                            &self.download.url,
+                            &self.paused,
+                            &self.cancelled,
+                        ).await?),
+                        None => None,
+                    };
+                    super::http_client::send_head(next).await?
+                };
             }
         }
         
@@ -1061,7 +1081,18 @@ impl DownloadTask {
                 range_req = range_req.basic_auth(username, Some(password));
             }
             
-            match range_req.send().await
+            let range_result = {
+                let _permit = match &self.connection_limiter {
+                    Some(limiter) => Some(limiter.acquire(
+                        &probe_url,
+                        &self.paused,
+                        &self.cancelled,
+                    ).await?),
+                    None => None,
+                };
+                range_req.send().await
+            };
+            match range_result
             {
                 Ok(range_response) => {
                     let status = range_response.status();
