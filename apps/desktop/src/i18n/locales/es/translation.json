@@ -404,6 +404,7 @@
     "title": "Quitar descarga"
   },
   "detailedView": {
+    "shortEta": "Tiempo restante",
     "columns": {
       "added": "Añadido",
       "category": "Categoría",
@@ -716,6 +717,7 @@
     "seeding": "Compartiendo"
   },
   "inspector": {
+    "pin": "Mantener el inspector abierto sin una selección",
     "detailedOnly": "El inspector forma parte de la vista detallada",
     "detailsTab": "Detalles",
     "empty": "Selecciona una descarga para ver sus detalles",
@@ -1111,6 +1113,13 @@
     "timeUntilStart": "Tiempo hasta el inicio programado"
   },
   "settings": {
+    "searchSettings": "Buscar ajustes",
+    "noMatches": "No hay ajustes coincidentes",
+    "appearanceTitle": "Apariencia",
+    "preferencesGroup": "Preferencias",
+    "connectionsGroup": "Conexiones",
+    "systemGroup": "Sistema",
+    "listTitle": "Lista de descargas",
     "addLogin": "Añadir inicio de sesión",
     "addNewLogin": "Añadir nuevo inicio de sesión",
     "updateCheckFailed": "No se pudo buscar actualizaciones. Inténtalo de nuevo más tarde.",

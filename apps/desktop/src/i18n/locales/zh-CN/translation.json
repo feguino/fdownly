@@ -401,6 +401,7 @@
     "title": "移除下载"
   },
   "detailedView": {
+    "shortEta": "剩余",
     "columns": {
       "added": "添加时间",
       "category": "分类",
@@ -713,6 +714,7 @@
     "seeding": "分享中"
   },
   "inspector": {
+    "pin": "未选中下载时保持检查器打开",
     "detailedOnly": "检查器仅在详细视图中可用",
     "detailsTab": "详情",
     "empty": "选择一个下载以查看其详情",
@@ -1108,6 +1110,13 @@
     "timeUntilStart": "距计划开始时间"
   },
   "settings": {
+    "searchSettings": "搜索设置",
+    "noMatches": "没有匹配的设置",
+    "appearanceTitle": "外观",
+    "preferencesGroup": "偏好设置",
+    "connectionsGroup": "连接",
+    "systemGroup": "系统",
+    "listTitle": "下载列表",
     "addLogin": "添加登录信息",
     "addNewLogin": "添加新登录信息",
     "updateCheckFailed": "无法检查更新，请稍后重试。",

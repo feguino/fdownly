@@ -404,6 +404,7 @@
     "title": "Retirer le téléchargement"
   },
   "detailedView": {
+    "shortEta": "Temps restant",
     "columns": {
       "added": "Ajouté",
       "category": "Catégorie",
@@ -716,6 +717,7 @@
     "seeding": "En partage"
   },
   "inspector": {
+    "pin": "Garder l’inspecteur ouvert sans sélection",
     "detailedOnly": "L’inspecteur fait partie de la vue détaillée",
     "detailsTab": "Détails",
     "empty": "Sélectionnez un téléchargement pour voir ses détails",
@@ -1111,6 +1113,13 @@
     "timeUntilStart": "Temps avant le démarrage planifié"
   },
   "settings": {
+    "searchSettings": "Rechercher des paramètres",
+    "noMatches": "Aucun paramètre correspondant",
+    "appearanceTitle": "Apparence",
+    "preferencesGroup": "Préférences",
+    "connectionsGroup": "Connexions",
+    "systemGroup": "Système",
+    "listTitle": "Liste des téléchargements",
     "addLogin": "Ajouter une connexion",
     "addNewLogin": "Ajouter une nouvelle connexion",
     "updateCheckFailed": "Impossible de rechercher les mises à jour. Réessayez plus tard.",
