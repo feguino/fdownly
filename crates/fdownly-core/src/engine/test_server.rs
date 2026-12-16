@@ -260,11 +260,13 @@ impl TestServer {
                 limit = limit.min(cut as usize);
             }
         }
-        for chunk in body[..limit].chunks(16 * 1024) {
-            stream.write_all(chunk).await?;
-            if cfg.chunk_delay_ms > 0 {
+        for (i, chunk) in body[..limit].chunks(16 * 1024).enumerate() {
+            // Between chunks only: after the last one the client is done and may
+            // open its next connection, so this one must not still be counted.
+            if i > 0 && cfg.chunk_delay_ms > 0 {
                 tokio::time::sleep(std::time::Duration::from_millis(cfg.chunk_delay_ms)).await;
             }
+            stream.write_all(chunk).await?;
         }
         stream.flush().await?;
         Ok(())
