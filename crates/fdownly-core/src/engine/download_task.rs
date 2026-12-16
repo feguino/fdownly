@@ -1082,18 +1082,17 @@ impl DownloadTask {
                 range_req = range_req.basic_auth(username, Some(password));
             }
             
-            let range_result = {
-                let _permit = match &self.connection_limiter {
-                    Some(limiter) => Some(limiter.acquire(
-                        &probe_url,
-                        &self.paused,
-                        &self.cancelled,
-                    ).await?),
-                    None => None,
-                };
-                range_req.send().await
+            // Held until the response is dropped: a server that ignores the
+            // range is still sending the whole file until then.
+            let _permit = match &self.connection_limiter {
+                Some(limiter) => Some(limiter.acquire(
+                    &probe_url,
+                    &self.paused,
+                    &self.cancelled,
+                ).await?),
+                None => None,
             };
-            match range_result
+            match range_req.send().await
             {
                 Ok(range_response) => {
                     let status = range_response.status();
