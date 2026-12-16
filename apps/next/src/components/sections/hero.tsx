@@ -16,6 +16,9 @@ export async function HeroSection({ locale }: { locale: Locale }) {
     <section className="relative">
       <div className="container mx-auto max-w-6xl px-4 pt-16 md:pt-24">
         <div className="max-w-2xl">
+          {(!release || release.version.localeCompare("1.13.0", "en", { numeric: true }) < 0) && (
+            <p className="mb-3 text-sm font-medium text-flow-foreground">{t.common.preview}</p>
+          )}
           <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-balance sm:text-5xl md:text-[3.5rem]">
             {h.title}
           </h1>

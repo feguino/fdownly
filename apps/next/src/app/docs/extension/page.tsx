@@ -8,7 +8,6 @@ import {
   IconBrandChrome,
   IconBrandFirefox,
   IconBrandEdge,
-  IconArrowRight,
   IconPuzzle,
   IconWorldWww,
   IconHandClick,
@@ -110,7 +109,7 @@ export default function ExtensionDocsPage() {
         <div className="grid grid-cols-3 gap-3">
           {[
             { icon: IconBrandChrome, name: "Chrome", note: "& Brave" },
-            { icon: IconBrandFirefox, name: "Firefox", note: "Add-ons Store" },
+            { icon: IconBrandFirefox, name: "Firefox", note: "Temporary add-on" },
             { icon: IconBrandEdge, name: "Edge", note: "Chromium" },
           ].map((b) => (
             <Card key={b.name} className="group hover:border-primary/20 transition-colors">
@@ -144,36 +143,38 @@ export default function ExtensionDocsPage() {
         </div>
       </div>
 
-      {/* Installation */}
-      <h2>Installation</h2>
-
-      <h3>Chrome / Edge / Brave</h3>
-      <div className="not-prose my-4">
-        <div className="space-y-2">
-          {[
-            { step: 1, text: <>Download the extension zip from <Link href={siteConfig.github.releases} target="_blank" rel="noopener" className="text-primary hover:underline font-medium">GitHub Releases</Link></> },
-            { step: 2, text: "Extract the zip file to a folder" },
-            { step: 3, text: <>Navigate to <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-mono">chrome://extensions</code></> },
-            { step: 4, text: <>Enable <strong>Developer Mode</strong> (top right toggle)</> },
-            { step: 5, text: <>Click <strong>Load Unpacked</strong> and select the extracted folder</> },
-          ].map((s) => (
-            <div key={s.step} className="flex items-start gap-3 rounded-lg border p-3">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                {s.step}
-              </div>
-              <p className="text-sm text-muted-foreground mt-0.5">{s.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
+      <h2>Set Up the Bundled Extension in 1.13.0</h2>
+      <p>
+        Accept the setup prompt on first launch or open <strong>Settings → Browser Integration</strong> and
+        choose <strong>Set up bundled extension</strong>. FDownly opens the extension folder.
+        Keep the app running and load the extension in one browser within five minutes to pair automatically.
+      </p>
+      <h3>Chrome, Edge and Brave</h3>
+      <p>
+        Open <code>chrome://extensions</code>, <code>edge://extensions</code> or <code>brave://extensions</code>.
+        Enable Developer mode, choose <strong>Load unpacked</strong> and select the <code>chrome-mv3</code> folder.
+      </p>
       <h3>Firefox</h3>
       <p>
-        Download the Firefox ZIP from{" "}
-        <Link href={siteConfig.firefox} target="_blank" rel="noopener" className="text-primary hover:underline font-medium">
-          GitHub Releases
-        </Link>.
-        For temporary testing, open <code>about:debugging</code>, select This Firefox, then Load Temporary Add-on and choose the ZIP. Repeat after restarting Firefox.
+        Open <code>about:debugging#/runtime/this-firefox</code>, choose <strong>Load Temporary Add-on</strong> and
+        select <code>firefox-mv2/manifest.json</code>. Firefox removes temporary extensions on restart.
+      </p>
+      <h3>Manual Setup</h3>
+      <p>
+        For a separate install, extract the matching ZIP from{" "}
+        <Link href={siteConfig.github.releases} className="underline">GitHub Releases</Link> and load it as described above.
+        If the extension shows PAIR, choose <strong>Pair browser</strong> in Browser Integration and enter
+        the code in the extension options. Use a fresh code for each browser.
+      </p>
+      <h3>PDFs and Expired Links</h3>
+      <p>
+        In 1.13.0, PDF viewer saves, including those from Adobe Acrobat, stay in the browser when
+        the viewer cannot provide a direct file link.
+      </p>
+      <p>
+        If a signed HTTPS link expires, refresh the original page and leave its tab active.
+        Right-click the failed download in FDownly to renew the link. The extension needs a single
+        matching link on a page with the same origin.
       </p>
 
       {/* How It Works */}
@@ -194,7 +195,7 @@ export default function ExtensionDocsPage() {
               {[
                 { step: "1", label: "Intercept", desc: "Extension intercepts download or receives right-click action" },
                 { step: "2", label: "Request", desc: "Sends request to FDownly's local server on localhost:7899" },
-                { step: "3", label: "Dialog", desc: "FDownly opens the New Download dialog via deep link" },
+                { step: "3", label: "Dialog", desc: "FDownly opens the New Download dialog" },
                 { step: "4", label: "Configure", desc: "You set destination, queue, and segment count" },
                 { step: "5", label: "Download", desc: "Download starts with full multi-segment acceleration" },
               ].map((s, i) => (
@@ -231,7 +232,8 @@ export default function ExtensionDocsPage() {
                 { method: "GET", path: "/ping", desc: "Health check" },
                 { method: "GET", path: "/api/status", desc: "Get app status" },
                 { method: "GET", path: "/api/queues", desc: "List download queues" },
-                { method: "POST", path: "/api/downloads", desc: "Add a new download" },
+                { method: "POST", path: "/pair", desc: "Pair the browser" },
+                { method: "GET", path: "/api/downloads", desc: "List downloads" },
                 { method: "POST", path: "/api/show-dialog", desc: "Show new download dialog" },
                 { method: "WS", path: "/ws", desc: "WebSocket for real-time updates" },
               ].map((r) => (
@@ -304,7 +306,7 @@ export default function ExtensionDocsPage() {
               items: [
                 "Ensure FDownly desktop app is running",
                 "Check that the port matches (default: 7899)",
-                "Look for error badge (\"!\") on the extension icon",
+                "Check for the PAIR badge on the extension icon",
               ],
             },
             {

@@ -1,3 +1,4 @@
+import { IconDownload, IconCheck, IconPlayerPause, IconAlertTriangle, IconClock } from "@/components/icons";
 import { AppScreenshot } from "@/components/app-screenshot";
 import { getMessages, type Locale } from "@/i18n";
 
@@ -14,28 +15,19 @@ export function ViewsSection({ locale }: { locale: Locale }) {
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             {t.body}
           </p>
-          <ul className="mt-8 space-y-4 text-[0.9375rem]">
-            <li className="flex gap-3">
-              <span aria-hidden className="mt-2 h-1.5 w-6 shrink-0 rounded-full bg-flow" />
-              <p>
-                <span className="font-medium">{t.amber}</span>
-                <span className="text-muted-foreground">{t.amberBody}</span>
-              </p>
-            </li>
-            <li className="flex gap-3">
-              <span aria-hidden className="mt-2 h-1.5 w-6 shrink-0 rounded-full bg-success" />
-              <p>
-                <span className="font-medium">{t.teal}</span>
-                <span className="text-muted-foreground">{t.tealBody}</span>
-              </p>
-            </li>
-            <li className="flex gap-3">
-              <span aria-hidden className="mt-2 h-1.5 w-6 shrink-0 rounded-full bg-muted-foreground/50" />
-              <p>
-                <span className="font-medium">{t.grey}</span>
-                <span className="text-muted-foreground">{t.greyBody}</span>
-              </p>
-            </li>
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {[
+              { label: t.downloading, Icon: IconDownload, tone: "bg-flow/10 text-flow-foreground" },
+              { label: t.completed, Icon: IconCheck, tone: "bg-success/10 text-success" },
+              { label: t.paused, Icon: IconPlayerPause, tone: "bg-amber-500/10 text-amber-800 dark:text-amber-300" },
+              { label: t.failed, Icon: IconAlertTriangle, tone: "bg-red-500/10 text-red-800 dark:text-red-300" },
+              { label: t.queued, Icon: IconClock, tone: "bg-muted text-muted-foreground" },
+            ].map(({ label, Icon, tone }) => (
+              <li key={label} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${tone}`}>
+                <Icon aria-hidden className="size-4" />
+                {label}
+              </li>
+            ))}
           </ul>
         </div>
         <AppScreenshot

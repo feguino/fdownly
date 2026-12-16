@@ -50,18 +50,18 @@ export const es: Messages = {
     loading: "Cargando…",
     terminal: "Terminal",
     screenshotTitle: "FDownly – Gestor de descargas",
+    preview: "Vista previa de la versión 1.13.0",
   },
   home: {
     hero: {
       title: "Un gestor de descargas que termina lo que empieza.",
       body:
-        "FDownly divide cada archivo en hasta 32 partes y las descarga a la vez. Si el ordenador se reinicia o se corta la conexión, continúa desde el byte exacto en el que se quedó.",
+        "FDownly descarga archivos grandes en hasta 32 partes a la vez. Si pierdes la conexión, las descargas activas se pausan y se reanudan cuando vuelves a conectarte.",
       download: "Descargar FDownly",
       source: "Código en GitHub",
       platforms: "Gratuito y de código abierto para Windows, macOS y Linux.",
       version: (version: string) => `Versión ${version}.`,
-      screenshotAlt:
-        "La ventana de FDownly: colas y categorías a la izquierda, una tabla de descargas con tamaño, progreso, velocidad y tiempo restante, y debajo la descarga seleccionada dividida en ocho segmentos.",
+      screenshotAlt: "Vista detallada con las colas a la izquierda y los ocho segmentos de la descarga de Ubuntu en el inspector de la derecha.",
     },
     features: {
       title: "Hecho para archivos grandes y conexiones que se cortan",
@@ -72,8 +72,16 @@ export const es: Messages = {
           body: "Cada archivo se divide en hasta 32 partes que se descargan en paralelo, para que una descarga pueda aprovechar toda tu conexión.",
         },
         resume: {
-          title: "Continúa tras un fallo",
-          body: "El progreso se guarda sobre la marcha. Tras un fallo o un reinicio, cada parte sigue desde el byte exacto en el que se quedó.",
+          title: "Recuperación tras una interrupción",
+          body: "Al volver la conexión, solo se reanudan las descargas interrumpidas. Tras un cierre inesperado o un reinicio, puedes continuar desde el progreso guardado.",
+        },
+        bandwidth: {
+          title: "Control del ancho de banda",
+          body: "Limita la velocidad durante 15, 30 o 60 minutos. Después se restablece el límite habitual. El ahorro de datos permite pausar las descargas en conexiones de uso medido.",
+        },
+        organize: {
+          title: "Reordenar y deshacer",
+          body: "Cambia el orden de los archivos en la cola. Si quitas entradas por error, tienes diez segundos para restaurarlas. El borrado de archivos del disco es permanente.",
         },
         schedules: {
           title: "Programación",
@@ -89,7 +97,7 @@ export const es: Messages = {
         },
         views: {
           title: "Vista de lista y detallada",
-          body: "Temas claro y oscuro, una lista o una tabla ordenable, y un panel que muestra cada parte de la descarga seleccionada.",
+          body: "Alterna entre tarjetas y una tabla ordenable. Fija el inspector para consultar los detalles de la transferencia y el historial de actividad.",
         },
         cli: {
           title: "Línea de comandos",
@@ -102,16 +110,14 @@ export const es: Messages = {
       },
     },
     views: {
-      title: "Ve el progreso de un vistazo o con todo detalle",
-      body: "La vista de lista muestra cada descarga en una tarjeta con su progreso, velocidad y tiempo restante. Cambia a la vista detallada para ver una tabla que puedes ordenar por cualquier columna.",
-      amber: "Ámbar",
-      amberBody: " indica que la descarga está en curso.",
-      teal: "Verde azulado",
-      tealBody: " indica que ha terminado y está guardada.",
-      grey: "Gris",
-      greyBody: " indica que está en pausa o esperando en una cola.",
-      screenshotAlt:
-        "La vista de lista de FDownly: una tarjeta por descarga con barra de progreso, cantidad descargada, velocidad y tiempo restante.",
+      title: "Identifica las descargas que requieren atención",
+      body: "Desde cada tarjeta puedes pausar una descarga, reintentarla si falla o abrir el archivo al terminar. En la vista detallada puedes comparar velocidades y tiempos restantes.",
+      downloading: "Descargando",
+      completed: "Completada",
+      paused: "En pausa",
+      failed: "Fallida",
+      queued: "En cola",
+      screenshotAlt: "Vista de lista con barras azules, una descarga en pausa en ámbar, archivos completados y un botón para reintentar una descarga fallida.",
     },
     cli: {
       title: "Automatiza tus descargas desde la línea de comandos",
@@ -122,9 +128,8 @@ export const es: Messages = {
     },
     extension: {
       title: "Envía descargas directamente desde tu navegador",
-      body: "La extensión pasa las descargas a FDownly en lugar de al navegador. Haz clic derecho en un enlace para enviarlo, o recoge todos los enlaces de una página y elige los que quieras. Desactívala en los sitios donde prefieras no usarla.",
+      body: "FDownly 1.13.0 incluye la extensión. Cárgala en el navegador para vincularla con la aplicación. Envía enlaces, recopila los de una página o renueva enlaces caducados compatibles desde la pestaña original.",
       setup: "Configurar la extensión",
-      firefox: "Firefox en GitHub",
     },
     get: {
       title: "Descarga FDownly",
@@ -161,7 +166,7 @@ export const es: Messages = {
     notInRelease: "No está en la última versión. Consulta todas las versiones en GitHub.",
     download: "Descargar",
     browserExtension: "Extensión del navegador",
-    store: "Tienda",
+    bundledExtension: "En la versión 1.13.0, abre Configuración → Integración del navegador para configurar la extensión incluida. Los archivos ZIP son opcionales.",
   },
   downloadPage: {
     metaTitle: "Descargar",

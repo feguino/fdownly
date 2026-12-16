@@ -1,11 +1,7 @@
 import { CodeBlock } from "@/components/code-block";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { createMetadata } from "@/data/seo";
 import { LocalLink as Link } from "@/components/local-link";
-import { IconDownload, IconArrowRight } from "@/components/icons";
 
 export const metadata = createMetadata({
   title: "Getting Started",
@@ -33,25 +29,19 @@ export default function DocsGettingStarted() {
 
       <CodeBlock id="install-commands" title="Installation" className="my-4" />
 
-      <h2>Install the Browser Extension</h2>
-      <p>
-        The browser extension captures downloads from Chrome, Firefox, and Edge and sends
-        them to FDownly for faster downloading.
-      </p>
+      <h2>Try the 1.13.0 Preview</h2>
       <ul>
-        <li>
-          <strong>Chrome/Edge/Brave:</strong> Download the chrome extension zip from{" "}
-          <Link href="https://github.com/feguino/fdownly/releases/latest" target="_blank" rel="noopener" className="text-primary hover:underline">
-            releases
-          </Link>, extract it, go to <code>chrome://extensions</code>, enable Developer Mode, and load unpacked.
-        </li>
-        <li>
-          <strong>Firefox:</strong>{" "}
-          <Link href="https://github.com/feguino/fdownly/releases/latest" target="_blank" rel="noopener" className="text-primary hover:underline">
-            Get the Firefox build on GitHub
-          </Link>
-        </li>
+        <li>Choose <strong>+ Add</strong> and paste a file link. Use <strong>Reorder</strong> to move downloads in a manually sorted queue.</li>
+        <li>Select a download in Detailed view and pin the right panel to keep its details and activity visible. Drag the divider to resize it.</li>
+        <li>Search Settings for a preference. Under Downloads, you can pause transfers on metered networks.</li>
+        <li>Removed an entry by mistake? Choose <strong>Undo</strong> within 10 seconds. Deleted files cannot be restored this way.</li>
       </ul>
+
+      <h2>Connect Your Browser</h2>
+      <p>
+        Version 1.13.0 includes the extension. Open <strong>Settings → Browser Integration</strong> and
+        follow the <Link href="/docs/extension" className="underline">browser setup guide</Link> to load and pair it.
+      </p>
 
       <h2>Install the CLI</h2>
       <p>

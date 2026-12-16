@@ -18,6 +18,7 @@ import {
 } from "@/components/icons";
 import type { ReleaseInfo } from "@/data/downloads";
 import { getPlatformGroups, getExtensionDownloads, formatBytes } from "@/data/downloads";
+import { LocalLink } from "@/components/local-link";
 import { siteConfig } from "@/data/site";
 import { useEffect, useState, useRef, useCallback, type ComponentType } from "react";
 import { cn } from "@/lib/utils";
@@ -226,8 +227,14 @@ export function DownloadSection({ release, forOS, compact = false }: DownloadSec
           <Separator />
           <div>
             <h3 className="text-sm font-semibold mb-3">{t.downloads.browserExtension}</h3>
+            <p className="mb-3 text-sm text-muted-foreground">
+              {t.downloads.bundledExtension}{" "}
+              <LocalLink href="/docs/extension" className="text-primary underline underline-offset-4">
+                {t.home.extension.setup}
+              </LocalLink>
+            </p>
             <div className="grid gap-2 sm:grid-cols-2">
-              {extensions.map((ext, i) => {
+              {extensions.filter((ext) => ext.asset).map((ext, i) => {
                 const Icon = ext.browser.includes("Firefox")
                   ? IconBrandFirefox
                   : IconBrandChrome;
@@ -246,14 +253,6 @@ export function DownloadSection({ release, forOS, compact = false }: DownloadSec
                         )}
                       </div>
                       <div className="flex gap-1.5">
-                        {ext.storeUrl && (
-                          <a href={ext.storeUrl} target="_blank" rel="noopener">
-                            <Button size="sm" variant="outline" className="text-xs gap-1 h-8">
-                              <IconExternalLink className="h-3 w-3" />
-                              {t.downloads.store}
-                            </Button>
-                          </a>
-                        )}
                         {ext.asset && (
                           <a href={ext.asset.url} download>
                             <Button size="sm" className="text-xs gap-1 h-8">

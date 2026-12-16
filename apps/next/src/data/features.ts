@@ -5,6 +5,8 @@
 
 import {
   IconBolt,
+  IconGauge,
+  IconList,
   IconRefresh,
   IconCalendarEvent,
   IconFolders,
@@ -29,7 +31,9 @@ export interface Feature {
 }
 
 const featureList: { key: FeatureKey; icon: Feature["icon"]; tone: TileTone }[] = [
-  { key: "segments", icon: IconBolt, tone: "amber" },
+  { key: "segments", icon: IconBolt, tone: "blue" },
+  { key: "bandwidth", icon: IconGauge, tone: "blue" },
+  { key: "organize", icon: IconList, tone: "amber" },
   { key: "resume", icon: IconRefresh, tone: "teal" },
   { key: "schedules", icon: IconCalendarEvent, tone: "blue" },
   { key: "queues", icon: IconFolders, tone: "violet" },

@@ -50,18 +50,18 @@ export const fr: Messages = {
     loading: "Chargement…",
     terminal: "Terminal",
     screenshotTitle: "FDownly – Gestionnaire de téléchargements",
+    preview: "Aperçu de la version 1.13.0",
   },
   home: {
     hero: {
       title: "Un gestionnaire de téléchargements qui va jusqu’au bout.",
       body:
-        "FDownly découpe chaque fichier en 32 parties au maximum et les télécharge en même temps. Si l’ordinateur redémarre ou si la connexion coupe, il reprend à l’octet exact où il s’était arrêté.",
+        "FDownly télécharge les fichiers volumineux en 32 parties simultanées au maximum. Les transferts actifs se mettent en pause hors ligne et reprennent au retour de la connexion.",
       download: "Télécharger FDownly",
       source: "Code source sur GitHub",
       platforms: "Libre et gratuit pour Windows, macOS et Linux.",
       version: (version: string) => `Version ${version}.`,
-      screenshotAlt:
-        "La fenêtre de FDownly : files d’attente et catégories à gauche, un tableau des téléchargements avec taille, progression, vitesse et temps restant, et en dessous le téléchargement sélectionné découpé en huit segments.",
+      screenshotAlt: "Vue détaillée avec les files à gauche et les huit segments du téléchargement d’Ubuntu dans l’inspecteur à droite.",
     },
     features: {
       title: "Conçu pour les gros fichiers et les connexions qui coupent",
@@ -72,8 +72,16 @@ export const fr: Messages = {
           body: "Chaque fichier est découpé en 32 parties au maximum, téléchargées côte à côte, pour qu’un téléchargement puisse utiliser toute votre connexion.",
         },
         resume: {
-          title: "Reprise après un plantage",
-          body: "La progression est enregistrée au fur et à mesure. Après un plantage ou un redémarrage, chaque partie reprend à l’octet exact où elle s’était arrêtée.",
+          title: "Reprise après interruption",
+          body: "Au retour de la connexion, seuls les transferts interrompus reprennent. Après un plantage ou un redémarrage, vous pouvez reprendre à partir de la progression enregistrée.",
+        },
+        bandwidth: {
+          title: "Gestion de la bande passante",
+          body: "Limitez le débit pendant 15, 30 ou 60 minutes. La limite habituelle revient ensuite. L’économiseur de données peut suspendre les transferts sur les connexions facturées au volume.",
+        },
+        organize: {
+          title: "Réorganiser et annuler",
+          body: "Modifiez l’ordre des fichiers dans la file. Vous avez dix secondes pour rétablir les entrées retirées par erreur. La suppression des fichiers sur le disque est définitive.",
         },
         schedules: {
           title: "Planification",
@@ -89,7 +97,7 @@ export const fr: Messages = {
         },
         views: {
           title: "Vue liste et vue détaillée",
-          body: "Thèmes clair et sombre, une liste ou un tableau triable, et un panneau qui montre chaque partie du téléchargement sélectionné.",
+          body: "Passez des fiches au tableau triable. Épinglez l’inspecteur pour consulter les détails du transfert et la chronologie des événements.",
         },
         cli: {
           title: "Ligne de commande",
@@ -102,16 +110,14 @@ export const fr: Messages = {
       },
     },
     views: {
-      title: "Suivez la progression d’un coup d’œil, ou dans le détail",
-      body: "La vue liste affiche chaque téléchargement dans une carte avec sa progression, sa vitesse et le temps restant. Passez à la vue détaillée pour un tableau triable sur n’importe quelle colonne.",
-      amber: "Ambre",
-      amberBody: " : le téléchargement est en cours.",
-      teal: "Bleu-vert",
-      tealBody: " : il est terminé et enregistré.",
-      grey: "Gris",
-      greyBody: " : il est en pause ou attend dans une file.",
-      screenshotAlt:
-        "La vue liste de FDownly : une carte par téléchargement avec une barre de progression, la quantité téléchargée, la vitesse et le temps restant.",
+      title: "Repérez les transferts à surveiller",
+      body: "Depuis chaque fiche, suspendez un transfert, relancez un téléchargement en échec ou ouvrez le fichier terminé. La vue détaillée permet de comparer les débits et les temps restants.",
+      downloading: "En cours",
+      completed: "Terminé",
+      paused: "En pause",
+      failed: "Échec",
+      queued: "En attente",
+      screenshotAlt: "Vue liste avec des barres bleues, un transfert en pause en orange, des fichiers terminés et un bouton pour réessayer après un échec.",
     },
     cli: {
       title: "Automatisez vos téléchargements en ligne de commande",
@@ -122,9 +128,8 @@ export const fr: Messages = {
     },
     extension: {
       title: "Envoyez vos téléchargements depuis le navigateur",
-      body: "L’extension confie les téléchargements à FDownly plutôt qu’au navigateur. Faites un clic droit sur un lien pour l’envoyer, ou récupérez tous les liens d’une page et choisissez ceux que vous voulez. Désactivez-la sur les sites où vous préférez ne pas l’utiliser.",
+      body: "FDownly 1.13.0 inclut l’extension. Chargez-la dans le navigateur pour l’associer à l’application. Envoyez un lien, collectez les liens d’une page ou renouvelez un lien expiré compatible depuis l’onglet d’origine.",
       setup: "Configurer l’extension",
-      firefox: "Firefox sur GitHub",
     },
     get: {
       title: "Télécharger FDownly",
@@ -161,7 +166,7 @@ export const fr: Messages = {
     notInRelease: "Absent de la dernière version. Voir toutes les versions sur GitHub.",
     download: "Télécharger",
     browserExtension: "Extension de navigateur",
-    store: "Boutique",
+    bundledExtension: "Dans la version 1.13.0, ouvrez Paramètres → Intégration au navigateur pour configurer l’extension incluse. Les archives ZIP sont facultatives.",
   },
   downloadPage: {
     metaTitle: "Télécharger",

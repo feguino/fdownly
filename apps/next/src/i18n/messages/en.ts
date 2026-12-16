@@ -54,18 +54,18 @@ export const en = {
     loading: "Loading…",
     terminal: "Terminal",
     screenshotTitle: "FDownly – Download Manager",
+    preview: "Version 1.13.0 preview",
   },
   home: {
     hero: {
       title: "A download manager that finishes what it starts.",
       body:
-        "FDownly splits each file into as many as 32 parts and downloads them at the same time. If your computer restarts or the connection drops, it picks up from the exact byte where it stopped.",
+        "FDownly downloads large files in up to 32 parts at once. If you go offline, active downloads pause and resume when you reconnect.",
       download: "Download FDownly",
       source: "Source on GitHub",
       platforms: "Free and open source for Windows, macOS and Linux.",
       version: (version: string) => `Version ${version}.`,
-      screenshotAlt:
-        "The FDownly window: queues and categories on the left, a table of downloads with size, progress, speed and time left, and below it the selected download split into eight segments.",
+      screenshotAlt: "Detailed view with download queues on the left and the selected Ubuntu download’s eight segments in the inspector on the right.",
     },
     features: {
       title: "Made for big files and connections that drop",
@@ -76,8 +76,16 @@ export const en = {
           body: "Each file is split into as many as 32 parts that download side by side, so a download can use your whole connection.",
         },
         resume: {
-          title: "Resume after a crash",
-          body: "Progress is saved as it happens. After a crash or restart, each part carries on from the exact byte where it stopped.",
+          title: "Recovery after interruptions",
+          body: "When your connection returns, only interrupted downloads resume. After a crash or restart, you can resume from saved progress.",
+        },
+        bandwidth: {
+          title: "Bandwidth controls",
+          body: "Limit speed for 15, 30 or 60 minutes during a call. FDownly restores your usual limit afterward. Data Saver can pause downloads on detected metered connections.",
+        },
+        organize: {
+          title: "Reorder and undo",
+          body: "Use Reorder to move files in a queue. Removed the wrong entries? Undo restores them for ten seconds. Deleting files from disk is permanent.",
         },
         schedules: {
           title: "Schedules",
@@ -93,7 +101,7 @@ export const en = {
         },
         views: {
           title: "List and detailed views",
-          body: "Light and dark themes, a list or a sortable table, and a panel that shows each part of the selected download.",
+          body: "Switch between cards and a sortable table. Pin the inspector to keep transfer details and an activity timeline within reach.",
         },
         cli: {
           title: "Command line",
@@ -106,16 +114,14 @@ export const en = {
       },
     },
     views: {
-      title: "See progress at a glance, or every detail",
-      body: "The list view gives each download a card with its progress, speed and time left. Switch to the detailed view for a table you can sort by any column.",
-      amber: "Amber",
-      amberBody: " means a download is in progress.",
-      teal: "Teal",
-      tealBody: " means it is finished and saved.",
-      grey: "Grey",
-      greyBody: " means it is paused or waiting in a queue.",
-      screenshotAlt:
-        "The FDownly list view: one card per download with a progress bar, the amount downloaded, speed and time left.",
+      title: "See which downloads need attention",
+      body: "Pause a transfer, retry a failed file or open a completed download right from its card. Switch to Detailed view to compare speeds and time remaining.",
+      downloading: "Downloading",
+      completed: "Completed",
+      paused: "Paused",
+      failed: "Failed",
+      queued: "Queued",
+      screenshotAlt: "List view with blue progress bars, an amber paused transfer, completed files and a Retry button for a failed archive.",
     },
     cli: {
       title: "Script your downloads from the command line",
@@ -126,9 +132,8 @@ export const en = {
     },
     extension: {
       title: "Send downloads straight from your browser",
-      body: "The extension hands downloads to FDownly instead of the browser. Right-click a link to send it, or collect every link on a page and pick the ones you want. Turn it off for the sites where you would rather not use it.",
+      body: "FDownly 1.13.0 includes the browser extension. Load it once in your browser to pair it with the app. Send individual links, collect links from a page or renew a supported expired link from the original tab.",
       setup: "Set up the extension",
-      firefox: "Firefox on GitHub",
     },
     get: {
       title: "Get FDownly",
@@ -165,7 +170,7 @@ export const en = {
     notInRelease: "Not in the latest release. See all releases on GitHub.",
     download: "Download",
     browserExtension: "Browser extension",
-    store: "Store",
+    bundledExtension: "In 1.13.0, open Settings → Browser Integration to set up the bundled extension. Separate ZIP downloads are optional.",
   },
   downloadPage: {
     metaTitle: "Download",

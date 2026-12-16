@@ -18,7 +18,6 @@ export const siteConfig = {
   support: {
     kofi: "https://ko-fi.com/feguens",
   },
-  firefox: "https://github.com/feguino/fdownly/releases/latest",
   builtBy: {
     name: "feguens.com",
     url: "https://feguens.com",

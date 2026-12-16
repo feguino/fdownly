@@ -15,7 +15,7 @@ const SEGMENTS = [
 
 /**
  * The app's Segments bar: a file split into eight parts that download at
- * once, then turn teal when the file is complete. Decorative; it plays once.
+ * once, then turn green when the file is complete. Decorative; it plays once.
  */
 export function SegmentBar({ className }: { className?: string }) {
   return (

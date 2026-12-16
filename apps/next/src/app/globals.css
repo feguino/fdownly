@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* The desktop app's design tokens (apps/desktop/src/styles/globals.css):
-   ink #13293D on a cool paper ground, amber for data in flight, teal for
+   ink #13293D on a cool paper ground, blue for data in flight, green for
    finished work. Keep the two files in step. */
 @theme inline {
   --font-sans: "Geist Variable", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -64,7 +64,7 @@
   --accent-foreground: hsl(208.6 52.5% 15.7%);
   --destructive: hsl(4.2 76.5% 40%);
   --destructive-foreground: hsl(0 0% 100%);
-  --success: hsl(172.1 59.5% 30%);
+  --success: hsl(151 77% 26%);
   --success-foreground: hsl(0 0% 100%);
   --warning: hsl(35.5 100% 30.2%);
   --warning-foreground: hsl(0 0% 100%);
@@ -74,8 +74,8 @@
   /* App ground behind panels, the in-flight colour, progress track,
      selected row. */
   --ground: hsl(210 18.2% 95.7%);
-  --flow: hsl(35.9 76.5% 53.3%);
-  --flow-foreground: hsl(35.5 100% 27.1%);
+  --flow: hsl(215 92% 53%);
+  --flow-foreground: hsl(216 86% 41%);
   --track: hsl(210 16.7% 90.6%);
   --selected: hsl(210 41.7% 95.3%);
   --radius: 0.5rem;
@@ -98,15 +98,15 @@
   --accent-foreground: hsl(207.7 46.4% 89%);
   --destructive: hsl(4.9 81.7% 67.8%);
   --destructive-foreground: hsl(210 24.3% 14.5%);
-  --success: hsl(170.3 46.8% 46.5%);
+  --success: hsl(152 60% 57%);
   --success-foreground: hsl(170 36% 9.8%);
-  --warning: hsl(35.2 83.3% 64.7%);
+  --warning: hsl(211 100% 75%);
   --warning-foreground: hsl(37.3 78.7% 9.2%);
   --border: hsl(210 18.3% 23.5%);
   --input: hsl(210 18.3% 23.5%);
   --ring: hsl(207.7 46.4% 89%);
   --ground: hsl(210 25% 11%);
-  --flow: hsl(35.9 76.5% 53.3%);
+  --flow: hsl(212 95% 66%);
   --flow-foreground: hsl(35.2 83.3% 64.7%);
   --track: hsl(210 18.5% 21.2%);
   --selected: hsl(208.9 28.4% 18.6%);

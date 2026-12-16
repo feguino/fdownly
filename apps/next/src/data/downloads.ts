@@ -157,12 +157,10 @@ export function getExtensionDownloads(release: ReleaseInfo | null) {
     {
       browser: "Chrome / Edge / Brave",
       asset: findAsset(/chrome.*\.zip$/i),
-      storeUrl: undefined,
     },
     {
       browser: "Firefox",
       asset: findAsset(/firefox.*\.zip$/i),
-      storeUrl: siteConfig.firefox,
     },
   ];
 }

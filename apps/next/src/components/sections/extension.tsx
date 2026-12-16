@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { IconBrandChrome, IconBrandEdge, IconBrandFirefox } from "@/components/icons";
-import { siteConfig } from "@/data/site";
 import { getMessages, localeHref, type Locale } from "@/i18n";
 
 const browsers = [
@@ -36,11 +35,6 @@ export function ExtensionSection({ locale }: { locale: Locale }) {
         <div className="mt-10 flex flex-wrap gap-3">
           <Button asChild variant="outline">
             <Link href={localeHref(locale, "/docs/extension")}>{t.setup}</Link>
-          </Button>
-          <Button asChild variant="ghost">
-            <Link href={siteConfig.firefox} target="_blank" rel="noopener">
-              {t.firefox}
-            </Link>
           </Button>
         </div>
       </div>
