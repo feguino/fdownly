@@ -118,7 +118,7 @@ export default function App() {
                 value={settings.port}
                 onChange={(e) => updateSetting('port', parseInt(e.target.value) || 7899)}
                 aria-label="App port"
-                className="w-24 tabular-nums"
+                className="w-28 shrink-0 tabular-nums"
               />
             </Row>
             <Row label="Theme" hint="How the popup and this page look.">
