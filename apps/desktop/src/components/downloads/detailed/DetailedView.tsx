@@ -18,7 +18,7 @@ import { toast } from "sonner";
 
 const ALT_MOVES: Record<string, MoveOp> = { ArrowUp: "up", ArrowDown: "down", Home: "top", End: "bottom" };
 
-const ROW_HEIGHT = { comfortable: 44, compact: 32 } as const;
+const ROW_HEIGHT = { comfortable: 48, compact: 32 } as const;
 const HEADER_HEIGHT = 36;
 
 /**
@@ -30,7 +30,7 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
   const scrollRef = useRef<HTMLDivElement>(null);
   const density = useViewPreferences((s) => s.density);
   const columns = useViewPreferences((s) => s.visibleColumns);
-  const columnWidths = useViewPreferences((s) => s.columnWidths);
+  const savedWidths = useViewPreferences((s) => s.columnWidths);
   const selectedIds = useDownloadStore((s) => s.selectedIds);
   const focusedId = useDownloadStore((s) => s.focusedId);
   const [infoDownload, setInfoDownload] = useState<Download | null>(null);
@@ -59,12 +59,6 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
   // Selection and keyboard navigation work over on-screen download rows only.
   const downloads = useMemo(() => navigableDownloads(rows), [rows]);
 
-  const totalWidth = useMemo(
-    // Name counts at its minimum: it shrinks before the table scrolls sideways.
-    () => columns.reduce((sum, id) => sum + (id === "name" ? NAME_MIN_WIDTH : getColumnWidth(columnWidths, id)), MENU_COLUMN_WIDTH),
-    [columns, columnWidths]
-  );
-
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -72,6 +66,20 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
     overscan: 10,
     scrollMargin: HEADER_HEIGHT,
   });
+
+  // Fit the default columns beside the inspector. Keep explicit user widths.
+  const width = virtualizer.scrollRect?.width ?? 0;
+  const columnWidths = useMemo(() => {
+    if (width >= 860) return savedWidths;
+    const defaults = width < 740
+      ? { size: 70, progress: 100, speed: 82, eta: 60, status: 94 }
+      : { size: 82, progress: 126, speed: 96, eta: 86, status: 106 };
+    return { ...defaults, ...savedWidths };
+  }, [width, savedWidths]);
+  const totalWidth = useMemo(
+    () => columns.reduce((sum, id) => sum + (id === "name" ? NAME_MIN_WIDTH : getColumnWidth(columnWidths, id)), MENU_COLUMN_WIDTH),
+    [columns, columnWidths]
+  );
 
   useEffect(() => virtualizer.measure(), [rowHeight, virtualizer]);
 
@@ -206,7 +214,7 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
         onKeyDown={handleKeyDown}
       >
         <div style={{ width: totalWidth, minWidth: "100%" }}>
-          <DetailedHeader height={HEADER_HEIGHT} />
+          <DetailedHeader columnWidths={columnWidths} height={HEADER_HEIGHT} />
           <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((item) => {
               const row = rows[item.index];

@@ -11,6 +11,7 @@
 import { forwardRef } from "react";
 import { HugeiconsIcon, type HugeiconsProps, type IconSvgElement } from "@hugeicons/react";
 import {
+  PinIcon,
   Activity01Icon,
   Add01Icon,
   AddSquareIcon,
@@ -206,6 +207,7 @@ export const Circle = make(CircleIcon, "Circle");
 export const CircleDashed = make(DashedLineCircleIcon, "CircleDashed");
 export const CircleSlash = make(UnavailableIcon, "CircleSlash");
 export const ClipboardCopy = make(ClipboardCopyIcon, "ClipboardCopy");
+export const Pin = make(PinIcon, "Pin");
 export const Clock = make(Clock01Icon, "Clock");
 export const Coffee = make(Coffee01Icon, "Coffee");
 export const Columns3 = make(LayoutThreeColumnIcon, "Columns3");

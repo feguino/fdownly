@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { ArrowDown, ArrowUp, Clock, HardDrive, Loader2 } from "@/components/ui/icons";
+import { CheckCircle2, Pause, AlertCircle, ArrowDown, ArrowUp, Clock, HardDrive, Loader2 } from "@/components/ui/icons";
 import type { DownloadFilter } from "@/stores/downloads";
 import { useDownloadStore } from "@/stores/downloads";
 import { useExtractionStore } from "@/stores/extraction";
@@ -56,6 +56,9 @@ export function StatusBar() {
 
   const stats = useMemo(() => {
     let active = 0;
+    let completed = 0;
+    let paused = 0;
+    let failed = 0;
     let queued = 0;
     let seeding = 0;
     let speed = 0;
@@ -65,10 +68,13 @@ export function StatusBar() {
         active++;
         if (typeof d.speed === "number") speed += d.speed;
       } else if (d.status === "queued" || d.status === "pending") queued++;
+      else if (d.status === "completed") completed++;
+      else if (d.status === "failed") failed++;
+      else if (d.status === "paused") paused++;
       upload += d.torrent?.upload_speed ?? 0;
       if (d.status === "completed" && d.torrent?.seeding) seeding++;
     }
-    return { active, queued, seeding, speed, upload };
+    return { active, completed, paused, failed, queued, seeding, speed, upload };
   }, [downloads]);
 
   const item = "inline-flex items-center gap-1.5 whitespace-nowrap";
@@ -89,11 +95,25 @@ export function StatusBar() {
       className="flex h-8 shrink-0 items-center gap-3 border-t bg-card px-3 text-xs text-muted-foreground"
       aria-label={t("statusBar.label")}
     >
-      <div className="flex min-w-0 items-center gap-2" title={t("statusBar.scopeHint")}>
+      <div className="flex min-w-0 items-center gap-2 overflow-x-auto" title={t("statusBar.scopeHint")}>
         <button {...countButton("active")}>
           <ArrowDown className="h-3.5 w-3.5 text-flow-foreground" aria-hidden />
           {t("statusBar.downloading", { count: stats.active })}
         </button>
+        <div className="hidden items-center gap-2 min-[1150px]:flex">
+          <button {...countButton("completed")}>
+            <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden />
+            {t("statusBar.completed", { count: stats.completed })}
+          </button>
+          <button {...countButton("paused")}>
+            <Pause className="h-3.5 w-3.5 text-warning" aria-hidden />
+            {stats.paused} {t("status.paused").toLocaleLowerCase()}
+          </button>
+          <button {...countButton("failed")}>
+            <AlertCircle className="h-3.5 w-3.5 text-destructive" aria-hidden />
+            {stats.failed} {t("status.failed").toLocaleLowerCase()}
+          </button>
+        </div>
         <button {...countButton("queued")}>
           <Clock className="h-3.5 w-3.5" aria-hidden />
           {t("statusBar.queued", { count: stats.queued })}

@@ -124,7 +124,7 @@ function NameCell({ download }: { download: DetailedDownload }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-2.5">
       <FileTypeTile filename={download.filename} isTorrent={!!download.torrent} size="sm" />
-      <span className="truncate text-[13px] font-medium" title={download.filename}>
+      <span className="truncate text-sm font-semibold" title={download.filename}>
         {download.filename}
       </span>
     </span>

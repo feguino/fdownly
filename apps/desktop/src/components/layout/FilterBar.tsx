@@ -72,9 +72,12 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
     usePackageStore.getState().setPackageFilter(null);
   };
 
-  const inspectorShown = viewMode === "detailed" && inspectorOpen;
+  const pinned = useViewPreferences((s) => s.inspectorPinned);
+  const hasSelection = useDownloadStore((s) => s.selectedIds.size > 0);
+  const hasPackage = usePackageStore((s) => !!s.activePackageId);
+  const inspectorShown = viewMode === "detailed" && inspectorOpen && (pinned || hasSelection || hasPackage);
   const inspectorTitle =
-    viewMode !== "detailed" ? t("inspector.detailedOnly") : inspectorOpen ? t("inspector.close") : t("inspector.open");
+    viewMode !== "detailed" ? t("inspector.detailedOnly") : inspectorShown ? t("inspector.close") : t("inspector.open");
 
   const [headerRef, width] = useElementWidth();
   const [searchFocused, setSearchFocused] = useState(false);
@@ -93,7 +96,7 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
   ];
 
   return (
-    <div ref={headerRef} className="flex min-w-0 items-center gap-x-3 px-1.5 pb-1.5 pt-2">
+    <div ref={headerRef} className="flex min-w-0 items-center gap-x-3 max-[900px]:gap-x-1.5 px-1.5 pb-1.5 pt-2">
       <SidebarToggleButton />
       <h1 className={cn("min-w-0 truncate text-xl font-semibold tracking-tight", searchTakesOver && "sr-only")} title={title}>
         {title}
@@ -104,7 +107,7 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
         <SelectTrigger
           className={cn(
             "h-8 shrink-0 rounded-lg bg-card text-[13px] [&>span]:w-full",
-            compact ? "w-40" : "w-48",
+            compact ? "w-32" : "w-48",
             searchTakesOver && "hidden"
           )}
           aria-label={t("workspace.statusFilter")}
@@ -230,10 +233,10 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
           className="shrink-0 gap-0.5 rounded-lg border bg-card p-0.5"
           aria-label={t("detailedView.viewMode")}
         >
-          <ToggleGroupItem value="list" className="h-7 w-8 rounded-md p-0 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground" title={t("detailedView.list")} aria-label={t("detailedView.list")}>
+          <ToggleGroupItem value="list" className="h-7 w-8 rounded-md p-0 data-[state=on]:bg-selected data-[state=on]:text-flow-foreground" title={t("detailedView.list")} aria-label={t("detailedView.list")}>
             <LayoutList className="h-4 w-4" />
           </ToggleGroupItem>
-          <ToggleGroupItem value="detailed" className="h-7 w-8 rounded-md p-0 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground" title={t("detailedView.detailed")} aria-label={t("detailedView.detailed")}>
+          <ToggleGroupItem value="detailed" className="h-7 w-8 rounded-md p-0 data-[state=on]:bg-selected data-[state=on]:text-flow-foreground" title={t("detailedView.detailed")} aria-label={t("detailedView.detailed")}>
             <Table2 className="h-4 w-4" />
           </ToggleGroupItem>
         </ToggleGroup>
@@ -245,7 +248,10 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
             variant={inspectorShown ? "default" : "outline"}
             size="icon"
             className="h-8 w-8 rounded-lg"
-            onClick={() => setInspectorOpen(!inspectorOpen)}
+            onClick={() => {
+              if (!inspectorShown && !hasSelection && !hasPackage) useViewPreferences.getState().setInspectorPinned(true);
+              setInspectorOpen(!inspectorShown);
+            }}
             disabled={viewMode !== "detailed"}
             aria-pressed={inspectorShown}
             aria-label={t("inspector.label")}

@@ -2,7 +2,6 @@ import { removeDownloads } from "@/lib/download-actions";
 import { appColor } from "@/lib/app-colors";
 import {
   Plus,
-  AddSquare,
   Trash2,
   QueueList,
   Settings2,
@@ -205,12 +204,12 @@ export function MenuBar() {
   const pauseDisabled = !canPauseAny || pausableQueues.length === 0;
 
   return (
-    <div className="flex items-center gap-0.5 border-b bg-card px-3 py-1.5">
+    <div className="flex items-center gap-1 border-b bg-card px-3 py-1.5 overflow-x-auto">
       {/* Add */}
-      <div className="flex items-center gap-0.5">
+      <div className="me-2 flex items-center border-e pe-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <MenuButton icon={AddSquare} label={t('common.add')} variant="primary" />
+            <MenuButton icon={Plus} label={t('common.add')} variant="primary" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onClick={() => setShowNewDownloadDialog(true)}>
@@ -320,7 +319,7 @@ export function MenuBar() {
       </div>
 
       {/* Delete/Clear + Queues */}
-      <div className="flex items-center gap-0.5 pe-2 me-2 border-e h-10">
+      <div className="flex items-center gap-0.5 pe-2 me-2 border-e h-7">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <MenuButton

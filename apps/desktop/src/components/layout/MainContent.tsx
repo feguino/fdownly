@@ -29,6 +29,7 @@ export function MainContent() {
   const handleContextMenu = useGlobalContextMenu();
   const viewMode = useViewPreferences((s) => s.viewMode);
   const inspectorOpen = useViewPreferences((s) => s.inspectorOpen);
+  const pinned = useViewPreferences((s) => s.inspectorPinned);
   const inspectorTarget = useInspectorTarget();
 
   // Get selected queue and category
@@ -127,14 +128,14 @@ export function MainContent() {
                 <DetailedView downloads={downloads} />
               </Panel>
               {/* The inspector belongs to the detailed view only; the list view opens details in place. */}
-              {inspectorOpen && (
+              {inspectorOpen && (inspectorTarget || pinned) && (
                 <>
                   <PanelResizeHandle
                     hitAreaMargins={{ coarse: 15, fine: 5 }}
                     className="w-px shrink-0 bg-border transition-colors data-[resize-handle-state=hover]:bg-primary/40 data-[resize-handle-active]:bg-primary/60 focus-visible:bg-ring focus-visible:outline-none"
                     aria-label={t("inspector.resize")}
                   />
-                  <Panel id="inspector" order={2} defaultSize={28} minSize={22} maxSize={50} className="min-w-[18rem]">
+                  <Panel id="inspector" order={2} defaultSize={31} minSize={24} maxSize={50} className="min-w-[min(20rem,45vw)]">
                     <Inspector target={inspectorTarget} />
                   </Panel>
                 </>

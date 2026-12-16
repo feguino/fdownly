@@ -43,8 +43,8 @@ export function ActivityTab({ downloadIds, archiveKeys }: { downloadIds: string[
 
   return (
     <div className="flex h-full flex-col text-xs">
-      <div className="flex items-center gap-2 border-b px-4 py-2">
-        <span className="text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+        <span className="min-w-40 flex-1 text-muted-foreground">
           {t("activity.retention", { days: ACTIVITY_RETENTION_DAYS, max: ACTIVITY_MAX_ENTRIES })}
         </span>
         <Button size="sm" variant="outline" className="ms-auto h-7" onClick={() => void copy()} disabled={entries.length === 0}>
@@ -55,17 +55,18 @@ export function ActivityTab({ downloadIds, archiveKeys }: { downloadIds: string[
       {entries.length === 0 ? (
         <p className="px-4 py-4 text-muted-foreground">{t("activity.empty")}</p>
       ) : (
-        <ol className="flex-1 divide-y divide-border/50 overflow-auto" aria-label={t("activity.label")}>
+        <ol className="flex-1 overflow-auto px-4 py-2" aria-label={t("activity.label")}>
           {entries.map((e) => {
             const { Icon, className } = ICON[e.severity];
             return (
-              <li key={e.id} className="flex items-start gap-2 px-4 py-1.5">
-                <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", className)} aria-label={t(`activity.severity.${e.severity}`)} />
-                <time className="w-32 shrink-0 tabular-nums text-muted-foreground" dateTime={e.at}>
-                  {new Date(e.at).toLocaleString(undefined, { dateStyle: "short", timeStyle: "medium" })}
+              <li key={e.id} className="relative flex items-start gap-3 py-3 before:absolute before:start-[7px] before:top-5 before:h-full before:border-s last:before:hidden">
+                <Icon className={cn("relative mt-0.5 h-4 w-4 shrink-0 bg-card", className)} aria-label={t(`activity.severity.${e.severity}`)} />
+                <time className="order-last shrink-0 tabular-nums text-muted-foreground" title={new Date(e.at).toLocaleString()} dateTime={e.at}>
+                  {new Date(e.at).toLocaleString(undefined, { dateStyle: new Date(e.at).toDateString() === new Date().toDateString() ? undefined : "short", timeStyle: "medium" })}
                 </time>
                 <span className="min-w-0 flex-1">
-                  <span className="break-words">{describeActivity(e)}</span>
+                  <span className="break-words text-sm font-medium">{downloadIds.length === 1 && e.downloadId === downloadIds[0] && e.name
+                    ? describeActivity(e).replace(e.name, "").trim() : describeActivity(e)}</span>
                   {e.detail && <span className="block break-words text-muted-foreground">{e.detail}</span>}
                 </span>
               </li>

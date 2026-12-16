@@ -18,8 +18,6 @@ import { Input } from "@/components/ui/input";
 import { fileKind } from "./FileTypeTile";
 import { useDownloadStore } from "@/stores/downloads";
 import { useQueueStore, translateQueueName } from "@/stores/queues";
-import { progressPct } from "@/lib/download-view";
-import { progressTone } from "@/lib/progress-tone";
 import { copyFilePath } from "@/lib/download-actions";
 import { cn, formatBytes, formatDuration, formatSpeed } from "@/lib/utils";
 import type { Download } from "@/types";
@@ -97,7 +95,6 @@ export function DownloadDetails({ download: d, primary, onOpenFolder, onShowInFo
     });
   };
 
-  const pct = progressPct(d) ?? 0;
   const done = d.status === "completed";
   const kind = t(`downloadItem.details.kinds.${fileKind(d.filename, !!d.torrent)}`);
   const queueName = queue ? translateQueueName(queue.name) : t("downloadItem.unknown");
@@ -176,40 +173,12 @@ export function DownloadDetails({ download: d, primary, onOpenFolder, onShowInFo
 
   return (
     <div className={cn("border-t pb-3.5 pe-4 pt-4", compact ? "ps-[46px]" : "ps-[68px]")} onClick={(e) => e.stopPropagation()}>
-      {/* From → to */}
-      <div className="mb-4 grid grid-cols-[minmax(0,auto)_minmax(48px,1fr)_minmax(0,auto)] items-center gap-3.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border text-muted-foreground">
-            <Globe className="h-[15px] w-[15px]" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[11.5px] text-muted-foreground">{t("downloadItem.details.from")}</div>
-            <div className="truncate text-[13.5px] font-medium" title={d.final_url ?? d.url}>{sourceOf(d)}</div>
-          </div>
-        </div>
-        <div className="relative flex items-center" aria-hidden>
-          <div className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-track">
-            <div className={cn("absolute inset-y-0 start-0 rounded-full", progressTone(d.status))} style={{ width: `${pct}%` }} />
-          </div>
-          <span
-            className={cn(
-              "h-0 w-0 border-y-[5px] border-s-[7px] border-y-transparent",
-              done ? "border-s-success" : "border-s-track"
-            )}
-          />
-        </div>
-        <div className="flex min-w-0 items-center justify-end gap-2.5 text-end">
-          <div className="min-w-0">
-            <div className="text-[11.5px] text-muted-foreground">
-              {done ? t("downloadItem.details.savedTo") : t("downloadItem.details.savingTo")}
-            </div>
-            <div className="max-w-[360px] truncate text-[13.5px] font-medium" title={d.destination}>{d.destination}</div>
-          </div>
-          <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border text-muted-foreground">
-            <HardDrive className="h-[15px] w-[15px]" />
-          </span>
-        </div>
-      </div>
+      <dl className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
+        <dt className="flex items-center gap-2 text-muted-foreground"><Globe className="h-4 w-4" />{t("downloadItem.details.from")}</dt>
+        <dd className="truncate font-medium" title={d.final_url ?? d.url}>{sourceOf(d)}</dd>
+        <dt className="flex items-center gap-2 text-muted-foreground"><HardDrive className="h-4 w-4" />{done ? t("downloadItem.details.savedTo") : t("downloadItem.details.savingTo")}</dt>
+        <dd className="truncate font-medium" title={d.destination}>{d.destination}</dd>
+      </dl>
 
       {/* Facts */}
       <dl className="mb-4 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-5 gap-y-3">

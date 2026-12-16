@@ -404,6 +404,7 @@
     "title": "Remove Download"
   },
   "detailedView": {
+    "shortEta": "ETA",
     "columns": {
       "added": "Added",
       "category": "Category",
@@ -716,6 +717,7 @@
     "seeding": "Seeding"
   },
   "inspector": {
+    "pin": "Keep inspector open without a selection",
     "detailedOnly": "The inspector is part of the detailed view",
     "detailsTab": "Details",
     "empty": "Select a download to see its details",
@@ -945,7 +947,7 @@
     "moveTop": "Move to top",
     "moveUp": "Move up",
     "short": {
-      "menu": "Order",
+      "menu": "Reorder",
       "top": "Top",
       "up": "Up",
       "down": "Down",
@@ -1111,6 +1113,13 @@
     "timeUntilStart": "Time until scheduled start"
   },
   "settings": {
+    "searchSettings": "Search settings",
+    "noMatches": "No matching settings",
+    "appearanceTitle": "Appearance",
+    "preferencesGroup": "Preferences",
+    "connectionsGroup": "Connections",
+    "systemGroup": "System",
+    "listTitle": "Download list",
     "addLogin": "Add Login",
     "addNewLogin": "Add New Login",
     "updateCheckFailed": "Could not check for updates. Try again later.",

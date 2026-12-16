@@ -1,3 +1,4 @@
+import { AlertCircle as FailedIcon, CheckCircle2 as DoneIcon, Clock as WaitingIcon } from "@/components/ui/icons";
 import { canRenew, renewLink } from "@/lib/download-actions";
 import { removeDownload } from "@/lib/download-actions";
 import { appColor } from "@/lib/app-colors";
@@ -104,7 +105,10 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
 
   const [fileExists, setFileExists] = useState<boolean | null>(null);
 
-  const pct = progressPct(download);
+  const showProgress = download.status === "downloading" || download.status === "paused";
+  const pct = showProgress ? progressPct(download) : null;
+  const StatusIcon = { completed: DoneIcon, failed: FailedIcon, paused: Pause, queued: WaitingIcon,
+    pending: WaitingIcon, downloading: null, deleted: null, cancelled: Stop }[download.status];
 
   // Get effective speed limit for display
   const effectiveSpeedLimit = download.speed_limit || null;
@@ -275,10 +279,10 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
     "inline-flex shrink-0 items-center justify-center rounded-md text-foreground/85 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     compact ? "h-7 w-7" : "h-8 w-8 border bg-card"
   );
-  const cardButton = (Icon: AppIcon, label: string, onClick: (e: React.MouseEvent) => void) => (
+  const cardButton = (Icon: AppIcon, label: string, onClick: (e: React.MouseEvent) => void, tone = "") => (
     <button
       type="button"
-      className={cardButtonClass}
+      className={cn(cardButtonClass, tone)}
       onClick={(e) => {
         e.stopPropagation();
         onClick(e);
@@ -292,7 +296,14 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
 
   const renderPrimaryAction = () => {
     const primary = primaryDetailsAction();
-    return primary ? cardButton(primary.icon, primary.label, () => primary.onClick()) : null;
+    if (primary && !compact && download.status === "failed") {
+      return <button type="button" className={cn(cardButtonClass, "w-auto gap-2 px-3 border-flow/50 text-flow-foreground text-sm font-medium")}
+        onClick={(e) => { e.stopPropagation(); primary.onClick(); }}>
+        <RefreshCw className="h-4 w-4" />{primary.label}
+      </button>;
+    }
+    return primary ? cardButton(primary.icon, primary.label, () => primary.onClick(),
+      showProgress ? "border-flow/50 text-flow-foreground" : "") : null;
   };
 
   // Menu items for both context menu and dropdown
@@ -446,7 +457,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
             draggable={canDrag}
             onDragStart={(e) => handleFileDragStart(e, download)}
             className={cn(
-              "rounded-md border bg-card transition-colors group",
+              "rounded-lg border bg-card transition-colors group hover:border-flow/40",
               isSelected && "border-primary bg-selected",
               isFocused && "ring-2 ring-ring ring-inset",
               canDrag && "cursor-grab active:cursor-grabbing",
@@ -501,12 +512,16 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
                   compact && "grid grid-cols-[minmax(0,1fr)_minmax(48px,0.45fr)_40px_minmax(52px,80px)] items-center gap-3"
                 )}
               >
-                <div className="flex items-baseline gap-2 min-w-0">
-                  <span className={cn("truncate min-w-0 flex-shrink", compact ? "font-medium" : "font-semibold")}>{download.filename}</span>
-                  <span className={cn("shrink-0 text-[13px] font-medium", statusTone(download))}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="min-w-0 truncate text-sm font-semibold" title={download.filename}>{download.filename}</span>
+                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium min-w-0", statusTone(download),
+                    download.status === "completed" ? "bg-success/10" : download.status === "downloading" ? "bg-flow/10" :
+                    download.status === "paused" ? "bg-warning/10" : download.status === "failed" ? "bg-destructive/10" : "bg-muted")}>
+                    {StatusIcon && <StatusIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+                    <span className="truncate">
                     {isSeeding(download) && download.torrent
                       ? t('workspace.sharingWith', { count: download.torrent.peers })
-                      : statusText(download, t, seedRatio)}
+                      : statusText(download, t, seedRatio)}</span>
                   </span>
                   {download.status === "completed" && fileExists === false && (
                     <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded uppercase bg-warning/10 text-warning">
@@ -524,7 +539,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
                   )}
                 </div>
 
-                <div className={compact ? "" : "mt-1.5"}>
+                {showProgress ? <div className={compact ? "" : "mt-1.5"}>
                   {pct !== null ? (
                     <Progress value={pct} className={compact ? "h-1" : "h-1.5"} indicatorClassName={progressTone(download.status)} />
                   ) : (
@@ -541,7 +556,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
                       />
                     </div>
                   )}
-                </div>
+                </div> : compact && <span />}
 
                 {compact ? (
                   <>
@@ -558,7 +573,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
                       "mt-1.5 truncate text-[13px]",
                       download.status === "failed" ? "text-destructive" : "text-muted-foreground"
                     )}
-                    title={download.status === "failed" ? download.error ?? undefined : undefined}
+                    title={download.status === "failed" ? download.error ?? undefined : download.destination}
                   >
                     {detailSentence(download, t, seedRatio)}
                   </p>
@@ -573,7 +588,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className={cardButtonClass}
+                      className={cn(cardButtonClass, !isSelected && "border-transparent text-muted-foreground group-hover:border-border focus-visible:border-border")}
                       onClick={(e) => e.stopPropagation()}
                       title={t('detailedView.moreActions')}
                       aria-label={t('detailedView.moreActions')}

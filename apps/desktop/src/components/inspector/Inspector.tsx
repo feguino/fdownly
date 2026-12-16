@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useTranslation } from "react-i18next";
-import { Copy, ExternalLink, Folder, FolderOpen, FolderPlus, FolderInput, PanelRight, X } from "@/components/ui/icons";
+import { Pin, Copy, ExternalLink, Folder, FolderOpen, FolderPlus, FolderInput, PanelRight, X } from "@/components/ui/icons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useDownloadStore } from "@/stores/downloads";
@@ -20,9 +20,9 @@ import { TorrentTab } from "./TorrentTab";
 import { ActivityTab } from "./ActivityTab";
 import { useExtractionStore } from "@/stores/extraction";
 import { copyDownloadUrl, openDownloadFolder, openDownloadedFile } from "@/lib/download-actions";
-import { detailSentence, progressPct } from "@/lib/download-view";
+import { folderName, statusText, statusTone, detailSentence, progressPct } from "@/lib/download-view";
 import { progressTone } from "@/lib/progress-tone";
-import { cn } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import type { DetailedDownload } from "@/components/downloads/detailed/DetailedCells";
 import { DEFAULT_TORRENT_SETTINGS, type Package } from "@/types";
 
@@ -66,19 +66,27 @@ function hostOf(url: string): string {
   }
 }
 
-function CloseButton() {
+function InspectorControls() {
+  const pinned = useViewPreferences((s) => s.inspectorPinned);
   const { t } = useTranslation();
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="-me-1.5 -mt-1 h-7 w-7 shrink-0 text-muted-foreground"
-      onClick={() => useViewPreferences.getState().setInspectorOpen(false)}
-      aria-label={t("inspector.close")}
-      title={t("inspector.close")}
-    >
-      <X className="h-4 w-4" />
-    </Button>
+    <div className="-mt-1 flex items-center gap-1">
+      <Button size="icon" variant={pinned ? "secondary" : "ghost"} className="h-7 w-7"
+        aria-pressed={pinned} title={t("inspector.pin")} aria-label={t("inspector.pin")}
+        onClick={() => useViewPreferences.getState().setInspectorPinned(!pinned)}>
+        <Pin className="h-4 w-4" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="-me-1.5 h-7 w-7 shrink-0 text-muted-foreground"
+        onClick={() => useViewPreferences.getState().setInspectorOpen(false)}
+        aria-label={t("inspector.close")}
+        title={t("inspector.close")}
+      >
+        <X className="h-4 w-4" />
+      </Button>
+    </div>
   );
 }
 
@@ -97,12 +105,12 @@ function DownloadHeader({ download: d }: { download: DetailedDownload }) {
       <div className="flex items-start gap-3">
         <FileTypeTile filename={d.filename} isTorrent={!!d.torrent} />
         <div className="min-w-0 flex-1">
-          <h2 className="line-clamp-2 text-sm font-semibold leading-snug [overflow-wrap:anywhere]" title={d.filename}>
+          <h2 className="line-clamp-2 text-base font-semibold leading-snug [overflow-wrap:anywhere]" title={d.filename}>
             {d.filename}
           </h2>
-          {host && <p className="truncate text-xs text-muted-foreground" title={d.url}>{host}</p>}
+          <p className={cn("mt-1 text-[13px] font-medium", statusTone(d))}>{statusText(d, t, seedRatio)}</p>
         </div>
-        <CloseButton />
+        <InspectorControls />
       </div>
 
       <div>
@@ -112,12 +120,12 @@ function DownloadHeader({ download: d }: { download: DetailedDownload }) {
             style={{ width: `${pct ?? (d.status === "completed" ? 100 : 0)}%` }}
           />
         </div>
-        <p
+        {(d.status !== "completed" || d.torrent) && <p
           className={cn("mt-1.5 text-xs tabular-nums", d.status === "failed" ? "text-destructive" : "text-muted-foreground")}
           title={d.status === "failed" ? d.error ?? undefined : undefined}
         >
           {detailSentence(d, t, seedRatio)}
-        </p>
+        </p>}
       </div>
 
       <div className="flex gap-2">
@@ -154,6 +162,12 @@ function DownloadHeader({ download: d }: { download: DetailedDownload }) {
           <Copy className="h-3.5 w-3.5" />
         </Button>
       </div>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 border-t pt-3 text-[13px]">
+        {host && <><dt className="text-muted-foreground">{t("downloadItem.details.from")}</dt><dd className="truncate" title={host}>{host}</dd></>}
+        <dt className="text-muted-foreground">{t(d.status === "completed" ? "downloadItem.details.savedTo" : "downloadItem.details.savingTo")}</dt>
+        <dd className="truncate" title={d.destination}>{folderName(d.destination)}</dd>
+        {d.size != null && <><dt className="text-muted-foreground">{t("downloadItem.details.size")}</dt><dd className="tabular-nums">{formatBytes(d.size)}</dd></>}
+      </dl>
     </div>
   );
 }
@@ -166,7 +180,7 @@ function GroupHeader({ title }: { title: string }) {
         <Folder className="h-5 w-5" />
       </span>
       <h2 className="line-clamp-2 min-w-0 flex-1 self-center text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{title}</h2>
-      <CloseButton />
+      <InspectorControls />
     </div>
   );
 }
@@ -195,7 +209,7 @@ function Empty() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex justify-end px-4 pt-4">
-        <CloseButton />
+        <InspectorControls />
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-10 text-center text-sm text-muted-foreground">
         <PanelRight className="h-6 w-6 opacity-60" aria-hidden />
@@ -270,12 +284,10 @@ export function Inspector({ target }: { target: InspectorTarget }) {
                 ) : (
                   <TabsTrigger value="mirrors" className={TAB} disabled={!canMirror}>{t("mirrors.tab")}</TabsTrigger>
                 ))}
-              {download && (
+              {download && inArchive && (
                 <TabsTrigger
                   value="archive"
                   className={TAB}
-                  disabled={!inArchive}
-                  title={inArchive ? undefined : t("extraction.notArchive")}
                 >
                   {t("extraction.archiveTab")}
                 </TabsTrigger>

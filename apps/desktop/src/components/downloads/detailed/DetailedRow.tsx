@@ -111,7 +111,9 @@ export const DetailedRow = memo(function DetailedRow({
               <div
                 key={id}
                 role="gridcell"
-                className="flex items-center px-3 shrink-0 min-w-0 overflow-hidden whitespace-nowrap text-xs"
+                className={cn("flex items-center px-3 shrink-0 min-w-0 overflow-hidden whitespace-nowrap text-[13px] tabular-nums",
+                  getColumnWidth(columnWidths, id) <= 106 && "px-1.5 text-xs",
+                  ["size", "speed", "eta"].includes(id) && "justify-end")}
                 style={{
                   width: getColumnWidth(columnWidths, id),
                   ...columnFlex(id),

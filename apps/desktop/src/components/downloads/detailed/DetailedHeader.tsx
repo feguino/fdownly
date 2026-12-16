@@ -34,10 +34,9 @@ const SORT_FIELD: Partial<Record<ColumnId, SortField>> = {
 /** The row-actions column (header: the column picker). */
 export const MENU_COLUMN_WIDTH = 84;
 
-export function DetailedHeader({ height }: { height: number }) {
+export function DetailedHeader({ height, columnWidths }: { height: number; columnWidths: Partial<Record<ColumnId, number>> }) {
   const { t } = useTranslation();
   const visibleColumns = useViewPreferences((s) => s.visibleColumns);
-  const columnWidths = useViewPreferences((s) => s.columnWidths);
   const density = useViewPreferences((s) => s.density);
   const { toggleColumn, setColumnWidth, resetColumns, setDensity } = useViewPreferences.getState();
   const sortBy = useDownloadStore((s) => s.sortBy);
@@ -79,7 +78,7 @@ export function DetailedHeader({ height }: { height: number }) {
   return (
     <div
       role="row"
-      className="sticky top-0 z-10 flex border-b bg-ground text-xs font-medium text-muted-foreground select-none"
+      className="sticky top-0 z-10 flex border-b bg-ground text-[13px] font-medium text-muted-foreground select-none"
       style={{ height }}
     >
       {visibleColumns.map((id) => {
@@ -93,13 +92,15 @@ export function DetailedHeader({ height }: { height: number }) {
             aria-sort={sorted ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
             className={cn(
               "relative flex items-center gap-1 px-3 shrink-0",
+              getColumnWidth(columnWidths, id) <= 106 && "px-1.5 text-xs",
+              ["size", "speed", "eta"].includes(id) && "justify-end",
               field && "cursor-pointer hover:text-foreground"
             )}
             style={{ width: getColumnWidth(columnWidths, id), ...columnFlex(id) }}
             onClick={() => handleSort(id)}
-            title={field ? t("detailedView.sortBy", { column: t(col.labelKey) }) : undefined}
+            title={field ? t("detailedView.sortBy", { column: t(col.labelKey) }) : t(col.labelKey)}
           >
-            <span className="truncate">{t(col.labelKey)}</span>
+            <span className="truncate">{id === "eta" && getColumnWidth(columnWidths, id) < 80 ? t("detailedView.shortEta") : t(col.labelKey)}</span>
             {sorted &&
               (sortOrder === "asc" ? (
                 <ChevronUp className="h-3 w-3 shrink-0" />

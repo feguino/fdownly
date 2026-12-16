@@ -1,3 +1,4 @@
+import { usePackageStore } from "@/stores/packages";
 import { useEffect, useCallback } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { toast } from "sonner";
@@ -113,7 +114,10 @@ export function useKeyboardShortcuts() {
       metaKey: true,
       action: () => {
         const prefs = useViewPreferences.getState();
-        prefs.setInspectorOpen(!prefs.inspectorOpen);
+        const empty = !useDownloadStore.getState().selectedIds.size && !usePackageStore.getState().activePackageId;
+        const shown = prefs.inspectorOpen && (!empty || prefs.inspectorPinned);
+        if (!shown && empty) prefs.setInspectorPinned(true);
+        prefs.setInspectorOpen(!shown);
       },
       description: t("shortcuts.toggleInspector"),
     },

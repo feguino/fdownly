@@ -32,8 +32,7 @@ import {
   Trash2,
   MessageSquare,
   KeyRound,
-  Languages,
-  Type,
+  Search,
   HardDrive,
   Cable,
   PackageOpen,
@@ -116,6 +115,7 @@ export function SettingsDialog() {
   const { t } = useTranslation();
   const { categories, updateCategory, removeCategory } = useCategoryStore();
 
+  const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
   const [localSettings, setLocalSettings] = useState<SettingsType>(settings);
   const [categoryPaths, setCategoryPaths] = useState<Map<string, string>>(new Map());
@@ -142,6 +142,7 @@ export function SettingsDialog() {
 
   useEffect(() => {
     if (!showSettingsDialog) {
+      setQuery("");
       setViewMode(undefined);
       setDensity(undefined);
       setSingleDetails(undefined);
@@ -602,8 +603,8 @@ export function SettingsDialog() {
             {/* Language */}
             <div className="space-y-4">
               <h3 className="text-sm font-medium flex items-center gap-2">
-                <Languages className="h-4 w-4" />
-                {t('settings.language')}
+                <Palette className="h-4 w-4" />
+                {t('settings.appearanceTitle')}
               </h3>
               <SettingRow label={t('settings.language')} hint={t('settings.languageHint')} labelId="settingsLanguageLabel">
                 <Select
@@ -624,7 +625,7 @@ export function SettingsDialog() {
                 </Select>
               </SettingRow>
               <SettingRow
-                label={<span className="flex items-center gap-1.5"><Type className="h-3.5 w-3.5" />{t('settings.font')}</span>}
+                label={t('settings.font')}
                 hint={t('settings.fontHint')}
                 labelId="settingsFontLabel"
               >
@@ -645,14 +646,6 @@ export function SettingsDialog() {
                   </SelectContent>
                 </Select>
               </SettingRow>
-            </div>
-
-            {/* Theme */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium flex items-center gap-2">
-                <Palette className="h-4 w-4" />
-                {t('settings.theme')}
-              </h3>
               <SettingRow label={t('settings.theme')} hint={t('settings.themeHint')} labelId="settingsThemeLabel">
                 <Select value={localSettings.theme} onValueChange={(value) => handleChange('theme', value as Theme)}>
                   <SelectTrigger className="w-52" aria-labelledby="settingsThemeLabel">
@@ -680,7 +673,7 @@ export function SettingsDialog() {
             <div className="space-y-4">
               <h3 className="text-sm font-medium flex items-center gap-2">
                 <LayoutList className="h-4 w-4" />
-                {t('settings.view')}
+                {t('settings.listTitle')}
               </h3>
               <SettingRow label={t('detailedView.viewMode')} labelId="settingsViewModeLabel">
                 <Select value={viewMode ?? preferences.viewMode} onValueChange={(value) => setViewMode(value as ViewMode)}>
@@ -1473,9 +1466,31 @@ export function SettingsDialog() {
     advanced: t('settings.tabs.advanced'),
   };
 
+  const groups: { title: string; ids: SettingsTab[] }[] = [
+    { title: t("settings.preferencesGroup"), ids: ["general", "notifications"] },
+    { title: tabLabels.downloads, ids: ["downloads", "categories", "packages", "torrents"] },
+    { title: t("settings.connectionsGroup"), ids: ["extensions", "proxy", "saved-logins"] },
+    { title: t("settings.systemGroup"), ids: ["dependencies", "advanced"] },
+  ];
+  const keywords: Record<SettingsTab, string> = {
+    general: [t('settings.language'), t('settings.font'), t('settings.theme'), t('settings.listTitle'),
+      t('settings.appearanceTitle'), t('settings.view'), 'density sleep startup dark light updates'].join(' '),
+    downloads: [t('settings.speedLimitLabel'), t('settings.retrySettings'), 'folder path concurrent segments data saver metered network'].join(' '),
+    notifications: 'sound alerts toasts', packages: 'archive extraction passwords',
+    categories: 'extensions folders types', torrents: 'magnet peers seeding upload',
+    extensions: 'browser integration port pairing extension', dependencies: 'tools ffmpeg yt-dlp video',
+    proxy: 'http socks', 'saved-logins': 'credentials passwords', advanced: 'debug developer logs console',
+  };
+  const term = query.trim().toLocaleLowerCase();
+  const results = groups.map(({ title, ids }) => ({
+    title,
+    items: ids.flatMap((id) => tabs.filter(tab => tab.id === id &&
+      [title, tabLabels[id], keywords[id]].join(' ').toLocaleLowerCase().includes(term))),
+  })).filter(group => group.items.length);
+
   return (
     <Dialog open={showSettingsDialog} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[780px] h-[640px] flex flex-col p-0 gap-0 overflow-hidden bg-ground">
+      <DialogContent className="sm:max-w-[940px] w-[96vw] h-[min(780px,94vh)] flex flex-col p-0 gap-0 overflow-hidden bg-ground">
         <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-card">
           <DialogTitle className="flex items-center gap-2">
             <Settings2 className="h-5 w-5" />
@@ -1488,30 +1503,50 @@ export function SettingsDialog() {
 
         <div className="flex-1 flex overflow-hidden min-h-0">
           {/* Sidebar */}
-          <div className="w-56 overflow-y-auto border-r border-border p-2.5 flex-shrink-0">
-            <nav className="space-y-0.5" aria-label={t('settings.title')}>
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-current={activeTab === tab.id ? 'page' : undefined}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 h-9 text-sm text-start transition-colors ${
-                    activeTab === tab.id
-                      ? 'bg-accent text-accent-foreground font-semibold'
-                      : 'text-foreground/80 hover:bg-accent/50 hover:text-foreground'
-                  }`}
-                >
-                  {tab.icon}
-                  {tabLabels[tab.id]}
-                </button>
+          <div className="w-52 min-[940px]:w-60 overflow-y-auto border-e border-border bg-card p-3 shrink-0">
+            <div className="relative mb-4">
+              <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input type="search" value={query} className="h-9 ps-9" aria-label={t('settings.searchSettings')}
+                placeholder={t('settings.searchSettings')} onChange={e => setQuery(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && results.length) {
+                    e.preventDefault();
+                    setActiveTab(results[0].items[0].id);
+                  }
+                }} />
+            </div>
+            <nav className="space-y-4" aria-label={t('settings.title')}>
+              {!results.length && <p role="status" className="px-2 text-sm text-muted-foreground">{t('settings.noMatches')}</p>}
+              {results.map(({ title, items }) => (
+                <section key={title} className="space-y-0.5">
+                  <h3 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
+                  {items.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-current={activeTab === tab.id ? 'page' : undefined}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 h-9 text-sm text-start transition-colors ${
+                        activeTab === tab.id
+                          ? 'bg-selected text-flow-foreground font-semibold'
+                          : 'text-foreground/80 hover:bg-accent/50 hover:text-foreground'
+                      }`}
+                    >
+                      {tab.icon}
+                      {tabLabels[tab.id]}
+                    </button>
+                  ))}
+                </section>
               ))}
             </nav>
           </div>
 
           {/* Content */}
-          <ScrollArea className="flex-1">
-            <div className="settings-pane px-6 py-5">{renderTabContent()}</div>
+          <ScrollArea key={activeTab} className="min-w-0 flex-1">
+            <div className="settings-pane px-5 py-4">
+              <h2 className="mb-4 text-xl font-semibold">{tabLabels[activeTab]}</h2>
+              {renderTabContent()}
+            </div>
           </ScrollArea>
         </div>
 

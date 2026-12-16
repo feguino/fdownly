@@ -30,6 +30,8 @@ export function statusTone(d: Download): string {
   switch (d.status) {
     case "downloading":
       return "text-flow-foreground";
+    case "paused":
+      return "text-warning";
     case "completed":
       return "text-success";
     case "failed":
@@ -59,11 +61,15 @@ export function detailSentence(d: Live, t: TFunction, seedRatio: number): string
   }
   if (isWaitingToShare(d)) return t("workspace.detailWaitingToShare", { size: formatBytes(total) });
   if (d.status === "failed") return d.error ?? t("status.failed");
-  if (d.status === "completed") return t("workspace.detailSaved", { size: formatBytes(total), path: d.destination });
+  if (d.status === "completed") return t("workspace.detailSaved", { size: formatBytes(total), path: folderName(d.destination) });
   const done = formatBytes(d.downloaded);
   const totalText = d.size ? formatBytes(d.size) : "?";
   if (d.status === "downloading" && d.speed && d.eta) {
     return t("workspace.detailActive", { done, total: totalText, speed: formatSpeed(d.speed), eta: formatDuration(d.eta) });
   }
   return t("workspace.detailProgress", { done, total: totalText });
+}
+
+export function folderName(path: string) {
+  return path.split(/[\\/]/).filter(Boolean).pop() || path;
 }

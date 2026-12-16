@@ -63,6 +63,7 @@ interface ViewPreferencesState {
   /** Package ids whose children are collapsed (expanded is the default). */
   collapsedPackages: string[];
   /** Respect a manual close until the user reopens it (design.md §10). */
+  inspectorPinned: boolean;
   inspectorOpen: boolean;
   inspectorTab: InspectorTab;
   /** Page zoom, 0.5 to 2 (View → Zoom). */
@@ -82,6 +83,7 @@ interface ViewPreferencesState {
   setSaveArchivePasswords: (on: boolean) => void;
   setAskArchivePassword: (on: boolean) => void;
   togglePackageCollapsed: (id: string) => void;
+  setInspectorPinned: (pinned: boolean) => void;
   setInspectorOpen: (open: boolean) => void;
   setInspectorTab: (tab: InspectorTab) => void;
   setZoom: (zoom: number) => void;
@@ -101,6 +103,7 @@ export const useViewPreferences = create<ViewPreferencesState>()(
       saveArchivePasswords: false,
       askArchivePassword: true,
       collapsedPackages: [],
+      inspectorPinned: false,
       inspectorOpen: true,
       inspectorTab: "package",
       zoom: 1,
@@ -135,6 +138,7 @@ export const useViewPreferences = create<ViewPreferencesState>()(
             ? state.collapsedPackages.filter((p) => p !== id)
             : [...state.collapsedPackages, id],
         })),
+      setInspectorPinned: (inspectorPinned) => set({ inspectorPinned }),
       setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
       setInspectorTab: (inspectorTab) => set({ inspectorTab }),
       setZoom: (zoom) => set({ zoom: Math.min(2, Math.max(0.5, zoom)) }),
@@ -163,6 +167,7 @@ export const useViewPreferences = create<ViewPreferencesState>()(
         saveArchivePasswords: s.saveArchivePasswords,
         askArchivePassword: s.askArchivePassword,
         collapsedPackages: s.collapsedPackages,
+        inspectorPinned: s.inspectorPinned,
         inspectorOpen: s.inspectorOpen,
         inspectorTab: s.inspectorTab,
         zoom: s.zoom,

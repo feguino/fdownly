@@ -1,4 +1,4 @@
-/** Fill colour for a download's state: amber while data flows, teal when done. */
+/** Fill colour for a download's state: blue while transferring, green when done. */
 export function progressTone(status: string): string {
   switch (status) {
     case "completed":
@@ -6,6 +6,7 @@ export function progressTone(status: string): string {
     case "failed":
       return "bg-destructive";
     case "paused":
+      return "bg-amber-500";
     case "queued":
     case "pending":
     case "cancelled":
