@@ -377,6 +377,11 @@ export function SettingsDialog() {
                   />
                 </div>
                 <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor="data-saver">Pause downloads on metered connections</Label>
+                    <Switch id="data-saver" checked={!!localSettings.data_saver}
+                      onCheckedChange={(value) => handleChange('data_saver', value)} />
+                  </div>
                   <Label htmlFor="speedLimit">
                     {t('settings.speedLimitLabel')}
                   </Label>

@@ -11,6 +11,7 @@ mod integration;
 mod keep_awake;
 mod log_forward;
 mod msix;
+mod network;
 mod pairing;
 mod power;
 mod storage_mode;
@@ -254,6 +255,10 @@ pub fn run() {
             commands::set_archive_password,
             commands::clear_extraction_tasks,
             commands::get_disk_space,
+            browser_server::renew_download_link,
+            network::temporary_speed,
+            network::network_cost,
+            network::set_network_blocked,
             commands::browser_pairing_status,
             extensions::setup_extensions,
             commands::browser_pairing_start,

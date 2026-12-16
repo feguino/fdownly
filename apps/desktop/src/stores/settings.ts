@@ -36,6 +36,7 @@ const defaultSettings: Settings = {
   max_concurrent_downloads: 4,
   default_segments: 4,
   global_speed_limit: null,
+  data_saver: globalThis.localStorage?.getItem("fdownly-data-saver") === "true",
   theme: "system",
   dev_mode: false,
   minimize_to_tray: true,
@@ -91,6 +92,9 @@ export const useSettingsStore = create<SettingsState>()(
       get().saveToBackend();
     },
     updateSettings: (newSettings) => {
+      if (newSettings.data_saver !== undefined) {
+        globalThis.localStorage?.setItem("fdownly-data-saver", String(newSettings.data_saver));
+      }
       if (newSettings.auto_check_updates !== undefined) {
         globalThis.localStorage?.setItem(AUTO_UPDATE_KEY, String(newSettings.auto_check_updates));
       }
@@ -126,6 +130,7 @@ export const useSettingsStore = create<SettingsState>()(
         set((state) => ({
           settings: {
             ...backendSettings,
+            data_saver: state.settings.data_saver,
             auto_check_updates: state.settings.auto_check_updates,
             after_downloads_action: state.settings.after_downloads_action,
           },

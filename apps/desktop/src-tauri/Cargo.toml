@@ -49,7 +49,7 @@ arboard = { version = "3", default-features = false }
 
 # Microsoft Store (MSIX) build: package identity and the startup task
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["ApplicationModel", "ApplicationModel_Activation", "Foundation", "Win32_UI_Shell"] }
+windows = { version = "0.61", features = ["Networking_Connectivity", "ApplicationModel", "ApplicationModel_Activation", "Foundation", "Win32_UI_Shell"] }
 # Magnet link and .torrent file associations (HKCU, when turned on)
 winreg = "0.55"
 

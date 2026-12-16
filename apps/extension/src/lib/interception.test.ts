@@ -43,7 +43,7 @@ beforeAll(async () => {
       download: async () => calls.push('second browser download'),
     },
     notifications: { create: () => calls.push('notify') },
-    runtime: { getManifest: () => ({ version: '0' }), onMessage: event, sendMessage: async () => {} },
+    runtime: { getManifest: () => ({ version: '0' }), onInstalled: event, onMessage: event, sendMessage: async () => {} },
     tabs: { onRemoved: event, onUpdated: event, query: async () => [], sendMessage: async () => {} },
     webRequest: { onBeforeRequest: event, onHeadersReceived: event },
   });

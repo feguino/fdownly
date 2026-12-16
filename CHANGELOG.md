@@ -4,6 +4,11 @@
 
 ### Added
 
+- Downloads wait while offline and resume when connectivity returns. Enable Data Saver in Settings to also pause on detected metered connections.
+- Choose 15, 30 or 60 minutes in the status bar speed menu. The saved limit returns when the timer ends or FDownly restarts.
+- Undo entry removal for ten seconds, including bulk removal. Removing files from disk is immediate. Interrupted transfers return paused.
+- For a failed signed HTTPS download, refresh the original page in the paired browser, keep that tab selected and choose **Renew link from browser**. The extension looks for one matching same-origin link. The app checks the file path and identifying parameters before resuming.
+
 - Recover interrupted media tool installations and detect truncated executables in newly installed releases. Update checks now follow the working fallback version.
 - Use Settings → Dependencies to manage video tools, enable on-demand installation from the paired extension and check for updates in the background.
 - Manage optional yt-dlp and FFmpeg installations with `fdownly tools`. The desktop app automatically detects these copies.

@@ -228,6 +228,11 @@ export default defineContentScript({
     }
 
     browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
+      const renewal = message as { type?: string; key?: string };
+      if (renewal?.type === 'renew-link' && renewal.key && window === window.top) {
+        void matchingLink(renewal.key).then(sendResponse, () => sendResponse(null));
+        return true;
+      }
       const msg = message as Message;
       
       switch (msg.type) {
@@ -463,3 +468,22 @@ export default defineContentScript({
     });
   },
 });
+
+
+// Inspect only this page. No link list or page contents leave the tab.
+async function matchingLink(key: string): Promise<string | null> {
+  const urls = new Set<string>();
+  for (const anchor of document.links) {
+    if (anchor.origin === location.origin && anchor.protocol === 'https:' && anchor.search
+        && !anchor.username && !anchor.password) urls.add(anchor.href.split('#')[0]);
+    if (urls.size > 1000) return null;
+  }
+  const matches = await Promise.all([...urls].map(async (url) => {
+    const path = url.split('?')[0];
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(path));
+    const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    return hex === key ? url : null;
+  }));
+  const found = matches.filter(Boolean);
+  return found.length === 1 ? found[0] : null;
+}

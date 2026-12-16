@@ -231,18 +231,62 @@ export async function copyFilePath(d: Download) {
 }
 
 export async function removeDownload(d: Download, deleteFile: boolean) {
-  store().removeDownload(d.id);
-  if (!isTauri()) {
-    toast.success(t("toasts.downloadRemoved"));
-    return;
+  return removeDownloads([d], deleteFile);
+}
+
+/** Keep the real rows (including segments, validators and package links) until
+ * Undo expires. If the process exits during the grace period, keep the rows. */
+export async function removeDownloads(list: Download[], deleteFiles: boolean) {
+  const pending: Download[] = [];
+  let deleted = 0;
+  for (const d of list) {
+    try {
+      if (deleteFiles && d.status === "completed") {
+        if (isTauri()) await invoke("delete_download", { id: d.id, delete_file: true });
+        deleted++;
+      } else {
+        const running = d.status === "downloading" || d.status === "queued" || wantsToShare(d);
+        if (running && isTauri()) await invoke("pause_download", { id: d.id });
+        pending.push(running && d.status !== "completed"
+          ? { ...d, status: "paused" } : store().downloads.get(d.id) ?? d);
+      }
+      store().removeDownload(d.id);
+    } catch {
+      toast.error(t("toasts.removeFailed"));
+    }
   }
-  try {
-    await invoke("delete_download", { id: d.id, delete_file: deleteFile });
-    toast.success(t(deleteFile ? "toasts.downloadRemovedWithFile" : "toasts.downloadRemoved"));
-  } catch (err) {
-    console.error("Failed to delete download:", err);
-    toast.error(t("toasts.removeFailed"));
-  }
+  if (deleted) toast.success(i18n.t("toasts.bulkRemovedWithFiles", { n: deleted, files: deleted }));
+  if (!pending.length) return;
+
+  let settled = false;
+  const commit = async () => {
+    if (settled) return;
+    settled = true;
+    toast.dismiss(notification);
+    if (!isTauri()) return;
+    for (const d of pending) {
+      try {
+        await invoke("delete_download", { id: d.id, delete_file: false });
+      } catch {
+        store().addDownload(d);
+        toast.error(t("toasts.removeFailed"));
+      }
+    }
+  };
+  const timer = setTimeout(commit, 10000);
+  const notification = toast(pending.length === 1 ? t("toasts.downloadRemoved")
+    : i18n.t("toasts.bulkRemoved", { n: pending.length }), {
+    duration: 10000,
+    action: {
+      label: "Undo",
+      onClick: () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        for (const d of pending) store().addDownload(d);
+      },
+    },
+  });
 }
 
 /** Move downloads to a queue: update the UI immediately, persist, and revert on failure. */
@@ -277,5 +321,20 @@ export function primaryActionFor(d: Download): "pause" | "resume" | "retry" | "o
       return "open";
     default:
       return null;
+  }
+}
+
+export function canRenew(d: Download) {
+  return d.status === "failed" && !d.torrent && /^https:\/\/[^?]+\?/.test(d.url)
+    && !/\.(m3u8|mpd)\?/i.test(d.url);
+}
+
+export async function renewLink(d: Download) {
+  const notice = toast.loading("Looking for a fresh link on the open browser page…");
+  try {
+    await invoke("renew_download_link", { id: d.id });
+    toast.success("Link renewed", { id: notice });
+  } catch (error) {
+    toast.error(String(error), { id: notice });
   }
 }

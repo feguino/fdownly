@@ -141,6 +141,10 @@ export default defineBackground(() => {
         console.log('[FDownly] Disconnected from desktop app');
       },
       onEvent: (event: WsEvent) => {
+        if (event.type === 'renew_link' && event.id && event.message) {
+          void findRenewedLink(event.id, event.message).catch(() => {});
+          return;
+        }
         // Broadcast real-time events to popup if open
         if (event.type === 'progress' && event.id) {
           browser.runtime.sendMessage({
@@ -681,6 +685,16 @@ export default defineBackground(() => {
    * Read browser cookies for a URL's domain and format as HTTP Cookie header.
    * Returns `name1=value1; name2=value2` string, or undefined if no cookies.
    */
+  async function findRenewedLink(request: string, key: string) {
+    const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+    if (tab?.id == null || !tab.url?.startsWith('https:') || tab.incognito ||
+        await disabledSitesStorage.isDisabled(tab.url)) return;
+    const url = await browser.tabs.sendMessage(tab.id, { type: 'renew-link', key });
+    if (typeof url === 'string' && new URL(url).origin === new URL(tab.url).origin) {
+      getFDownlyClient().sendRenewedLink(request, url);
+    }
+  }
+
   async function getCookiesForUrl(url: string): Promise<string | undefined> {
     try {
       const cookies = await browser.cookies.getAll({ url });

@@ -230,6 +230,10 @@ export class FDownlyClient {
   /**
    * Route incoming WS events to callbacks.
    */
+  sendRenewedLink(request: string, url: string) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ request, url }));
+  }
+
   private handleWsEvent(event: WsEvent): void {
     switch (event.type) {
       case 'progress':
@@ -237,6 +241,7 @@ export class FDownlyClient {
           this.options.onEvent?.(event);
         }
         break;
+      case 'renew_link':
       case 'status_changed':
       case 'download_added':
         this.options.onEvent?.(event);

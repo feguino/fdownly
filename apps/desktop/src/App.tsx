@@ -1,7 +1,8 @@
+import { removeDownloads } from "@/lib/download-actions";
+import { useNetworkPolicy } from "@/hooks/useNetworkPolicy";
 import { useEffect, useCallback, useState } from "react";
 import { Toaster } from "sonner";
 import { toast } from "sonner";
-import { invoke } from "@tauri-apps/api/core";
 import { homeDir } from "@tauri-apps/api/path";
 import { Layout } from "@/components/layout/Layout";
 import {
@@ -48,11 +49,12 @@ import { initNotifications } from "@/lib/notifications";
 const isTauri = () => typeof window !== 'undefined' && (window as any).__TAURI_INTERNALS__ !== undefined;
 
 function AppContent() {
+  useNetworkPolicy();
   const theme = useSettingsStore((s) => s.settings.theme);
   const defaultDownloadPath = useSettingsStore((s) => s.settings.default_download_path);
   const setDefaultDownloadPath = useSettingsStore((s) => s.setDefaultDownloadPath);
   const { showBulkDeleteDialog, setShowBulkDeleteDialog } = useUIStore();
-  const { selectedIds, downloads, removeDownload, clearSelection } = useDownloadStore();
+  const { selectedIds, downloads, clearSelection } = useDownloadStore();
   const [actualTheme, setActualTheme] = useState<"light" | "dark">("light");
   const { t } = useTranslation();
 
@@ -65,41 +67,9 @@ function AppContent() {
   const handleConfirmBulkDelete = useCallback(async (deleteFiles: boolean) => {
     setShowBulkDeleteDialog(false);
     
-    const ids = Array.from(selectedIds);
-    let successCount = 0;
-    let fileDeleteCount = 0;
-    
-    for (const id of ids) {
-      const download = downloads.get(id);
-      if (!download) continue;
-      
-      // Remove from store first
-      removeDownload(id);
-      
-      if (isTauri()) {
-        try {
-          // Only delete file for completed downloads if user requested
-          const shouldDeleteFile = deleteFiles && download.status === 'completed';
-          // eslint-disable-next-line no-await-in-loop
-          await invoke('delete_download', { id, delete_file: shouldDeleteFile });
-          successCount++;
-          if (shouldDeleteFile) fileDeleteCount++;
-        } catch (err) {
-          console.error(`Failed to delete download ${id}:`, err);
-        }
-      } else {
-        successCount++;
-      }
-    }
-    
     clearSelection();
-    
-    if (fileDeleteCount > 0) {
-      toast.success(t('toasts.bulkRemovedWithFiles', { n: successCount, files: fileDeleteCount }));
-    } else {
-      toast.success(t('toasts.bulkRemoved', { n: successCount }));
-    }
-  }, [selectedIds, downloads, removeDownload, clearSelection, setShowBulkDeleteDialog, t]);
+    await removeDownloads(selectedDownloads, deleteFiles);
+  }, [selectedDownloads, clearSelection, setShowBulkDeleteDialog]);
 
   // Determine actual theme for Sonner (system theme needs real detection)
   const getActualTheme = useCallback((): "light" | "dark" => {

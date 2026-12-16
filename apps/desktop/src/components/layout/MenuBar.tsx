@@ -1,3 +1,4 @@
+import { removeDownloads } from "@/lib/download-actions";
 import { appColor } from "@/lib/app-colors";
 import {
   Plus,
@@ -61,7 +62,7 @@ export function MenuBar() {
     openConfirmDialog,
   } = useUIStore();
 
-  const { selectedIds, removeDownload } = useDownloadStore();
+  const { selectedIds } = useDownloadStore();
   const downloads = useFilteredDownloads();
   const queues = useQueuesArray();
   const devMode = useSettingsStore((s) => s.settings.dev_mode);
@@ -142,18 +143,7 @@ export function MenuBar() {
       cancelLabel: t('common.cancel'),
       variant: "primary",
       onConfirm: async () => {
-        for (const d of completedDownloads) {
-          removeDownload(d.id);
-          if (isTauri()) {
-            try {
-              // eslint-disable-next-line no-await-in-loop
-              await invoke("delete_download", { id: d.id, delete_file: false });
-            } catch (err) {
-              console.error(`Failed to delete download ${d.id}:`, err);
-            }
-          }
-        }
-        toast.success(t('toasts.clearedCompleted', { n: completedDownloads.length }));
+        await removeDownloads(completedDownloads, false);
       },
     });
   };
@@ -169,18 +159,7 @@ export function MenuBar() {
       cancelLabel: t('common.cancel'),
       variant: "destructive",
       onConfirm: async () => {
-        for (const d of failedDownloads) {
-          removeDownload(d.id);
-          if (isTauri()) {
-            try {
-              // eslint-disable-next-line no-await-in-loop
-              await invoke("delete_download", { id: d.id, delete_file: false });
-            } catch (err) {
-              console.error(`Failed to delete download ${d.id}:`, err);
-            }
-          }
-        }
-        toast.success(t('toasts.clearedFailed', { n: failedDownloads.length }));
+        await removeDownloads(failedDownloads, false);
       },
     });
   };

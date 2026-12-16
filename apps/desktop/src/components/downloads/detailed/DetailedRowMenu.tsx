@@ -1,3 +1,4 @@
+import { canRenew, renewLink } from "@/lib/download-actions";
 import { appColor } from "@/lib/app-colors";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -180,7 +181,13 @@ export function DetailedRowMenu({ download, onShowInfo }: DetailedRowMenuProps) 
           {retryable.length > 1 && ` (${retryable.length})`}
         </ContextMenuItem>
       )}
-      {stoppable.length > 0 && (
+      {single && canRenew(single) && (
+          <ContextMenuItem onClick={() => void renewLink(single)}>
+            <RefreshCw className="me-2 h-4 w-4" />
+            Renew link from browser
+          </ContextMenuItem>
+        )}
+        {stoppable.length > 0 && (
         <ContextMenuItem onClick={() => stoppable.forEach(cancelDownload)}>
           <Square className="me-2 h-4 w-4" />
           {t("downloadItem.stopDownload")}

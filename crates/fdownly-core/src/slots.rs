@@ -15,6 +15,8 @@ use uuid::Uuid;
 #[derive(Default)]
 pub(crate) struct Slots {
     state: Mutex<State>,
+    network_change: Mutex<()>,
+    temporary_limit: Mutex<Option<(u64, std::time::SystemTime)>>,
     /// A slot may be free although no download changed its status.
     freed: Notify,
     /// A download left `starting`.
@@ -27,6 +29,9 @@ const START_PATIENCE: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 struct State {
+    blocked: bool,
+    // Only transfers interrupted by the network policy are resumed.
+    held: Vec<(Uuid, Uuid)>,
     /// Being started; not `Downloading` yet.
     starting: Vec<Uuid>,
     /// Started by the user while no slot was free, with the number of
@@ -35,6 +40,42 @@ struct State {
 }
 
 impl FDownlyCore {
+    /// The override is process-local. Settings keep the permanent limit.
+    pub async fn temporary_speed(&self, limit: u64, minutes: u32) {
+        let mut active = self.slots.temporary_limit.lock().await;
+        if minutes == 0 {
+            *active = None;
+            self.download_manager.set_global_speed_limit(self.settings.read().await.global_speed_limit).await;
+            return;
+        }
+        let until = std::time::SystemTime::now() + Duration::from_secs(minutes as u64 * 60);
+        *active = Some((limit, until));
+        self.download_manager.set_global_speed_limit(Some(limit)).await;
+        let core = self.clone();
+        tokio::spawn(async move {
+            loop {
+                let delay = until.duration_since(std::time::SystemTime::now()).unwrap_or_default();
+                tokio::time::sleep(delay.min(Duration::from_secs(5))).await;
+                let mut active = core.slots.temporary_limit.lock().await;
+                if *active != Some((limit, until)) { return; }
+                if std::time::SystemTime::now() >= until {
+                    *active = None;
+                    let saved = core.settings.read().await.global_speed_limit;
+                    core.download_manager.set_global_speed_limit(saved).await;
+                    return;
+                }
+            }
+        });
+    }
+
+    pub(crate) async fn apply_saved_limit(&self, changed: bool) {
+        let mut active = self.slots.temporary_limit.lock().await;
+        if changed { *active = None; }
+        if active.is_none() {
+            self.download_manager.set_global_speed_limit(self.settings.read().await.global_speed_limit).await;
+        }
+    }
+
     /// Downloads that take a slot: running or being started. Torrents that
     /// only share, and downloads about to stop, take none.
     async fn busy(&self, state: &State) -> HashSet<Uuid> {
@@ -49,6 +90,7 @@ impl FDownlyCore {
 
     /// Whether one more may start (a limit of 0 means no limit).
     async fn has_free_slot(&self, state: &State) -> bool {
+        if state.blocked { return false; }
         let max = self.settings.read().await.max_concurrent_downloads as usize;
         max == 0 || self.busy(state).await.len() < max
     }
@@ -63,6 +105,7 @@ impl FDownlyCore {
         state.waiting.retain(|(other, _)| *other != id);
         // A finished torrent only shares, which has a limit of its own.
         let needs_slot = download.status != DownloadStatus::Completed && !self.busy(&state).await.contains(&id);
+        state.held.retain(|(other, _)| *other != id);
         if needs_slot && !self.has_free_slot(&state).await {
             state.waiting.push_back((id, connections));
             return self.update_download_status(id, DownloadStatus::Queued, None).await;
@@ -147,6 +190,7 @@ impl FDownlyCore {
                 started.as_mut().enable();
                 {
                     let mut state = self.slots.state.lock().await;
+                    state.held.retain(|(other, _)| *other != id);
                     state.waiting.retain(|(other, _)| *other != id);
                     if !state.starting.contains(&id) {
                         return;
@@ -162,7 +206,44 @@ impl FDownlyCore {
 
     /// Take everything out of the line; returns what was in it.
     pub(crate) async fn stop_all_waiting(&self) -> Vec<Uuid> {
-        self.slots.state.lock().await.waiting.drain(..).map(|(id, _)| id).collect()
+        let mut state = self.slots.state.lock().await;
+        state.held.clear();
+        state.waiting.drain(..).map(|(id, _)| id).collect()
+    }
+
+    pub(crate) async fn forget_network_queue(&self, queue: Uuid) {
+        self.slots.state.lock().await.held.retain(|(_, q)| *q != queue);
+    }
+
+    /// Pause active work without changing schedules or consuming retry attempts.
+    pub async fn set_network_blocked(&self, blocked: bool) -> Result<(), FDownlyError> {
+        let _change = self.slots.network_change.lock().await;
+        {
+            let mut state = self.slots.state.lock().await;
+            if !blocked && !state.blocked { return Ok(()); }
+            state.blocked = blocked;
+        }
+        if blocked {
+            // Repeat on each blocked sample to catch starts already in flight.
+            for id in self.transferring_ids().await {
+                let Ok(d) = self.get_download(id).await else { continue };
+                if d.status != DownloadStatus::Downloading { continue; }
+                self.pause_download(id).await?;
+                self.slots.state.lock().await.held.push((id, d.queue_id));
+            }
+        } else {
+            let mut state = self.slots.state.lock().await;
+            while let Some((id, _)) = state.held.pop() {
+                let Ok(d) = self.get_download(id).await else { continue };
+                if d.status != DownloadStatus::Paused { continue; }
+                self.update_download_status(id, DownloadStatus::Queued, None).await?;
+                if !self.queue_manager.is_running(d.queue_id).await {
+                    state.waiting.push_front((id, None));
+                }
+            }
+            self.slots_changed();
+        }
+        Ok(())
     }
 
     /// Look again whether something can start.
@@ -190,7 +271,7 @@ impl FDownlyCore {
         let mut tried = HashSet::new();
         loop {
             let mut state = self.slots.state.lock().await;
-            if !self.queue_manager.is_running(queue_id).await {
+            if state.blocked || !self.queue_manager.is_running(queue_id).await {
                 return Ok(());
             }
             let queue = self.queue_manager.get_queue(queue_id).await.ok_or(FDownlyError::NotFound(queue_id))?;
@@ -381,6 +462,50 @@ mod tests {
         })
         .await
         .expect("the queue stops when it is done");
+    }
+
+    #[tokio::test]
+    async fn network_hold_resumes_an_interrupted_transfer() {
+        let t = Test::new(1, 1_000_000, 15).await;
+        let id = t.add("network.bin", Uuid::nil()).await;
+        t.core.resume_download(id).await.unwrap();
+        for _ in 0..100 {
+            if t.statuses(&[id]).await == [DownloadStatus::Downloading] { break; }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        t.core.set_network_blocked(true).await.unwrap();
+        assert_eq!(t.statuses(&[id]).await, vec![DownloadStatus::Paused]);
+        t.core.set_network_blocked(true).await.unwrap();
+        t.core.set_network_blocked(false).await.unwrap();
+        t.finish(&[id]).await;
+    }
+
+    #[tokio::test]
+    async fn temporary_limit_survives_unrelated_settings_and_can_be_cancelled() {
+        let t = Test::new(1, 1024, 0).await;
+        t.core.temporary_speed(512000, 15).await;
+        let mut settings = t.core.get_settings().await;
+        assert_eq!(settings.global_speed_limit, None);
+        settings.max_concurrent_downloads = 2;
+        t.core.update_settings(settings).await.unwrap();
+        assert_eq!(t.core.slots.temporary_limit.lock().await.map(|v| v.0), Some(512000));
+        t.core.temporary_speed(0, 0).await;
+        assert!(t.core.slots.temporary_limit.lock().await.is_none());
+    }
+
+    #[tokio::test]
+    async fn network_hold_queues_starts_and_honours_manual_pause() {
+        let t = Test::new(1, 128 * 1024, 5).await;
+        let a = t.add("a", Uuid::nil()).await;
+        let b = t.add("b", Uuid::nil()).await;
+        t.core.set_network_blocked(true).await.unwrap();
+        t.core.resume_download(a).await.unwrap();
+        t.core.resume_download(b).await.unwrap();
+        assert_eq!(t.statuses(&[a,b]).await, vec![DownloadStatus::Queued; 2]);
+        t.core.pause_download(b).await.unwrap();
+        t.core.set_network_blocked(false).await.unwrap();
+        t.finish(&[a]).await;
+        assert_eq!(t.statuses(&[b]).await, vec![DownloadStatus::Paused]);
     }
 
     #[tokio::test]

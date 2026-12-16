@@ -1,3 +1,5 @@
+import { canRenew, renewLink } from "@/lib/download-actions";
+import { removeDownload } from "@/lib/download-actions";
 import { appColor } from "@/lib/app-colors";
 import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -79,7 +81,7 @@ interface DownloadItemProps {
 
 export function DownloadItem({ download, isFocused = false }: DownloadItemProps) {
   const { t } = useTranslation();
-  const { selectedIds, toggleSelected, removeDownload, updateStatus, setFocusedId } = useDownloadStore();
+  const { selectedIds, toggleSelected, updateStatus, setFocusedId } = useDownloadStore();
   const isSelected = selectedIds.has(download.id);
   const isSelectionMode = selectedIds.size > 0; // Selection mode is active when any items are selected
   const queues = useQueuesArray();
@@ -354,6 +356,12 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
           </MenuItem>
         )}
 
+        {download && canRenew(download) && (
+          <MenuItem onClick={() => void renewLink(download)}>
+            <RefreshCw className="me-2 h-4 w-4" />
+            Renew link from browser
+          </MenuItem>
+        )}
         {download.status === "cancelled" && (
           <MenuItem onClick={handleRedownload}>
             <RefreshCw className="h-4 w-4 mr-2" />
@@ -641,24 +649,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
         onConfirm={async (deleteFile) => {
           setShowRemoveDialog(false);
           
-          // Remove from store first
-          removeDownload(download.id);
-          
-          if (isTauri()) {
-            try {
-              await invoke("delete_download", { id: download.id, delete_file: deleteFile });
-              if (deleteFile) {
-                toast.success(t('toasts.downloadRemovedWithFile'));
-              } else {
-                toast.success(t('toasts.downloadRemoved'));
-              }
-            } catch (err) {
-              console.error("Failed to delete download:", err);
-              toast.error(t('toasts.removeFailed'));
-            }
-          } else {
-            toast.success(t('toasts.downloadRemoved'));
-          }
+          await removeDownload(download, deleteFile);
         }}
       />
     </>

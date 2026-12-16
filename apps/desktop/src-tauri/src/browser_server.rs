@@ -974,9 +974,21 @@ async fn handle_ws_connection(socket: WebSocket, state: SharedState, token: Stri
         }
     });
 
-    // Task 3: Handle incoming WS messages (ping/pong keepalive only)
+    // Only paired sockets can receive a request or supply a candidate.
+    let mut requests = renewal_requests().subscribe();
+    // Task 3: Handle keepalives and short-lived renewal requests.
     let ping_tx = tx.clone();
-    while let Some(result) = ws_receiver.next().await {
+    loop {
+        let result = tokio::select! {
+            event = requests.recv() => {
+                if !state.read().await.pairing.verify_token(&token) { break; }
+                if let Ok(json) = event {
+                    if ping_tx.send(json).await.is_err() { break; }
+                }
+                continue;
+            }
+            next = ws_receiver.next() => match next { Some(msg) => msg, None => break },
+        };
         // The extension pings every 25 s, so a revoke closes the socket soon.
         if !state.read().await.pairing.verify_token(&token) {
             break;
@@ -988,7 +1000,11 @@ async fn handle_ws_connection(socket: WebSocket, state: SharedState, token: Stri
                 if text_str.trim() == "\"ping\"" || text_str.trim() == "ping" {
                     let _ = ping_tx.send("\"pong\"".to_string()).await;
                 }
-                // All other operations go through HTTP REST — WS is events-only
+                if text_str.len() <= 65536 {
+                    if let Ok(reply) = serde_json::from_str::<RenewalReply>(text_str) {
+                        let _ = renewal_replies().send(reply);
+                    }
+                }
             }
             Ok(Message::Ping(data)) => {
                 let _ = ping_tx.send(String::from_utf8_lossy(&data).to_string()).await;
@@ -1002,6 +1018,39 @@ async fn handle_ws_connection(socket: WebSocket, state: SharedState, token: Stri
     // Cleanup (also reached when the forwarder stops after a revoke)
     forward_task.abort();
     send_task.abort();
+}
+
+#[derive(Clone, serde::Deserialize)]
+struct RenewalReply {
+    request: uuid::Uuid,
+    url: String,
+}
+
+fn renewal_requests() -> &'static tokio::sync::broadcast::Sender<String> {
+    static CHANNEL: std::sync::OnceLock<tokio::sync::broadcast::Sender<String>> = std::sync::OnceLock::new();
+    CHANNEL.get_or_init(|| tokio::sync::broadcast::channel(16).0)
+}
+
+fn renewal_replies() -> &'static tokio::sync::broadcast::Sender<RenewalReply> {
+    static CHANNEL: std::sync::OnceLock<tokio::sync::broadcast::Sender<RenewalReply>> = std::sync::OnceLock::new();
+    CHANNEL.get_or_init(|| tokio::sync::broadcast::channel(16).0)
+}
+
+#[tauri::command]
+pub async fn renew_download_link(state: tauri::State<'_, crate::AppState>, id: uuid::Uuid) -> Result<(), String> {
+    let key = state.with_core_async(|core| async move { core.renewal_key(id).await }).await?;
+    let request = uuid::Uuid::new_v4();
+    let mut replies = renewal_replies().subscribe();
+    renewal_requests().send(serde_json::json!({
+        "type": "renew_link", "id": request, "message": key,
+    }).to_string()).map_err(|_| "Connect the paired extension first.")?;
+    let reply = tokio::time::timeout(std::time::Duration::from_secs(8), async {
+        loop {
+            let response = replies.recv().await.map_err(|_| "Retry link renewal.")?;
+            if response.request == request { return Ok::<_, &str>(response); }
+        }
+    }).await.map_err(|_| "No unique fresh link found. Refresh the original page in your paired browser and try again.")??;
+    state.with_core_async(|core| async move { core.renew_link(id, reply.url).await }).await
 }
 
 #[cfg(test)]

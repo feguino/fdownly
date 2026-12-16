@@ -263,6 +263,7 @@ export interface Settings {
   max_concurrent_downloads: number;
   default_segments: number;
   global_speed_limit: number | null;
+  data_saver?: boolean;
   theme: Theme;
   dev_mode: boolean;
   minimize_to_tray: boolean;

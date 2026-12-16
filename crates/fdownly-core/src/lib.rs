@@ -35,6 +35,7 @@ mod transfer_lock;
 mod queue;
 mod scheduler;
 mod slots;
+mod renewal;
 mod storage;
 mod stream;
 
@@ -908,6 +909,7 @@ impl FDownlyCore {
     /// Stop a queue
     pub async fn stop_queue(&self, id: Uuid) -> Result<(), FDownlyError> {
         self.queue_manager.stop_queue(id).await?;
+        self.forget_network_queue(id).await;
         
         // Pause all downloads in this queue
         let downloads = self.download_manager.db().get_downloads_by_queue(id).await?;
@@ -1033,12 +1035,13 @@ impl FDownlyCore {
         // Propagate the temp-storage policy so subsequent downloads honor it.
         self.download_manager.set_temp_storage(settings.temp_storage.clone()).await;
         self.download_manager.set_connection_limits(settings.connection_limits);
-        self.download_manager.set_global_speed_limit(settings.global_speed_limit).await;
+        let limit_changed = self.settings.read().await.global_speed_limit != settings.global_speed_limit;
         self.torrents.apply_settings(&settings.torrent);
         // A changed "max torrents sharing at once" starts or parks sharing.
         self.torrents.request_balance();
         // Update in-memory cache
         *self.settings.write().await = settings;
+        self.apply_saved_limit(limit_changed).await;
         self.slots_changed();
         Ok(())
     }
