@@ -9,6 +9,9 @@ interface Item {
   id: number;
   url: string;
   mime?: string;
+  filename?: string;
+  byExtensionId?: string;
+  referrer?: string;
 }
 
 const calls: string[] = [];
@@ -79,6 +82,21 @@ beforeEach(() => {
 const zip: Item = { id: 1, url: 'https://example.com/a.zip', mime: 'application/zip' };
 
 describe('download interception', () => {
+  it.each([
+    { url: 'https://example.com/reporte/ingresos/imprimir', mime: 'application/pdf' },
+    { url: 'https://example.com/export?name=report.pdf', filename: 'report.pdf', mime: 'application/octet-stream' },
+    { url: 'https://example.com/report.pdf', mime: 'application/pdf', byExtensionId: 'pdf-viewer' },
+    { url: 'https://example.com/report.pdf', mime: 'application/pdf', referrer: 'moz-extension://viewer/page' },
+  ])('keeps the original PDF save for $url', async (item) => {
+    await onCreated!({ id: 3, ...item });
+    expect(calls).toEqual([]);
+  });
+
+  it('still hands direct PDF links with query parameters to FDownly', async () => {
+    await onCreated!({ id: 4, url: 'https://example.com/report.PDF?v=2', mime: 'application/pdf' });
+    expect(calls).toEqual(['offer', 'cancel', 'erase']);
+  });
+
   it('cancels the browser download after FDownly accepts it', async () => {
     await onCreated!(zip);
     expect(calls).toEqual(['offer', 'cancel', 'erase']);
