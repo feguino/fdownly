@@ -8,6 +8,8 @@
  * Built with DOM calls, not innerHTML, to pass Firefox add-on validation.
  */
 
+import { placeHost, shieldPlayer } from './fullscreen';
+
 export type ToastKind = 'sent' | 'video' | 'error';
 
 const MAX_VISIBLE = 3;
@@ -94,10 +96,11 @@ function el(tag: string, className: string, text?: string): HTMLElement {
 }
 
 let stack: HTMLElement | null = null;
+let host: HTMLElement | null = null;
 
 function ensureStack(): HTMLElement {
   if (stack?.isConnected) return stack;
-  const host = document.createElement('fdownly-toasts');
+  host = document.createElement('fdownly-toasts');
   host.style.cssText = 'all:initial;position:fixed;z-index:2147483647';
   const shadow = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
@@ -106,6 +109,7 @@ function ensureStack(): HTMLElement {
   stack.setAttribute('role', 'region');
   stack.setAttribute('aria-label', 'FDownly notifications');
   shadow.append(style, stack);
+  shieldPlayer(host);
   document.documentElement.appendChild(host);
   return stack;
 }
@@ -118,9 +122,15 @@ function dismiss(toast: HTMLElement) {
   setTimeout(() => toast.remove(), reduced ? 0 : 200);
 }
 
-/** Show a toast. Newest goes on top; past three, the oldest leaves. */
-export function showPageToast(kind: ToastKind, title: string, message: string) {
+/**
+ * Show a toast. Newest goes on top; past three, the oldest leaves.
+ * `overFullscreen`: the answer to a click on a button shown in fullscreen;
+ * other toasts stay behind the video.
+ */
+export function showPageToast(kind: ToastKind, title: string, message: string, overFullscreen = false) {
   const root = ensureStack();
+  // After fullscreen, the next toast brings the stack back to the page.
+  if (host && (overFullscreen || !document.fullscreenElement)) placeHost(host);
 
   const toast = el('div', `toast ${kind}`);
   toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');

@@ -2,7 +2,7 @@
 use crate::{msix, state::AppState};
 use fdownly_core::{
     dependencies::{Manager, Status, Tool},
-    social::{site_of, Site},
+    social::{id_needs_ffmpeg, site_of, Site},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -265,19 +265,13 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-// Only a user-selected split YouTube format requires FFmpeg. Public Facebook
+// Only a split YouTube quality, MP3 or Opus requires FFmpeg. Public Facebook
 // pages use the built-in resolver. Never install from an arbitrary URL.
 fn required(page: &str, format: Option<&str>) -> Option<Tool> {
     let site = site_of(&page.parse().ok()?)?;
     match (site, format) {
         (Site::YouTube | Site::TikTok, None) => Some(Tool::YtDlp),
-        (Site::YouTube, Some(id))
-            if id
-                .strip_prefix("yt-v")
-                .is_some_and(|v| v.parse::<u32>().is_ok()) =>
-        {
-            Some(Tool::Ffmpeg)
-        }
+        (Site::YouTube, Some(id)) if id_needs_ffmpeg(id) => Some(Tool::Ffmpeg),
         _ => None,
     }
 }
@@ -310,7 +304,10 @@ mod tests {
         let yt = "https://youtube.com/watch?v=abcdefghijk";
         assert_eq!(required(yt, None), Some(Tool::YtDlp));
         assert_eq!(required(yt, Some("yt-v137")), Some(Tool::Ffmpeg));
+        assert_eq!(required(yt, Some("yt-mp3-320")), Some(Tool::Ffmpeg));
+        assert_eq!(required(yt, Some("yt-opus251")), Some(Tool::Ffmpeg));
         assert_eq!(required(yt, Some("yt-m18")), None);
+        assert_eq!(required(yt, Some("yt-a140")), None);
         assert_eq!(required("https://youtube.com.invalid/", None), None);
         assert_eq!(required("https://facebook.com/watch/", None), None);
         assert_eq!(

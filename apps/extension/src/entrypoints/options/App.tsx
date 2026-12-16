@@ -109,6 +109,9 @@ export default function App() {
             <Row label="Take over matching downloads" hint="Send downloads that match your file types without asking.">
               <Switch checked={settings.autoIntercept} onCheckedChange={(v) => updateSetting('autoIntercept', v)} aria-label="Take over matching downloads" />
             </Row>
+            <Row label="Show the video button in fullscreen" hint="Keep the download button on top of videos playing in fullscreen.">
+              <Switch checked={settings.showButtonInFullscreen ?? false} onCheckedChange={(v) => updateSetting('showButtonInFullscreen', v)} aria-label="Show the video button in fullscreen" />
+            </Row>
             <Row label="App port" hint="The port FDownly listens on. Change it only if you changed it in the app.">
               <Input
                 type="number"

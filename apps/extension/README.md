@@ -91,6 +91,7 @@ Click the extension icon → Settings to configure:
 - **Auto-intercept** — Capture downloads automatically
 - **File patterns** — Which file types to intercept
 - **Disabled sites** — Sites where FDownly won't intercept
+- **Show the video button in fullscreen** — Keep the download button on fullscreen videos (off by default)
 
 ---
 

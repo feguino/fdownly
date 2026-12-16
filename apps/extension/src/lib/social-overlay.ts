@@ -8,6 +8,7 @@
  * with ffmpeg. The button reuses the generic overlay's look.
  */
 
+import { buttonAllowed, placeHost, shieldPlayer } from './fullscreen';
 import { awaitMediaTools } from './media-tools';
 import { shadowCSS, logoSvg, chevSvg, fmtSize } from './video-overlay';
 import type { showPageToast } from './page-toast';
@@ -23,6 +24,9 @@ interface SocialFormat {
 }
 
 type Resolved = { success: true; video: { site: string; title: string; formats: SocialFormat[] } } | { success: false; error: string };
+
+/** FDownly labels audio choices like this; the menu lists them under their own heading. */
+const AUDIO_PREFIX = 'Audio only · ';
 
 export function isSocialSite(host: string): boolean {
   return SOCIAL_HOSTS.test(host);
@@ -98,17 +102,24 @@ export class SocialOverlay {
   private video: HTMLVideoElement | null = null;
   private timer: number;
   private onToast: ShowToast;
+  private showInFullscreen: () => boolean;
+  private onFullscreen = () => {
+    this.close();
+    placeHost(this.host);
+    this.tick();
+  };
   private outside = (e: MouseEvent) => {
     if (this.dd && !e.composedPath().includes(this.host)) this.close();
   };
 
-  constructor(onToast: ShowToast) {
+  constructor(onToast: ShowToast, showInFullscreen: () => boolean) {
     this.onToast = onToast;
+    this.showInFullscreen = showInFullscreen;
     this.host = document.createElement('fdownly-overlay');
     this.host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;display:none;pointer-events:none';
     const shadow = this.host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
-    style.textContent = shadowCSS() + '.pill{font-family:"Geist Variable",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.dd{max-height:60vh;overflow:auto}.pill.up .dd{top:auto;bottom:calc(100% + 6px)}.dd-msg{padding:8px 12px;font-size:11.5px;color:#bbb;max-width:280px;white-space:normal}';
+    style.textContent = shadowCSS() + '.pill{font-family:"Geist Variable",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.dd{max-height:60vh;overflow:auto}.pill.up .dd{top:auto;bottom:calc(100% + 6px)}.dd-sep{margin-top:4px;padding-top:8px;border-top:1px solid rgba(229,234,240,.14)}.dd-msg{padding:8px 12px;font-size:11.5px;color:#bbb;max-width:280px;white-space:normal}';
     shadow.appendChild(style);
 
     this.pill = document.createElement('div');
@@ -135,11 +146,18 @@ export class SocialOverlay {
       } else if (e.key === 'Escape') this.close();
     });
     shadow.appendChild(this.pill);
-    document.documentElement.appendChild(this.host);
+    shieldPlayer(this.host);
+    placeHost(this.host);
 
     document.addEventListener('click', this.outside, true);
+    document.addEventListener('fullscreenchange', this.onFullscreen);
     // SPA navigation (YouTube, TikTok, Facebook) never reloads: poll the URL + video.
     this.timer = window.setInterval(() => this.tick(), 700);
+    this.tick();
+  }
+
+  /** Place or hide the button again, e.g. after a settings change. */
+  refresh() {
     this.tick();
   }
 
@@ -151,7 +169,8 @@ export class SocialOverlay {
       this.close();
     }
     this.video = link ? video : null;
-    if (!this.video) {
+    if (!this.video || !buttonAllowed(this.video, this.showInFullscreen())) {
+      this.close();
       this.host.style.display = 'none';
       return;
     }
@@ -159,7 +178,9 @@ export class SocialOverlay {
     // <video> is letterboxed inside). Elsewhere: the picture itself — TikTok's
     // <video> spans the whole feed column with the picture centred in it.
     const yt = this.video.closest('#movie_player, .html5-video-player') as HTMLElement | null;
-    const r = yt ? yt.getBoundingClientRect() : pictureRect(this.video);
+    const r = document.fullscreenElement
+      ? new DOMRect(0, 0, innerWidth, innerHeight)
+      : yt ? yt.getBoundingClientRect() : pictureRect(this.video);
     this.host.style.display = 'block';
     const w = this.pill.offsetWidth, h = this.pill.offsetHeight, gap = 8;
     const fitsBelow = r.bottom + gap + h <= innerHeight - gap;
@@ -240,14 +261,23 @@ export class SocialOverlay {
     hdr.className = 'dd-hdr';
     hdr.textContent = `Choose a quality from ${res.video.site}`;
     dd.appendChild(hdr);
+    const firstAudio = res.video.formats.find((f) => f.label.startsWith(AUDIO_PREFIX));
     for (const f of res.video.formats) {
+      const audio = f.label.startsWith(AUDIO_PREFIX);
+      if (f === firstAudio) {
+        const heading = document.createElement('div');
+        heading.className = 'dd-hdr dd-sep';
+        heading.textContent = 'Audio only';
+        dd.appendChild(heading);
+      }
       const item = document.createElement('div');
       item.className = 'dd-item';
       item.setAttribute('role', 'menuitem');
       item.setAttribute('tabindex', '0');
       const lbl = document.createElement('span');
       lbl.className = 'dd-lbl';
-      lbl.textContent = f.label;
+      lbl.textContent = audio ? f.label.slice(AUDIO_PREFIX.length) : f.label;
+      if (audio) item.setAttribute('aria-label', f.label);
       item.appendChild(lbl);
       if (f.size) {
         const meta = document.createElement('span');
@@ -271,8 +301,9 @@ export class SocialOverlay {
         ).catch((err): Result => ({ success: false, error: String(err) }));
         if (!r) return;
         if (this.dd === menu) this.close();
-        if (r.success) this.onToast('video', 'Video sent to FDownly', r.filename || res.video.title);
-        else this.onToast('error', 'FDownly could not download it', r.error || 'Unknown error');
+        const over = this.showInFullscreen();
+        if (r.success) this.onToast('video', audio ? 'Audio sent to FDownly' : 'Video sent to FDownly', r.filename || res.video.title, over);
+        else this.onToast('error', 'FDownly could not download it', r.error || 'Unknown error', over);
       };
       item.addEventListener('click', go);
       item.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && go(e));
@@ -285,6 +316,7 @@ export class SocialOverlay {
     this.close();
     clearInterval(this.timer);
     document.removeEventListener('click', this.outside, true);
+    document.removeEventListener('fullscreenchange', this.onFullscreen);
     this.host.remove();
   }
 }

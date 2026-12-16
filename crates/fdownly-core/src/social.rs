@@ -26,10 +26,30 @@ pub struct SocialFormat {
     /// Separate audio track to merge with `video_url` (YouTube above 360p).
     #[serde(skip)]
     pub audio_url: Option<String>,
-    /// Extension of `video_url`'s file ("mp4" / "m4a").
+    /// Extension of the finished file ("mp4" / "m4a" / "mp3" / "opus").
     #[serde(skip)]
     pub ext: String,
+    /// What FFmpeg makes of `video_url`'s file; see [`convert_args`].
+    #[serde(skip)]
+    pub convert: Option<String>,
 }
+
+impl SocialFormat {
+    pub fn needs_ffmpeg(&self) -> bool {
+        self.audio_url.is_some() || self.convert.is_some()
+    }
+}
+
+/// Whether a format id stands for a choice that FFmpeg has to finish.
+pub fn id_needs_ffmpeg(id: &str) -> bool {
+    ["yt-v", "yt-mp3-", "yt-opus"]
+        .iter()
+        .filter_map(|p| id.strip_prefix(p))
+        .any(|n| n.parse::<u32>().is_ok())
+}
+
+/// MP3 bitrates on offer, in kbps.
+const MP3_KBPS: [u64; 3] = [320, 192, 128];
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SocialVideo {
@@ -351,6 +371,7 @@ fn tiktok_from_ytdlp(j: &Value) -> Option<SocialVideo> {
             video_url: best["url"].as_str()?.to_string(),
             audio_url: None,
             ext: "mp4".into(),
+            convert: None,
         }],
         referrer: Some(
             best["http_headers"]["Referer"]
@@ -409,7 +430,11 @@ pub fn ytdlp_as_player(j: &Value) -> Value {
     let live = j["is_live"] == Value::Bool(true);
     serde_json::json!({
         "playabilityStatus": {"status": "OK"},
-        "videoDetails": {"title": j["title"], "isLive": live},
+        "videoDetails": {
+            "title": j["title"],
+            "isLive": live,
+            "lengthSeconds": j["duration"].as_f64().map(|s| s.round().to_string()),
+        },
         "streamingData": {"formats": muxed, "adaptiveFormats": adaptive},
     })
 }
@@ -500,6 +525,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
                 video_url: v.url.to_string(),
                 audio_url: Some(a.url.to_string()),
                 ext: "mp4".into(),
+                convert: None,
             });
         }
     }
@@ -515,7 +541,30 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
             video_url: m.url.to_string(),
             audio_url: None,
             ext: "mp4".into(),
+            convert: None,
         });
+    }
+    let opus = adaptive
+        .iter()
+        .filter(|s| s.mime.starts_with("audio/webm") && s.mime.contains("opus"))
+        .max_by_key(|s| s.bitrate);
+    // YouTube has no MP3: it is made from the best track there is.
+    if let Some(best) = audio.into_iter().chain(opus).max_by_key(|s| s.bitrate) {
+        let seconds = j["videoDetails"]["lengthSeconds"]
+            .as_str()
+            .and_then(|s| s.parse::<u64>().ok())
+            .filter(|s| *s > 0);
+        for kbps in MP3_KBPS {
+            out.push(SocialFormat {
+                id: format!("yt-mp3-{kbps}"),
+                label: format!("Audio only · MP3 {kbps} kbps"),
+                size: seconds.map(|s| s * kbps * 125),
+                video_url: best.url.to_string(),
+                audio_url: None,
+                ext: "mp3".into(),
+                convert: Some(format!("mp3-{kbps}")),
+            });
+        }
     }
     if let Some(a) = audio {
         out.push(SocialFormat {
@@ -525,6 +574,18 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
             video_url: a.url.to_string(),
             audio_url: None,
             ext: "m4a".into(),
+            convert: None,
+        });
+    }
+    if let Some(o) = opus {
+        out.push(SocialFormat {
+            id: format!("yt-opus{}", o.itag),
+            label: "Audio only · Opus".into(),
+            size: o.bytes,
+            video_url: o.url.to_string(),
+            audio_url: None,
+            ext: "opus".into(),
+            convert: Some("opus".into()),
         });
     }
     if out.is_empty() {
@@ -674,6 +735,7 @@ async fn facebook(client: &reqwest::Client, url: &url::Url) -> Result<SocialVide
                     video_url: u,
                     audio_url: None,
                     ext: "mp4".into(),
+                    convert: None,
                 });
             }
         }
@@ -779,6 +841,7 @@ async fn tiktok(client: &reqwest::Client, url: &url::Url) -> Result<SocialVideo,
             video_url: play,
             audio_url: None,
             ext: "mp4".into(),
+            convert: None,
         }],
         referrer: Some("https://www.tiktok.com/".into()),
         cookies: token.map(|t| format!("tt_chain_token={t}")),
@@ -879,30 +942,19 @@ pub(crate) async fn join_tracks(
     destination: &std::path::Path,
     stop: impl std::future::Future<Output = FDownlyError>,
 ) -> Result<(), FDownlyError> {
-    let tool = find_tool("ffmpeg")
-        .ok_or_else(|| FDownlyError::Unknown("FFmpeg is required to join audio".into()))?;
+    let mut ffmpeg = ffmpeg()?;
     let audio = video.with_extension("audio.m4a");
     let output = video.with_extension("joined.mp4");
     let assemble = async {
         fetch_ranged(url, &audio)
             .await
             .map_err(FDownlyError::Unknown)?;
-        let status = tokio::process::Command::new(tool)
-            .args([
-                "-nostdin",
-                "-loglevel",
-                "error",
-                "-y",
-                "-protocol_whitelist",
-                "file",
-                "-i",
-            ])
+        let status = ffmpeg
             .arg(video)
             .args(["-protocol_whitelist", "file", "-i"])
             .arg(&audio)
             .args(["-map", "0:v:0", "-map", "1:a:0", "-c", "copy"])
             .arg(&output)
-            .kill_on_drop(true)
             .status()
             .await?;
         if !status.success() {
@@ -918,17 +970,101 @@ pub(crate) async fn join_tracks(
         result = assemble => result,
     };
     let _ = tokio::fs::remove_file(audio).await;
+    publish(result, video, &output, destination).await
+}
+
+/// Give FFmpeg's `output` the final name and drop its `source`. After a failure
+/// or a pause the source stays, so that resuming only repeats this step.
+async fn publish(
+    result: Result<(), FDownlyError>,
+    source: &std::path::Path,
+    output: &std::path::Path,
+    destination: &std::path::Path,
+) -> Result<(), FDownlyError> {
     let result = match result {
-        Ok(()) => tokio::fs::rename(&output, destination)
+        Ok(()) => tokio::fs::rename(output, destination)
             .await
             .map_err(FDownlyError::from),
         Err(e) => Err(e),
     };
     if result.is_ok() {
-        let _ = tokio::fs::remove_file(video).await;
+        let _ = tokio::fs::remove_file(source).await;
     }
     let _ = tokio::fs::remove_file(output).await;
     result
+}
+
+/// FFmpeg, ready for its first input file.
+fn ffmpeg() -> Result<tokio::process::Command, FDownlyError> {
+    let tool = find_tool("ffmpeg").ok_or_else(|| {
+        FDownlyError::Unknown("FFmpeg is required to finish this download".into())
+    })?;
+    let mut command = tokio::process::Command::new(tool);
+    command
+        .args([
+            "-nostdin",
+            "-loglevel",
+            "error",
+            "-y",
+            "-protocol_whitelist",
+            "file",
+            "-i",
+        ])
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    Ok(command)
+}
+
+/// The extension and FFmpeg arguments for a stored conversion: "mp3-<kbps>"
+/// encodes, "opus" only changes the container (no quality lost).
+fn convert_args(kind: &str) -> Option<(&'static str, Vec<String>)> {
+    let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect();
+    if kind == "opus" {
+        return Some(("opus", args(&["-c:a", "copy"])));
+    }
+    let kbps = kind.strip_prefix("mp3-")?.parse::<u64>().ok()?;
+    MP3_KBPS.contains(&kbps).then(|| {
+        (
+            "mp3",
+            args(&["-c:a", "libmp3lame", "-b:a", &format!("{kbps}k")]),
+        )
+    })
+}
+
+/// Turn the downloaded audio track into the chosen audio format.
+pub(crate) async fn convert_audio(
+    kind: &str,
+    source: &std::path::Path,
+    destination: &std::path::Path,
+    stop: impl std::future::Future<Output = FDownlyError>,
+) -> Result<(), FDownlyError> {
+    let (ext, args) = convert_args(kind)
+        .ok_or_else(|| FDownlyError::Unknown(format!("Unknown audio format: {kind}")))?;
+    let mut ffmpeg = ffmpeg()?;
+    let output = source.with_extension(format!("converted.{ext}"));
+    let convert = async {
+        let status = ffmpeg
+            .arg(source)
+            .args(["-map", "0:a:0", "-vn"])
+            .args(args)
+            .arg(&output)
+            .status()
+            .await?;
+        if !status.success() {
+            return Err(FDownlyError::Unknown(format!(
+                "FFmpeg could not convert the audio to {}",
+                ext.to_uppercase()
+            )));
+        }
+        Ok(())
+    };
+    let result = tokio::select! {
+        biased;
+        reason = stop => Err(reason),
+        result = convert => result,
+    };
+    publish(result, source, &output, destination).await
 }
 
 #[cfg(test)]
@@ -1011,10 +1147,60 @@ mod tests {
     }
 
     #[test]
+    fn only_known_conversions_run() {
+        assert_eq!(convert_args("mp3-192").unwrap().0, "mp3");
+        assert_eq!(convert_args("opus").unwrap().1, ["-c:a", "copy"]);
+        for bad in ["", "mp3", "mp3-999", "mp3-192k", "wav"] {
+            assert!(convert_args(bad).is_none(), "{bad}");
+        }
+    }
+
+    /// Runs where FFmpeg is installed; elsewhere there is nothing to check.
+    #[tokio::test]
+    async fn converts_audio_with_ffmpeg() {
+        let Some(tool) = find_tool("ffmpeg") else {
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("fdownly-audio-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // Named like the engine's merge file: no extension to guess the format from.
+        let source = dir.join(".fdownly-merge-test");
+        let make_source = || {
+            let made = std::process::Command::new(&tool)
+                .args(["-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=duration=2"])
+                .args(["-c:a", "libopus", "-f", "webm"])
+                .arg(&source)
+                .status()
+                .unwrap();
+            assert!(made.success());
+        };
+        for (kind, magic) in [("mp3-320", &b"ID3"[..]), ("opus", &b"OggS"[..])] {
+            make_source();
+            let out = dir.join(kind);
+            convert_audio(kind, &source, &out, std::future::pending())
+                .await
+                .unwrap();
+            let bytes = std::fs::read(&out).unwrap();
+            assert!(bytes.starts_with(magic), "{kind}");
+            if kind == "mp3-320" {
+                assert!((78_000..86_000).contains(&bytes.len()), "{} bytes", bytes.len());
+            }
+            assert!(!source.exists(), "the source is removed");
+        }
+        // Paused: nothing is published and the source stays for the next try.
+        make_source();
+        let out = dir.join("paused.mp3");
+        let stop = std::future::ready(FDownlyError::Cancelled);
+        assert!(convert_audio("mp3-128", &source, &out, stop).await.is_err());
+        assert!(source.exists() && !out.exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn youtube_choices() {
         let j = serde_json::json!({
             "playabilityStatus": {"status": "OK"},
-            "videoDetails": {"title": "T", "isLive": false},
+            "videoDetails": {"title": "T", "isLive": false, "lengthSeconds": "10"},
             "streamingData": {
                 "formats": [{"itag": 18, "url": "https://a.googlevideo.com/18", "mimeType": "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"", "height": 360, "contentLength": "100"}],
                 "adaptiveFormats": [
@@ -1023,6 +1209,7 @@ mod tests {
                     {"itag": 401, "url": "https://a.googlevideo.com/401", "mimeType": "video/mp4; codecs=\"av01.0.12M.08\"", "height": 2160, "contentLength": "240", "bitrate": 20},
                     {"itag": 248, "url": "https://a.googlevideo.com/248", "mimeType": "video/webm; codecs=\"vp9\"", "height": 1080, "bitrate": 7},
                     {"itag": 140, "url": "https://a.googlevideo.com/140", "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "contentLength": "3", "bitrate": 128},
+                    {"itag": 251, "url": "https://a.googlevideo.com/251", "mimeType": "audio/webm; codecs=\"opus\"", "contentLength": "4", "bitrate": 160},
                     {"itag": 139, "url": "https://a.googlevideo.com/139", "mimeType": "audio/mp4; codecs=\"mp4a.40.5\"", "bitrate": 48},
                     {"itag": 141, "url": "https://a.googlevideo.com/141", "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "bitrate": 999, "audioTrack": {"audioIsDefault": false}},
                     {"itag": 136, "signatureCipher": "s=x", "mimeType": "video/mp4; codecs=\"avc1\"", "height": 720}
@@ -1031,7 +1218,18 @@ mod tests {
         });
         let v = youtube_formats(&j).unwrap();
         let ids: Vec<_> = v.formats.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!(ids, ["yt-v401", "yt-v137", "yt-m18", "yt-a140"]);
+        assert_eq!(
+            ids,
+            ["yt-v401", "yt-v137", "yt-m18", "yt-mp3-320", "yt-mp3-192", "yt-mp3-128", "yt-a140", "yt-opus251"]
+        );
+        // MP3 comes from the best track, its size from the length.
+        assert_eq!(v.formats[3].video_url, "https://a.googlevideo.com/251");
+        assert_eq!(v.formats[3].size, Some(400_000));
+        assert_eq!(v.formats[3].ext, "mp3");
+        for f in &v.formats {
+            assert_eq!(f.needs_ffmpeg(), id_needs_ffmpeg(&f.id), "{}", f.id);
+            assert!(f.convert.as_deref().map_or(true, |c| convert_args(c).is_some()));
+        }
         assert_eq!(
             v.formats[1].audio_url.as_deref(),
             Some("https://a.googlevideo.com/140")
@@ -1039,7 +1237,7 @@ mod tests {
         assert_eq!(v.formats[1].size, Some(83));
         assert_eq!(v.formats[1].label, "1080p · H.264");
         // yt-dlp's -J maps onto the same picker.
-        let y = serde_json::json!({"title": "Y", "formats": [
+        let y = serde_json::json!({"title": "Y", "duration": 9.6, "formats": [
             {"format_id": "137", "protocol": "https", "url": "https://a.googlevideo.com/137", "ext": "mp4", "vcodec": "avc1.640028", "acodec": "none", "height": 1080, "filesize": 80, "tbr": 277.0},
             {"format_id": "140", "protocol": "https", "url": "https://a.googlevideo.com/140", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "filesize": 3, "tbr": 129.0},
             {"format_id": "140-drc", "protocol": "https", "url": "https://a.googlevideo.com/drc", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "tbr": 999.0},
@@ -1049,7 +1247,13 @@ mod tests {
         ]});
         let v = youtube_formats(&ytdlp_as_player(&y)).unwrap();
         let ids: Vec<_> = v.formats.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!(ids, ["yt-v137", "yt-m18", "yt-a140"]);
+        // No Opus track: MP3 is made from the M4A one.
+        assert_eq!(
+            ids,
+            ["yt-v137", "yt-m18", "yt-mp3-320", "yt-mp3-192", "yt-mp3-128", "yt-a140"]
+        );
+        assert_eq!(v.formats[2].video_url, "https://a.googlevideo.com/140");
+        assert_eq!(v.formats[2].size, Some(400_000));
         assert_eq!(
             v.formats[0].audio_url.as_deref(),
             Some("https://a.googlevideo.com/140")

@@ -43,6 +43,9 @@ pub struct Download {
     /// Signed companion track, private to the download engine.
     #[serde(skip)]
     pub social_audio: Option<String>,
+    /// What FFmpeg makes of the finished file: "mp3-320" or "opus".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_convert: Option<String>,
     /// Expected hash and the result of checking it (DL-004). `None`: no
     /// hash was given, shown as "Not checked".
     #[serde(default)]
@@ -332,6 +335,7 @@ impl Download {
             cookies: None,
             referrer: None,
             social_audio: None,
+            audio_convert: None,
             checksum: None,
             torrent: None,
         }

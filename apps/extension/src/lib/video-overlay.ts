@@ -10,6 +10,7 @@
  * Uses `position: fixed` on `<html>`, tracks video via getBoundingClientRect().
  */
 
+import { buttonAllowed, placeHost, shieldPlayer } from './fullscreen';
 import type { DetectedMedia, MediaVariant, MediaDownloadRequest } from './media-types';
 
 const OVERLAY_ATTR = 'data-fdownly-overlay-id';
@@ -112,9 +113,19 @@ export class VideoOverlayManager {
   private onDownload: OnDownloadRequest;
   private scrollHandler: (() => void) | null = null;
   private resizeHandler: (() => void) | null = null;
+  private showInFullscreen: () => boolean;
+  private fullscreenHandler = () => {
+    for (const o of this.overlays.values()) {
+      this.closeDropdown(o);
+      placeHost(o.host);
+    }
+    this.refresh();
+  };
 
-  constructor(onDownload: OnDownloadRequest) {
+  constructor(onDownload: OnDownloadRequest, showInFullscreen: () => boolean) {
     this.onDownload = onDownload;
+    this.showInFullscreen = showInFullscreen;
+    document.addEventListener('fullscreenchange', this.fullscreenHandler);
     this.scrollHandler = () => this.repositionAll();
     this.resizeHandler = () => this.repositionAll();
     window.addEventListener('scroll', this.scrollHandler, { passive: true, capture: true });
@@ -204,7 +215,8 @@ export class VideoOverlayManager {
     };
 
     this.positionFixed(host, video);
-    document.documentElement.appendChild(host);
+    shieldPlayer(host);
+    placeHost(host);
     requestAnimationFrame(() => pill.classList.add('show'));
 
     this.overlays.set(media.id, overlay);
@@ -219,7 +231,13 @@ export class VideoOverlayManager {
     }
   }
 
+  /** Place or hide every button again, e.g. after a settings change. */
+  refresh(): void {
+    this.repositionAll();
+  }
+
   destroy(): void {
+    document.removeEventListener('fullscreenchange', this.fullscreenHandler);
     for (const o of this.overlays.values()) this.cleanup(o);
     this.overlays.clear();
     if (this.scrollHandler) window.removeEventListener('scroll', this.scrollHandler, true);
@@ -241,7 +259,7 @@ export class VideoOverlayManager {
 
   private positionFixed(host: HTMLElement, video: HTMLVideoElement): void {
     const vr = video.getBoundingClientRect();
-    if (vr.bottom < 0 || vr.top > window.innerHeight || vr.right < 0 || vr.left > window.innerWidth) {
+    if (!buttonAllowed(video, this.showInFullscreen()) || vr.bottom < 0 || vr.top > window.innerHeight || vr.right < 0 || vr.left > window.innerWidth) {
       host.style.display = 'none';
       return;
     }
