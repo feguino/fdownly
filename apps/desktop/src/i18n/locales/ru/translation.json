@@ -529,6 +529,13 @@
     "timeUntilStart": "Время до запуска по расписанию"
   },
   "settings": {
+    "searchSettings": "Поиск настроек",
+    "noMatches": "Подходящих настроек нет",
+    "appearanceTitle": "Внешний вид",
+    "preferencesGroup": "Предпочтения",
+    "connectionsGroup": "Соединения",
+    "systemGroup": "Система",
+    "listTitle": "Список загрузок",
     "addLogin": "Добавить вход",
     "addNewLogin": "Добавить новый вход",
     "updateCheckFailed": "Не удалось проверить наличие обновлений. Повторите попытку позже.",
@@ -1114,6 +1121,7 @@
     "linkFilesAndTorrents": "Списки ссылок и торренты"
   },
   "detailedView": {
+    "shortEta": "Осталось",
     "columns": {
       "added": "Добавлено",
       "category": "Категория",
@@ -1303,6 +1311,7 @@
     }
   },
   "inspector": {
+    "pin": "Не закрывать инспектор без выбранной загрузки",
     "detailedOnly": "Инспектор доступен в подробном виде",
     "detailsTab": "Сведения",
     "empty": "Выберите загрузку, чтобы увидеть сведения о ней",
