@@ -10,7 +10,6 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { Button } from "@/components/ui/button";
 import { getDocsByCategory } from "@/data/docs";
 import { useI18n } from "@/i18n/provider";
-import { IconInfoCircle } from "@/components/icons";
 import { IconMenu2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -55,10 +54,10 @@ function DocsSidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** The docs' sidebar and frame. The pages themselves are only in English. */
+/** The docs' sidebar and frame. */
 export function DocsShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
 
   return (
     <>
@@ -94,13 +93,7 @@ export function DocsShell({ children }: { children: ReactNode }) {
 
           {/* Content */}
           <main className="flex-1 min-w-0">
-            {locale !== "en" && (
-              <p className="mb-6 flex items-center gap-2 rounded-lg border bg-muted px-4 py-3 text-sm text-muted-foreground">
-                <IconInfoCircle className="h-4 w-4 shrink-0" />
-                {t.docs.englishOnly}
-              </p>
-            )}
-            <article lang="en" className="prose prose-sm dark:prose-invert max-w-none [&>h1]:text-2xl [&>h1]:font-bold [&>h1]:tracking-tight [&>h2]:text-xl [&>h2]:font-bold [&>h2]:mt-8 [&>h2]:mb-4 [&>h3]:text-lg [&>h3]:font-semibold [&>h3]:mt-6 [&>h3]:mb-3 [&>p]:text-sm [&>p]:text-muted-foreground [&>p]:leading-relaxed [&>ul]:text-sm [&>ul]:text-muted-foreground [&>ol]:text-sm [&>ol]:text-muted-foreground">
+            <article className="prose prose-sm dark:prose-invert max-w-none [&>h1]:text-2xl [&>h1]:font-bold [&>h1]:tracking-tight [&>h2]:text-xl [&>h2]:font-bold [&>h2]:mt-8 [&>h2]:mb-4 [&>h3]:text-lg [&>h3]:font-semibold [&>h3]:mt-6 [&>h3]:mb-3 [&>p]:text-sm [&>p]:text-muted-foreground [&>p]:leading-relaxed [&>ul]:text-sm [&>ul]:text-muted-foreground [&>ol]:text-sm [&>ol]:text-muted-foreground">
               {children}
             </article>
           </main>

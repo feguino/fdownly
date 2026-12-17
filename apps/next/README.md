@@ -43,8 +43,10 @@ have the same keys, so the build fails if a translation is missing. The pages
 themselves are in `src/components/pages/`; the route files under `src/app/` and
 `src/app/[locale]/` only pick the language.
 
-The docs are only in English. Under `/es/docs/` and `/fr/docs/` the menus are
-translated and a note says the pages are in English.
+The docs pages, in `src/components/pages/docs/`, hold their English text. Their
+translations are in `src/i18n/docs/es.ts` and `fr.ts`, looked up by that English
+text. When you add or change a text, update its entry in both files, or the build
+fails. The code examples are in English in every language.
 
 ## Update the app screenshots
 

@@ -14,12 +14,6 @@ interface SeoOptions {
   /** The page's path without a language prefix, e.g. "/download". */
   path?: string;
   ogImage?: string;
-  /**
-   * The page's text is in English whatever the URL's language (the docs,
-   * the default for any /docs path):
-   * point search engines at the English page instead of listing translations.
-   */
-  englishContent?: boolean;
 }
 
 /** A trailing slash, as the static export writes every page. */
@@ -34,22 +28,19 @@ export function createMetadata({
   description,
   path = "",
   ogImage = "/icon.png",
-  englishContent = path.startsWith("/docs"),
 }: SeoOptions = {}): Metadata {
   const t = getMessages(locale);
   const fullTitle = title ? `${title} — ${siteConfig.name}` : t.meta.homeTitle;
   const desc = description || t.meta.description;
   const url = pageUrl(locale, path);
 
-  const alternates: Metadata["alternates"] = englishContent
-    ? { canonical: pageUrl("en", path) }
-    : {
-        canonical: url,
-        languages: {
-          ...Object.fromEntries(locales.map((l) => [localeTags[l], pageUrl(l, path)])),
-          "x-default": pageUrl("en", path),
-        },
-      };
+  const alternates: Metadata["alternates"] = {
+    canonical: url,
+    languages: {
+      ...Object.fromEntries(locales.map((l) => [localeTags[l], pageUrl(l, path)])),
+      "x-default": pageUrl("en", path),
+    },
+  };
 
   return {
     // Absolute: the root layout's title template must not add the name again.

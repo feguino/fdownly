@@ -270,7 +270,6 @@ export const es: Messages = {
   docs: {
     navTitle: "Documentación",
     openNav: "Abrir el menú de la documentación",
-    englishOnly: "Por ahora la documentación solo está en inglés.",
     categories: {
       Overview: "Introducción",
       Tools: "Herramientas",

@@ -1,2 +1,12 @@
-// The docs are only in English; see the note in DocsShell.
-export { default, metadata } from "@/app/docs/contributing/page";
+import { ContributingDocsPage, contributingDocsMetadata } from "@/components/pages/docs/contributing";
+import type { Locale } from "@/i18n";
+
+type Props = { params: Promise<{ locale: Locale }> };
+
+export async function generateMetadata({ params }: Props) {
+  return contributingDocsMetadata((await params).locale);
+}
+
+export default async function Page({ params }: Props) {
+  return <ContributingDocsPage locale={(await params).locale} />;
+}

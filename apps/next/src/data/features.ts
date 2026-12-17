@@ -52,6 +52,3 @@ export function getFeatures(locale: Locale): Feature[] {
     description: items[key].body,
   }));
 }
-
-/** The English features, for the English-only docs. */
-export const features = getFeatures("en");

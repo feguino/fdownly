@@ -274,7 +274,6 @@ export const en = {
   docs: {
     navTitle: "Documentation",
     openNav: "Open the documentation menu",
-    englishOnly: "The documentation is only in English for now.",
     categories: {
       Overview: "Overview",
       Tools: "Tools",
