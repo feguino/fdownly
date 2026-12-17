@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 24+
+- [Node.js](https://nodejs.org/) 24+ (`.node-version` sets it for version managers and CI)
 - [Rust](https://rustup.rs/) 1.95+
 - [pnpm](https://pnpm.io/) 9+
 - The [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system

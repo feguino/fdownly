@@ -130,6 +130,7 @@ The token is kept in `browser-pairing.json` in the app data folder and is never 
 | GET | `/api/status` | Get app status |
 | GET | `/api/queues` | List download queues |
 | GET | `/api/downloads` | List all downloads |
+| POST | `/api/can-fetch` | Check whether the app gets the file for a link, or only a web page |
 | POST | `/api/show-dialog` | Request to show the new download dialog |
 | POST | `/api/show-dialog/batch` | Show the batch dialog for several links |
 | POST | `/api/torrent` | Open a magnet link in the Add Torrent window |
@@ -143,12 +144,16 @@ The token is kept in `browser-pairing.json` in the app data folder and is never 
 
 When the extension intercepts a download, it:
 
-1. Sends a request to `/api/show-dialog` with the URL. The browser's own download
-   is cancelled only after the app accepts; files a page creates itself (`blob:`
-   and `data:` links) are always left to the browser
-2. Receives a deep link URL (`fdownly://add-download?url=...`)
-3. Opens the deep link via the content script
-4. The desktop app receives the deep link and opens the New Download dialog
+1. Asks `/api/can-fetch` whether the app gets the file, with the link's cookies and
+   referrer. If the site answers with a web page (such as a sign-in form) or a
+   refusal, the download stays in the browser and no dialog opens. A busy server
+   or a missing answer does not count as a refusal
+2. Leaves the file alone if the browser has saved it in the meantime
+3. Sends a request to `/api/show-dialog` with the URL, cookies and referrer. The
+   browser's own download is cancelled only after the app accepts; files a page
+   creates itself (`blob:` and `data:` links) are always left to the browser
+4. The desktop app opens the New Download dialog and reads the file's name and size
+   with the same cookies and referrer
 5. User can configure the download (destination, queue, etc.)
 6. User clicks "Start Download" or "Download Later"
 
@@ -276,6 +281,15 @@ Right-click on a page and select "Disable FDownly on this site" to prevent inter
 2. Check that the file type matches intercept patterns
 3. Ensure the site is not in the disabled list
 4. Verify the download URL is accessible
+5. Some files stay in the browser on purpose: those the site gives only to the
+   browser (one-time links, form downloads, some sign-ins) and small files it has
+   already saved
+
+### The App Shows a Web Page Instead of the File
+
+The site needs a sign-in. Start the download in the browser where you are signed
+in, so the extension can pass the cookies. Links pasted into FDownly and batch
+downloads are sent without cookies.
 
 ### Deep Links Not Working
 
@@ -294,6 +308,8 @@ Right-click on a page and select "Disable FDownly on this site" to prevent inter
 - The `Host` header must be the loopback address and port, which blocks DNS rebinding
 - A request with an `Origin` must come from a browser extension, so web pages cannot call the API
 - Responses never include cookies, full URLs or local paths
+- Cookies are sent only to the site they belong to. For downloads, other sites get
+  only the origin of the page as the referrer
 
 ## Public video downloads
 

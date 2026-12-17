@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: December 9, 2026
+Last updated: December 17, 2026
 
 FDownly is a download manager that runs on your computer. It has no accounts, no analytics, no advertising and no telemetry. This policy explains what FDownly keeps and which connections it makes.
 
@@ -39,7 +39,7 @@ If you do not want others to see your IP address, do not use torrents.
 
 ## The browser extension
 
-The extension talks only to FDownly on your own computer. It needs to be paired with the app first. It reads the cookies for a link only when it hands that download to FDownly, and it does not record your browsing. When you click a magnet link, the extension passes the link to FDownly, which asks you before adding it; no cookies are sent with magnet links.
+The extension talks only to FDownly on your own computer. It needs to be paired with the app first. When your browser starts a download that FDownly can take, the extension gives FDownly the link, the page it came from and the cookies for that link. FDownly then asks the site whether it can get the file, before you confirm anything. If it cannot, the download stays in your browser and FDownly does not save the cookies. The extension does not record your browsing. When you click a magnet link, the extension passes the link to FDownly, which asks you before adding it; no cookies are sent with magnet links.
 
 ## The clipboard
 

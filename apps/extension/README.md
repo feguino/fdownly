@@ -110,13 +110,14 @@ Click the extension icon → Settings to configure:
 2. Check that "Auto-intercept downloads" is enabled
 3. Verify the file type matches your intercept patterns
 4. Make sure the website isn't in your disabled sites list
+5. Some files stay in the browser on purpose: those the site gives only to the browser, and small ones it has already saved
 
 ---
 
 ## 🛠️ Development
 
 ```bash
-# Install dependencies
+# Install dependencies (Node.js 24+ and pnpm 9+)
 pnpm install
 
 # Development mode

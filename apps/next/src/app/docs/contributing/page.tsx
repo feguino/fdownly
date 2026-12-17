@@ -45,8 +45,8 @@ export default function ContributingPage() {
       <div className="not-prose my-4">
         <div className="grid gap-2 sm:grid-cols-3">
           {[
-            { icon: IconCode, name: "Node.js", version: "v20+" },
-            { icon: IconBrandRust, name: "Rust", version: "1.75+" },
+            { icon: IconCode, name: "Node.js", version: "v24+" },
+            { icon: IconBrandRust, name: "Rust", version: "1.95+" },
             { icon: IconFolders, name: "pnpm", version: "v9+" },
           ].map((p) => (
             <Card key={p.name}>

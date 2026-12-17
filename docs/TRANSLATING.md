@@ -23,7 +23,7 @@ Thank you for helping make FDownly usable in your language! ❤️
 
 ## Add a new language
 
-You need [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/) installed.
+You need [Node.js](https://nodejs.org/) 24+ and [pnpm](https://pnpm.io/) 9+ installed.
 
 1. **Pick your BCP-47 code** — e.g. `de` (German), `zh-CN` (Simplified Chinese),
    `ar` (Arabic), `es` (Spanish).

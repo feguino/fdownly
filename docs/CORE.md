@@ -45,10 +45,15 @@ leaves the running downloads alone instead of taking them for crashed ones.
 
 ### Adding
 
-1. The link is probed for its name, size, type and resume support.
+1. The link is probed for its name, size, type and resume support, with the
+   browser's cookies and referrer when the extension sent them. When HEAD is
+   refused or answered with a web page, a ranged GET decides.
 2. The file name comes from `Content-Disposition`, the URL or the MIME type, and
    gets a number when that name is taken.
 3. The download is saved, then started or left queued.
+
+Before the extension hands over a download, `can_fetch` checks with one ranged GET
+that the app gets the file and not a web page or a refusal.
 
 Streaming links (`.m3u8`, `.mpd`) go to the HLS/DASH pipeline instead. The chosen
 quality and the Referer are saved with the download, for resume and retry.

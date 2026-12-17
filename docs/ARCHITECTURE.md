@@ -412,6 +412,7 @@ start_queue(id) -> ()
 stop_queue(id) -> ()
 
 // Bulk operations
+probe_link(url, cookies, referrer) -> LinkInfo  // New Download dialog
 probe_links(urls) -> Vec<LinkInfo>
 add_downloads_batch(downloads, destination, queue_id, ...) -> Vec<Download>
 move_downloads(download_ids, queue_id) -> ()

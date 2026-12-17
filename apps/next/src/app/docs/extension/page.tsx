@@ -53,7 +53,7 @@ const extensionFeatures = [
   {
     icon: IconCookie,
     title: "Cookie-Based Auth",
-    desc: "Automatically passes session cookies for authenticated downloads. No manual setup needed.",
+    desc: "Passes the cookies for a link to FDownly, so downloads work on sites where you are signed in.",
   },
   {
     icon: IconActivityHeartbeat,
@@ -177,6 +177,18 @@ export default function ExtensionDocsPage() {
         matching link on a page with the same origin.
       </p>
 
+      <h3>Files Behind a Sign-in</h3>
+      <p>
+        Sites such as SharePoint and OneDrive give files only to signed-in users. In versions after
+        1.13.0, FDownly checks the link with your browser&apos;s cookies. If the site still sends a web
+        page instead of the file, the download stays in the browser and no dialog opens. Update both
+        the app and the extension.
+      </p>
+      <p>
+        Start these downloads in the browser. Links pasted into FDownly and batch downloads are sent
+        without cookies.
+      </p>
+
       {/* How It Works */}
       <h2>How It Works</h2>
       <p>
@@ -194,7 +206,7 @@ export default function ExtensionDocsPage() {
             <div className="p-4 space-y-3">
               {[
                 { step: "1", label: "Intercept", desc: "Extension intercepts download or receives right-click action" },
-                { step: "2", label: "Request", desc: "Sends request to FDownly's local server on localhost:7899" },
+                { step: "2", label: "Request", desc: "Asks FDownly's local server on localhost:7899 to take the file. If the app cannot get it, the browser keeps the download" },
                 { step: "3", label: "Dialog", desc: "FDownly opens the New Download dialog" },
                 { step: "4", label: "Configure", desc: "You set destination, queue, and segment count" },
                 { step: "5", label: "Download", desc: "Download starts with full multi-segment acceleration" },
@@ -234,6 +246,7 @@ export default function ExtensionDocsPage() {
                 { method: "GET", path: "/api/queues", desc: "List download queues" },
                 { method: "POST", path: "/pair", desc: "Pair the browser" },
                 { method: "GET", path: "/api/downloads", desc: "List downloads" },
+                { method: "POST", path: "/api/can-fetch", desc: "Check that the app gets the file, not a web page" },
                 { method: "POST", path: "/api/show-dialog", desc: "Show new download dialog" },
                 { method: "WS", path: "/ws", desc: "WebSocket for real-time updates" },
               ].map((r) => (
@@ -315,6 +328,7 @@ export default function ExtensionDocsPage() {
                 "Verify \"Auto-intercept\" is enabled in settings",
                 "Check that the file type matches intercept patterns",
                 "Ensure the site is not in the disabled list",
+                "Files that only the browser can get, and small files it has already saved, stay in the browser",
               ],
             },
             {
