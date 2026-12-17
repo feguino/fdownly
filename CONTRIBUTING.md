@@ -18,7 +18,7 @@ pnpm tauri dev
 
 ## 📋 Prerequisites
 
-- [Node.js](https://nodejs.org/) v20+
+- [Node.js](https://nodejs.org/) v24+
 - [Rust](https://rustup.rs/) 1.95+
 - [pnpm](https://pnpm.io/) v9+
 

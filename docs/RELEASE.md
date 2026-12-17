@@ -91,7 +91,7 @@ The workflows use GitHub's cache to speed up builds:
 **pnpm Cache:**
 ```yaml
 - name: Setup pnpm cache
-  uses: actions/cache@v3
+  uses: actions/cache@v5
   with:
     path: ${{ env.STORE_PATH }}
     key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
