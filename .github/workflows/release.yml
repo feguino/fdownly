@@ -7,9 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag (e.g., v1.0.0)'
+        description: 'Version tag (e.g., v1.13.0)'
         required: true
-        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -32,19 +31,17 @@ jobs:
 
       - name: Get version from tag
         id: get_version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${GITHUB_REF#refs/tags/}"
-          fi
-          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
 
           # Refuse to release when the tag and the version files disagree (#15).
           node scripts/check-version.mjs --tag "${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
           # Every language must have every English key (Phase F).
-          node scripts/check-locales.mjs
+          node scripts/check-locales.mjs --all
 
           # A pre-release tag carries a semver suffix, e.g. v1.10.0-beta.1.
           # Those are published as GitHub prereleases and kept OUT of the stable
@@ -220,6 +217,7 @@ jobs:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           projectPath: apps/desktop
           tauriScript: pnpm tauri
+          args: ${{ matrix.args }}
 
       # Microsoft Store package: the same .exe, wrapped as an MSIX. It is kept
       # as a workflow artifact, not a release asset: it is unsigned (the Store
@@ -326,30 +324,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Get version
-        id: get_version
-        run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-          else
-            echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Update extension version
-        run: |
-          VERSION="${{ steps.get_version.outputs.version }}"
-          VERSION_NUM="${VERSION#v}"
-          cd apps/extension
-          # Update version in package.json and wxt.config.ts manifest
-          sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"${VERSION_NUM}\"/" package.json
-          sed -i "s/version: '[^']*'/version: '${VERSION_NUM}'/" wxt.config.ts
-
       - name: Build and package extensions
         env:
-          TAG: ${{ steps.get_version.outputs.version }}
+          TAG: ${{ needs.create-release.outputs.version }}
         run: |
           pnpm --filter @fdownly/extension run build:chrome
           pnpm --filter @fdownly/extension run build:firefox
+          node scripts/check-extension-manifests.mjs
           cd apps/extension
           for target in chrome-mv3 firefox-mv2; do
             test -s "dist/$target/manifest.json"

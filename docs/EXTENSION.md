@@ -166,6 +166,8 @@ FDownly supports deep links for integration:
 
 ## Installation
 
+In FDownly 1.13.0, open **Settings → Browser Integration** and choose **Set up bundled extension**. Load the matching folder within five minutes to pair automatically. For a source build, follow the steps below.
+
 ### Chrome/Edge (Chromium-based)
 
 1. Build the extension: `pnpm ext:build`
@@ -174,12 +176,12 @@ FDownly supports deep links for integration:
 4. Click "Load unpacked"
 5. Select the `apps/extension/dist/chrome-mv3` directory
 
-### Firefox
+### Firefox 109 or later
 
 1. Build the extension: `pnpm ext:build:firefox`
 2. Open `about:debugging#/runtime/this-firefox`
 3. Click "Load Temporary Add-on"
-4. Select any file in `apps/extension/dist/firefox-mv2`
+4. Select `apps/extension/dist/firefox-mv2/manifest.json`. Firefox removes temporary extensions on restart.
 
 ## Development
 

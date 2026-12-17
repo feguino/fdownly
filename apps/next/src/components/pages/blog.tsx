@@ -11,7 +11,7 @@ import { siteConfig } from "@/data/site";
 import { getMessages, localeHref, localeTags, type Locale } from "@/i18n";
 
 function formatDate(date: string, locale: Locale) {
-  return new Date(date).toLocaleDateString(localeTags[locale], { dateStyle: "long" });
+  return new Date(date).toLocaleDateString(localeTags[locale], { dateStyle: "long", timeZone: "UTC" });
 }
 
 export const blogMetadata = (locale: Locale) => {

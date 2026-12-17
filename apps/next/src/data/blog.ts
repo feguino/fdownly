@@ -20,7 +20,7 @@ export const blogPosts: BlogPost[] = [
     slug: "introducing-fdownly",
     title: "Introducing FDownly",
     description: "Why we built a modern, open-source download manager.",
-    publishedAt: "2025-01-15",
+    publishedAt: "2026-12-16",
     author: "FDownly Team",
     tags: ["announcement", "open-source"],
   },

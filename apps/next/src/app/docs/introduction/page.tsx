@@ -8,7 +8,6 @@ import {
   IconBolt,
   IconBrandRust,
   IconDatabase,
-  IconArrowRight,
   IconCheck,
   IconX,
   IconBrandApple,

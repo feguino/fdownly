@@ -8,8 +8,7 @@
 //   node scripts/check-version.mjs            # files agree with each other
 //   node scripts/check-version.mjs --tag v1.2.3
 //
-// The browser extension has its own version and release cycle; it is printed
-// for reference but not compared.
+// The desktop embeds the extension, so both packages must match.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +38,7 @@ const sources = {
   'apps/desktop/package.json': json('apps/desktop/package.json'),
   'apps/desktop/src-tauri/tauri.conf.json': json('apps/desktop/src-tauri/tauri.conf.json'),
   'Cargo.toml [workspace.package]': workspaceCargoVersion(),
+  'apps/extension/package.json': json('apps/extension/package.json'),
   ...lockedCrateVersions(),
 };
 
@@ -58,10 +58,9 @@ for (const [file, version] of Object.entries(sources)) {
   ok &&= good;
   console.log(`${good ? 'ok ' : 'BAD'}  ${file.padEnd(width)}  ${version ?? '(not found)'}`);
 }
-console.log(`     ${'apps/extension/package.json'.padEnd(width)}  ${json('apps/extension/package.json')} (not compared)`);
 
 if (!ok) {
   console.error(`\nVersion mismatch: expected ${expected}${tag ? ` from tag ${tag}` : ''}.`);
   process.exit(1);
 }
-console.log(`\nAll desktop versions are ${expected}.`);
+console.log(`\nAll release versions are ${expected}.`);

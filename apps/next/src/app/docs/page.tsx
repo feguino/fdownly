@@ -29,7 +29,7 @@ export default function DocsGettingStarted() {
 
       <CodeBlock id="install-commands" title="Installation" className="my-4" />
 
-      <h2>Try the 1.13.0 Preview</h2>
+      <h2>FDownly 1.13.0 &middot; December 16, 2026</h2>
       <ul>
         <li>Choose <strong>+ Add</strong> and paste a file link. Use <strong>Reorder</strong> to move downloads in a manually sorted queue.</li>
         <li>Select a download in Detailed view and pin the right panel to keep its details and activity visible. Drag the divider to resize it.</li>

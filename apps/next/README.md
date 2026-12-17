@@ -4,6 +4,8 @@ The FDownly website, built with [Next.js](https://nextjs.org) as a static site:
 `pnpm build` writes plain HTML, CSS and JavaScript to `out/`, which any static
 host (GitHub Pages, Cloudflare Pages) can serve without a server.
 
+Run these commands from `apps/next` with Node.js 24 and pnpm 9 after installing dependencies at the repository root.
+
 ## Develop
 
 ```bash

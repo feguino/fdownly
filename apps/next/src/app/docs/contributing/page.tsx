@@ -17,7 +17,6 @@ import {
   IconFolders,
   IconCheck,
   IconHeart,
-  IconArrowRight,
 } from "@/components/icons";
 
 export const metadata = createMetadata({

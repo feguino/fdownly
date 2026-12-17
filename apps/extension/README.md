@@ -4,14 +4,14 @@ Modern browser extension for FDownly — capture downloads directly from your br
 
 ## 📥 Download
 
-No release has been published from this repository yet; until then, [build it](#building-from-source).
+FDownly 1.13.0 (December 16, 2026) includes the browser extension. Open **Settings → Browser Integration** in the desktop app, load the bundled extension and pair it. See the [setup guide](../../docs/EXTENSION.md).
 
-Get the latest extension from [GitHub Releases](https://github.com/feguino/fdownly/releases/latest):
+For a separate ZIP, choose your browser on [GitHub Releases](https://github.com/feguino/fdownly/releases/latest):
 
 | Browser | Download |
 |---------|----------|
 | ![Chrome](https://img.shields.io/badge/Chrome-4285F4?logo=googlechrome&logoColor=white) | [Download for Chrome](https://github.com/feguino/fdownly/releases/latest) |
-| ![Firefox](https://img.shields.io/badge/Firefox-FF7139?logo=firefox&logoColor=white) | [Download for Firefox](https://github.com/feguino/fdownly/releases/latest) |
+| ![Firefox](https://img.shields.io/badge/Firefox-FF7139?logo=firefox&logoColor=white) | [Download for Firefox 109+](https://github.com/feguino/fdownly/releases/latest) |
 | ![Edge](https://img.shields.io/badge/Edge-0078D7?logo=microsoftedge&logoColor=white) | Use Chrome version |
 | ![Brave](https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white) | Use Chrome version |
 

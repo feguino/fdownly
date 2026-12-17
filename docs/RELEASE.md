@@ -4,7 +4,7 @@ This document explains how releases are automated via GitHub Actions.
 
 ## First FDownly release
 
-The last DLMan changelog entry is 1.13.0. The recommended next release is **1.14.0** to preserve upgrade ordering. Keep changes under Unreleased until the release is ready. Document the CLI rename and any extension reinstallation steps.
+FDownly 1.13.0 is dated December 16, 2026. The desktop app uses a separate profile. Include the [migration and pairing instructions](REBRANDING.md) in the release notes.
 
 Before pushing, confirm that the current branch contains only the intended FDownly history. Push only the intended branch and release tag.
 
@@ -25,13 +25,14 @@ which you upload in Partner Center yourself: see [MICROSOFT_STORE.md](MICROSOFT_
 
 ### Step 1: Bump Version
 
-The desktop version is in these files, which must all match:
+The release version is in these files, which must all match:
 
 ```
 package.json
 Cargo.toml                                  (workspace version)
 Cargo.lock                                  (updated by cargo)
 apps/desktop/package.json
+apps/extension/package.json
 apps/desktop/src-tauri/tauri.conf.json
 ```
 
@@ -39,24 +40,22 @@ Edit them, run `cargo check` to update `Cargo.lock`, then check:
 
 ```bash
 pnpm check:version
-pnpm check:locales
+node scripts/check-locales.mjs --all
 ```
 
 The release stops if a version does not match the tag, or if a translation is
-incomplete. The extension's version (`apps/extension/package.json` and
-`wxt.config.ts`) is set from the tag when it is built.
+incomplete. WXT reads the extension package version. The release job checks both generated manifests and the Firefox minimum of 109.0 before packaging.
 
-Add a `## [1.14.0] - YYYY-MM-DD` section to `CHANGELOG.md`: it becomes the release
-notes.
+The release notes come from the matching changelog section, such as `## [1.13.0] - 2026-12-16`.
 
 ### Step 2: Commit and Tag
 
 ```bash
 git add .
-git commit -m "Bump version to 1.14.0"
-git tag v1.14.0
+git commit -m "Bump version to 1.13.0"
+git tag v1.13.0
 git push https://github.com/feguino/fdownly.git HEAD:main
-git push https://github.com/feguino/fdownly.git v1.14.0
+git push https://github.com/feguino/fdownly.git v1.13.0
 ```
 
 ### Step 3: GitHub Actions Takes Over
@@ -71,8 +70,6 @@ The tag starts **Build and Release** (`.github/workflows/release.yml`):
 - Uploads everything to the draft, with a `SHA256SUMS.txt` for every file
 - Publishes the release once all of that worked
 
-**Total time:** ~5-10 minutes
-
 ### Step 4: Verify
 
 1. Go to [GitHub Releases](https://github.com/feguino/fdownly/releases)
@@ -81,7 +78,8 @@ The tag starts **Build and Release** (`.github/workflows/release.yml`):
    - Browser extension ZIPs
    - Changelog extracted from CHANGELOG.md
 
-Done! Users can download everything.
+3. Verify both macOS architectures and compare the downloads against `SHA256SUMS.txt`.
+4. After publication, run `pnpm --filter next build` and deploy `apps/next/out/`. The static site reads release metadata at build time. Check the installer and extension links on the deployed site.
 
 ## CI/CD Details
 
@@ -129,6 +127,7 @@ pnpm --filter @fdownly/extension run copy-icons
 # Build extensions
 pnpm --filter @fdownly/extension run build:chrome
 pnpm --filter @fdownly/extension run build:firefox
+node scripts/check-extension-manifests.mjs
 
 # Build the desktop installers (target/release/bundle)
 pnpm tauri build
@@ -155,8 +154,7 @@ Common causes:
 
 ### Version mismatch
 
-Run `pnpm check:version` to see which file differs, and fix it. Delete the tag and
-push it again once the files match.
+Run `pnpm check:version` to identify the mismatch. Correct it before tagging. If a version is already public, publish the correction under a new version.
 
 ## Future Improvements
 

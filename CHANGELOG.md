@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.13.0] - Unreleased
+## [1.13.0] - 2026-12-16
 
 ### ⚠️ Before You Update
 

@@ -4,9 +4,9 @@ This project started as a fork of [novincode/dlman](https://github.com/novincode
 and is becoming an independent app with its own name, look and release
 channels. This document tracks the plan and the decisions made so far.
 
-## Migration status (2026-12-13)
+## Migration status (2026-12-16)
 
-FDownly uses [feguino/fdownly](https://github.com/feguino/fdownly)for source, issues and releases. This is a separate repository. Old links and existing installations may still point to the previous release feed.
+FDownly uses [feguino/fdownly](https://github.com/feguino/fdownly) for source, issues and releases. This is a separate repository. Old links and existing installations may still point to the previous release feed.
 
 - The CLI is `fdownly`. Rust crates use the fdownly- prefix and workspace packages use @fdownly.
 - Desktop, Microsoft Store, extension and website icons have been updated.
@@ -24,7 +24,7 @@ The CLI now defaults to the fdownly folder. To access an existing profile, use a
 
 - [x] Preserve the original Novin Code copyright notice alongside any fork attribution.
 - [ ] Review the full Git history and files before publishing main. Configure Actions and release credentials in the destination repository.
-- [ ] Test upgrades from 1.13.0 with saved queues, browser pairing and existing links. Document the manual upgrade path for users on the old feed.
+- [ ] Test migration from DLMan to FDownly 1.13.0 with saved queues, browser pairing and existing links. Document the manual upgrade path for users on the old feed.
 - [ ] Verify the Firefox listing, Partner Center identity, DNS, HTTPS and sponsorship accounts.
 - [ ] Follow [the release guide](RELEASE.md) and verify the download links after publishing.
 

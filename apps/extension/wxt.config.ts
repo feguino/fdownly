@@ -1,5 +1,6 @@
 import { defineConfig } from 'wxt';
 import react from '@vitejs/plugin-react';
+import { version } from './package.json';
 import fs from 'fs';
 import path from 'path';
 
@@ -43,7 +44,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'FDownly - Download Manager',
     description: 'Intercept browser downloads and send them to FDownly desktop app for faster, resumable downloads with queue management.',
-    version: '1.13.0',
+    version: version.split('-')[0],
     // Firefox-specific settings - REQUIRED for Firefox Add-ons
     browser_specific_settings: {
       gecko: {

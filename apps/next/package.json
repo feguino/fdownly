@@ -7,7 +7,7 @@
 		"codegen": "node --import tsx scripts/generate-code-blocks.mts",
 		"prebuild": "node --import tsx scripts/generate-code-blocks.mts",
 		"build": "next build",
-		"start": "next start",
+		"start": "node scripts/serve-static.mjs",
 		"lint": "eslint src",
 		"serve": "node scripts/serve-static.mjs",
 		"screenshots": "node scripts/capture-app-screenshots.mjs"

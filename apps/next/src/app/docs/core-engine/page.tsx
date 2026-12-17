@@ -5,7 +5,6 @@ import { createMetadata } from "@/data/seo";
 import { LocalLink as Link } from "@/components/local-link";
 import {
   IconBrandRust,
-  IconBolt,
   IconDatabase,
   IconRefresh,
   IconClock,
@@ -16,7 +15,6 @@ import {
   IconPlayerPause,
   IconPlayerPlay,
   IconAlertTriangle,
-  IconArrowRight,
 } from "@/components/icons";
 
 export const metadata = createMetadata({

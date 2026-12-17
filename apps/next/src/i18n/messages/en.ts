@@ -54,7 +54,6 @@ export const en = {
     loading: "Loading…",
     terminal: "Terminal",
     screenshotTitle: "FDownly – Download Manager",
-    preview: "Version 1.13.0 preview",
   },
   home: {
     hero: {

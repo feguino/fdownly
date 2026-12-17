@@ -104,9 +104,9 @@ English, Spanish, French, Russian, Persian (فارسی) and Simplified Chinese (
 
 ## Download
 
-> **No release has been published from this repository yet.** Until the first one, [build FDownly from source](#build-from-source).
+**FDownly 1.13.0** (December 16, 2026) includes the browser extension. Open **Settings → Browser Integration** to load and pair it. If switching from DLMan, read the [migration notes](docs/REBRANDING.md).
 
-Releases will appear on the [Releases page](https://github.com/feguino/fdownly/releases) in these formats:
+Choose your platform on the [Releases page](https://github.com/feguino/fdownly/releases).
 
 | Platform | Files |
 |----------|-------|
@@ -120,7 +120,7 @@ Installation steps are in the [Install Guide](docs/INSTALL.md).
 
 ### Build from source
 
-You need [Node.js](https://nodejs.org/) 20+, [pnpm](https://pnpm.io/) 9+, [Rust](https://rustup.rs/) 1.95+ and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
+You need [Node.js](https://nodejs.org/) 24, [pnpm](https://pnpm.io/) 9+, [Rust](https://rustup.rs/) 1.95+ and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
 
 ```bash
 git clone https://github.com/feguino/fdownly.git

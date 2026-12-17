@@ -50,6 +50,9 @@ jobs:
       - name: Build Firefox extension
         run: pnpm --filter @fdownly/extension run build:firefox
       
+      - name: Check generated manifests
+        run: node scripts/check-extension-manifests.mjs
+
       - name: Get version
         id: version
         run: |

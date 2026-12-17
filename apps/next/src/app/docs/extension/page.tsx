@@ -154,7 +154,7 @@ export default function ExtensionDocsPage() {
         Open <code>chrome://extensions</code>, <code>edge://extensions</code> or <code>brave://extensions</code>.
         Enable Developer mode, choose <strong>Load unpacked</strong> and select the <code>chrome-mv3</code> folder.
       </p>
-      <h3>Firefox</h3>
+      <h3>Firefox 109 or later</h3>
       <p>
         Open <code>about:debugging#/runtime/this-firefox</code>, choose <strong>Load Temporary Add-on</strong> and
         select <code>firefox-mv2/manifest.json</code>. Firefox removes temporary extensions on restart.

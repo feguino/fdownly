@@ -50,7 +50,6 @@ export const es: Messages = {
     loading: "Cargando…",
     terminal: "Terminal",
     screenshotTitle: "FDownly – Gestor de descargas",
-    preview: "Vista previa de la versión 1.13.0",
   },
   home: {
     hero: {

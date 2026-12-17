@@ -233,6 +233,11 @@ export function DownloadSection({ release, forOS, compact = false }: DownloadSec
                 {t.home.extension.setup}
               </LocalLink>
             </p>
+            {extensions.some((ext) => !ext.asset) && (
+              <a href={siteConfig.github.releases} className="text-sm text-primary underline">
+                {t.footer.releases}
+              </a>
+            )}
             <div className="grid gap-2 sm:grid-cols-2">
               {extensions.filter((ext) => ext.asset).map((ext, i) => {
                 const Icon = ext.browser.includes("Firefox")

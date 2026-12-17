@@ -1,7 +1,6 @@
 # Installation
 
-> No release has been published from this repository yet. Until then, build the
-> installers yourself: see [Development](DEVELOPMENT.md).
+FDownly 1.13.0 (December 16, 2026) uses a separate profile. See the [migration notes](REBRANDING.md) before switching from DLMan. For source builds, see [Development](DEVELOPMENT.md).
 
 Download from [Releases](https://github.com/feguino/fdownly/releases). Each release
 has a `SHA256SUMS.txt` file to check your download against.

@@ -50,7 +50,6 @@ export const fr: Messages = {
     loading: "Chargement…",
     terminal: "Terminal",
     screenshotTitle: "FDownly – Gestionnaire de téléchargements",
-    preview: "Aperçu de la version 1.13.0",
   },
   home: {
     hero: {
