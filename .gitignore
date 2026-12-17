@@ -66,3 +66,6 @@ apps/extension/*.zip
 
 # Temporary working notes
 docs/tmp/
+
+# Wrangler
+.wrangler/
