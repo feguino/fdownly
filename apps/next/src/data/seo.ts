@@ -17,7 +17,7 @@ interface SeoOptions {
 }
 
 /** A trailing slash, as the static export writes every page. */
-function pageUrl(locale: Locale, path: string): string {
+export function pageUrl(locale: Locale, path: string): string {
   const href = localeHref(locale, path || "/");
   return `${siteConfig.url}${href.endsWith("/") ? href : `${href}/`}`;
 }
@@ -27,7 +27,7 @@ export function createMetadata({
   title,
   description,
   path = "",
-  ogImage = "/icon.png",
+  ogImage = "/og.png",
 }: SeoOptions = {}): Metadata {
   const t = getMessages(locale);
   const fullTitle = title ? `${title} — ${siteConfig.name}` : t.meta.homeTitle;
@@ -54,11 +54,11 @@ export function createMetadata({
       url,
       siteName: siteConfig.name,
       locale: localeTags[locale].replace("-", "_"),
-      images: [{ url: ogImage, width: 256, height: 256 }],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: fullTitle }],
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: fullTitle,
       description: desc,
       images: [ogImage],
