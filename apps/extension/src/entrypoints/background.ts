@@ -493,6 +493,16 @@ export default defineBackground(() => {
         return;
       }
 
+      // Some links give the file only to the browser (a POST, a one-time link,
+      // a session the app cannot use) and a web page to the app.
+      const cookies = await getCookiesForUrl(url);
+      if (!(await getFDownlyClient().canFetch({ url, referrer: downloadItem.referrer, cookies }))) {
+        console.log('[FDownly] Only the browser gets this file, using browser download');
+        return;
+      }
+      // A small file may be saved by now: do not offer it a second time.
+      if (!(await isInProgress(downloadItem.id))) return;
+
       // The browser keeps downloading until FDownly has accepted the file, so a
       // refused request never loses it.
       if (!(await sendToFDownly(url, downloadItem.referrer, downloadItem.filename))) return;
@@ -503,11 +513,15 @@ export default defineBackground(() => {
     });
   }
 
+  async function isInProgress(id: number): Promise<boolean> {
+    const [item] = await browser.downloads.search({ id });
+    return item?.state === 'in_progress';
+  }
+
   /** Cancel a download FDownly took over. One that already finished is kept. */
   async function dropBrowserDownload(id: number) {
     try {
-      const [item] = await browser.downloads.search({ id });
-      if (item?.state !== 'in_progress') return;
+      if (!(await isInProgress(id))) return;
       await browser.downloads.cancel(id);
       await browser.downloads.erase({ id });
     } catch (error) {

@@ -405,6 +405,19 @@ export class FDownlyClient {
   }
 
   /**
+   * Does the link give the app the file too, not a sign-in page? Only a clear
+   * no counts: older apps cannot answer.
+   */
+  async canFetch(request: ShowDialogRequest): Promise<boolean> {
+    try {
+      const answer = await this.httpRequest<{ can_fetch?: boolean }>('POST', '/api/can-fetch', request);
+      return answer.can_fetch !== false;
+    } catch {
+      return true;
+    }
+  }
+
+  /**
    * Open the Add Torrent dialog in the desktop app for a magnet link.
    * Nothing downloads until the user confirms there.
    */

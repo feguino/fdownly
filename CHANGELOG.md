@@ -5,6 +5,7 @@
 ### 🐛 Bug Fixes
 
 - Downloads from sites that need a sign-in, such as SharePoint and OneDrive, no longer show the sign-in page (`download.aspx`) instead of the file. The link check now uses the browser's cookies and referrer, as the download does.
+- The extension asks the app whether it can get the file before handing it over. If the site gives the app a web page or refuses it, the download stays in the browser and no dialog opens. Files the browser has already saved are not offered again.
 - Cookies from the browser are no longer sent when the link in the New Download dialog is changed to another site.
 
 ## [1.13.0] - 2026-12-16

@@ -15,9 +15,11 @@ interface Item {
 }
 
 const calls: string[] = [];
-const app = { running: true, dialogStatus: 200 };
+const app = { running: true, dialogStatus: 200, canFetch: true, canFetchStatus: 200 };
 /** State of the browser's download by the time FDownly has answered. */
 let browserState = 'in_progress';
+/** Its state once the file has been offered. */
+let stateAfterOffer: string | undefined;
 let onCreated: ((item: Item) => Promise<void>) | undefined;
 
 const event = { addListener: () => {} };
@@ -61,8 +63,12 @@ beforeAll(async () => {
   );
   vi.stubGlobal('fetch', async (url: string) => {
     if (!app.running) throw new Error('connection refused');
+    if (url.endsWith('/api/can-fetch')) {
+      return new Response(JSON.stringify({ can_fetch: app.canFetch }), { status: app.canFetchStatus });
+    }
     if (!url.endsWith('/api/show-dialog')) return new Response('{}');
     calls.push('offer');
+    browserState = stateAfterOffer ?? browserState;
     return new Response(JSON.stringify({ success: true }), { status: app.dialogStatus });
   });
 
@@ -76,7 +82,10 @@ beforeEach(() => {
   calls.length = 0;
   app.running = true;
   app.dialogStatus = 200;
+  app.canFetch = true;
+  app.canFetchStatus = 200;
   browserState = 'in_progress';
+  stateAfterOffer = undefined;
 });
 
 const zip: Item = { id: 1, url: 'https://example.com/a.zip', mime: 'application/zip' };
@@ -122,8 +131,30 @@ describe('download interception', () => {
     },
   );
 
-  it('keeps a file the browser finished in the meantime', async () => {
+  it('leaves a file to the browser when the app would get a web page', async () => {
+    app.canFetch = false;
+    await onCreated!({
+      id: 5,
+      url: 'https://example-my.sharepoint.com/personal/a/_layouts/15/download.aspx?UniqueId=1',
+      mime: 'application/octet-stream',
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it('works with an app that has no such check', async () => {
+    app.canFetchStatus = 404;
+    await onCreated!(zip);
+    expect(calls).toEqual(['offer', 'cancel', 'erase']);
+  });
+
+  it('does not offer a file the browser already saved', async () => {
     browserState = 'complete';
+    await onCreated!(zip);
+    expect(calls).toEqual([]);
+  });
+
+  it('keeps a file the browser finished in the meantime', async () => {
+    stateAfterOffer = 'complete';
     await onCreated!(zip);
     expect(calls).toEqual(['offer']);
   });
