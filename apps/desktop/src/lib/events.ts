@@ -55,8 +55,14 @@ async function updateAppBadge() {
 let pendingDropUrls: string[] = [];
 // Store for clipboard URLs to pass to dialog
 let pendingClipboardUrls: string[] = [];
-// Store for cookies passed from browser extension
-let pendingCookies: string | undefined = undefined;
+/** What the browser sends with a link. Only for the site of `url`. */
+export interface BrowserSession {
+  url: string;
+  cookies?: string;
+  referrer?: string;
+}
+// Store for the session passed from browser extension
+let pendingSession: BrowserSession | undefined = undefined;
 // Store for media metadata from browser extension (HLS/DASH streaming)
 let pendingMediaMeta: {
   protocol: string;
@@ -86,14 +92,23 @@ export function setPendingClipboardUrls(urls: string[]) {
   pendingClipboardUrls = urls;
 }
 
-export function getPendingCookies(): string | undefined {
-  const cookies = pendingCookies;
-  pendingCookies = undefined;
-  return cookies;
+export function getPendingSession(): BrowserSession | undefined {
+  const session = pendingSession;
+  pendingSession = undefined;
+  return session;
 }
 
-export function setPendingCookies(cookies: string | undefined) {
-  pendingCookies = cookies;
+export function setPendingSession(session: BrowserSession | undefined) {
+  pendingSession = session;
+}
+
+/** The session if it belongs to `url`: the link can be edited in the dialog. */
+export function sessionFor(session: BrowserSession | undefined, url: string): BrowserSession | undefined {
+  try {
+    return session && new URL(session.url).origin === new URL(url.trim()).origin ? session : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function getPendingMediaMeta() {
@@ -383,12 +398,16 @@ export function setupEventListeners(): () => void {
         if (typeof payload === 'string') {
           // Legacy: plain URL string
           setPendingClipboardUrls([payload]);
-          setPendingCookies(undefined);
+          setPendingSession(undefined);
           setPendingMediaMeta(undefined);
         } else if (typeof payload === 'object' && payload.url) {
           // Structured payload from browser extension
           setPendingClipboardUrls([payload.url]);
-          setPendingCookies(payload.cookies);
+          setPendingSession({
+            url: payload.url,
+            cookies: payload.cookies ?? undefined,
+            referrer: payload.referrer ?? undefined,
+          });
           // Store media metadata if this is an HLS/DASH stream
           if (payload.media_protocol && payload.media_protocol !== 'direct') {
             setPendingMediaMeta({

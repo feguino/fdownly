@@ -64,6 +64,7 @@ pub async fn add_download(
     probed_info: Option<ProbedInfo>,
     start_later: Option<bool>,
     cookies: Option<String>,
+    referrer: Option<String>,
     checksum: Option<String>,
     mirrors: Option<Vec<String>>,
 ) -> Result<Download, String> {
@@ -104,6 +105,9 @@ pub async fn add_download(
             // finish before its name, hash and mirrors are known.
             let mut download = core.add_download(&url, target.destination, target.queue_id, target.category_id, cookies.clone(), false).await?;
             let id = download.id;
+            if let Some(referrer) = &referrer {
+                download = core.set_download_referrer(id, referrer).await?;
+            }
             if checksum.is_some() {
                 download = core.set_download_checksum(id, checksum).await?;
             }
@@ -419,6 +423,22 @@ pub async fn update_download(
 pub async fn get_downloads(state: State<'_, AppState>) -> Result<Vec<Download>, String> {
     state
         .with_core_async(|core| async move { core.get_all_downloads().await })
+        .await
+}
+
+/// Probe the link of the New Download dialog, with the browser's session for it
+/// when the extension sent one.
+#[tauri::command]
+pub async fn probe_link(
+    state: State<'_, AppState>,
+    url: String,
+    cookies: Option<String>,
+    referrer: Option<String>,
+) -> Result<LinkInfo, String> {
+    state
+        .with_core_async(|core| async move {
+            Ok(core.probe_link(&url, cookies.as_deref(), referrer.as_deref()).await)
+        })
         .await
 }
 

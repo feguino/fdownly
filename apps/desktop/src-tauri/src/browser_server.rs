@@ -33,7 +33,7 @@ use axum::{
     Router,
 };
 use chrono::{DateTime, Utc};
-use fdownly_core::FDownlyCore;
+use fdownly_core::{referrer_for, FDownlyCore};
 use fdownly_types::{
     CoreEvent, Download, DownloadStatus, MediaDownloadRequest, MediaDownloadResponse, MediaProtocol, Queue,
 };
@@ -68,6 +68,12 @@ pub struct ShowDialogRequest {
     pub referrer: Option<String>,
     pub filename: Option<String>,
     pub cookies: Option<String>,
+}
+
+/// Whether the app gets the file the browser is downloading
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CanFetchResponse {
+    pub can_fetch: bool,
 }
 
 /// Request to show the batch download dialog (multiple URLs)
@@ -435,6 +441,8 @@ impl BrowserServer {
             .route("/pair", post(handle_pair))
             // Dialog endpoints — extension sends URLs, app shows dialogs
             .route("/api/show-dialog", post(handle_show_dialog))
+            // Asked first for a download the browser already started
+            .route("/api/can-fetch", post(handle_can_fetch))
             .route("/api/show-dialog/batch", post(handle_show_batch_dialog))
             // A magnet link clicked in the browser: opens Add Torrent
             .route("/api/torrent", post(handle_open_torrent))
@@ -526,6 +534,22 @@ async fn handle_pair(
     }
 }
 
+/// POST /api/can-fetch — does the link give the app the file, or a sign-in
+/// page? If not, the extension leaves the download to the browser.
+async fn handle_can_fetch(
+    State(state): axum::extract::State<SharedState>,
+    axum::Json(req): axum::Json<ShowDialogRequest>,
+) -> axum::Json<CanFetchResponse> {
+    let Some(url) = valid_download_url(&req.url) else {
+        return axum::Json(CanFetchResponse { can_fetch: false });
+    };
+    let referrer = req.referrer.as_deref().and_then(|r| referrer_for(&url, r));
+    // Cloned: the site may take seconds to answer.
+    let core = state.read().await.core.clone();
+    let can_fetch = core.can_fetch(&url, req.cookies.as_deref(), referrer.as_deref()).await;
+    axum::Json(CanFetchResponse { can_fetch })
+}
+
 /// POST /api/show-dialog — single download dialog
 async fn handle_show_dialog(
     State(state): axum::extract::State<SharedState>,
@@ -551,6 +575,9 @@ async fn handle_show_dialog(
     } else {
         None
     };
+    if media_protocol.is_none() {
+        req.referrer = req.referrer.as_deref().and_then(|r| referrer_for(&req.url, r));
+    }
 
     // Emit event to frontend with the full request (url, referrer, filename, cookies)
     let payload = serde_json::json!({

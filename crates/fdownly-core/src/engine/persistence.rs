@@ -407,6 +407,16 @@ impl DownloadDatabase {
         Ok(())
     }
 
+    /// Remember the page a download came from, sent as its `Referer`.
+    pub async fn set_referrer(&self, id: Uuid, referrer: &str) -> Result<(), FDownlyError> {
+        sqlx::query("UPDATE downloads SET referrer = ? WHERE id = ?")
+            .bind(referrer)
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     /// Remember the folder a download's parts are in.
     pub async fn set_temp_dir(&self, id: Uuid, dir: &std::path::Path) -> Result<(), FDownlyError> {
         let dir = dir.to_string_lossy().to_string();

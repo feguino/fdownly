@@ -1031,7 +1031,10 @@ impl DownloadTask {
         // An error page's headers say nothing about the file: a 503 with
         // `Content-Length: 0` used to set the size to 0. Nor does a refused HEAD
         // mean the file is: pre-signed links answer it with 403. GET decides.
-        let head = response.as_ref().filter(|r| r.status().is_success());
+        // It also decides when HEAD is answered with a web page.
+        let head = response
+            .as_ref()
+            .filter(|r| r.status().is_success() && !super::http_client::is_web_page(r.headers()));
         let ok = head.is_some();
         let mut supports_range = false;
         

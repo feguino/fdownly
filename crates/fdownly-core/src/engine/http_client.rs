@@ -89,6 +89,34 @@ pub(crate) async fn send_head(request: reqwest::RequestBuilder) -> Result<Option
     }
 }
 
+/// The answer is a web page to show, such as a sign-in form, not a file.
+pub(crate) fn is_web_page(headers: &reqwest::header::HeaderMap) -> bool {
+    let html = headers.get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|t| {
+        let t = t.trim_start().to_ascii_lowercase();
+        t.starts_with("text/html") || t.starts_with("application/xhtml+xml")
+    });
+    // Not decoded: names may hold bytes that are not ASCII.
+    let attachment = headers.contains_key(reqwest::header::CONTENT_DISPOSITION);
+    html && !attachment
+}
+
+/// The `Referer` a browser sends by default: the whole address within a site,
+/// only the origin to another one, nothing from https to http.
+pub fn referrer_for(url: &str, referrer: &str) -> Option<String> {
+    let target = url::Url::parse(url).ok()?;
+    let mut from = url::Url::parse(referrer).ok().filter(|u| matches!(u.scheme(), "http" | "https"))?;
+    if from.scheme() == "https" && target.scheme() != "https" {
+        return None;
+    }
+    if from.origin() != target.origin() {
+        return Some(format!("{}/", from.origin().ascii_serialization()));
+    }
+    from.set_fragment(None);
+    let _ = from.set_username("");
+    let _ = from.set_password(None);
+    Some(from.to_string())
+}
+
 /// The client in use, replaced when the proxy changes. Downloads that are
 /// running keep the one they started with.
 #[derive(Clone)]

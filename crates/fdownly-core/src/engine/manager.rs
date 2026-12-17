@@ -7,7 +7,7 @@
 
 use crate::engine::download_task::{candidate_cache_dirs, resolve_segment_cache_dir};
 use crate::engine::http_client::HttpClient;
-use crate::engine::{DownloadDatabase, DownloadTask, RateLimiter};
+use crate::engine::{same_origin, DownloadDatabase, DownloadTask, RateLimiter};
 use crate::error::FDownlyError;
 use fdownly_types::{CoreEvent, Download, DownloadStatus, LinkInfo, TempStorageSettings};
 use reqwest::Client;
@@ -146,7 +146,15 @@ impl DownloadManager {
     /// Probe a URL for metadata
     /// Uses HEAD request first, falls back to partial GET if HEAD doesn't return size
     /// (some servers like GitHub don't return Content-Length for HEAD on redirected downloads)
-    pub async fn probe_url(&self, url: &url::Url) -> Result<LinkInfo, FDownlyError> {
+    ///
+    /// `cookies` and `referrer` come from the browser; without them a site that
+    /// needs a sign-in describes its sign-in page instead of the file.
+    pub async fn probe_url(
+        &self,
+        url: &url::Url,
+        cookies: Option<&str>,
+        referrer: Option<&str>,
+    ) -> Result<LinkInfo, FDownlyError> {
         // The part after # is not sent to the server, and can be a secret key.
         info!("Probing URL: {}", url.as_str().split('#').next().unwrap_or_default());
         
@@ -166,12 +174,24 @@ impl DownloadManager {
                 requires_auth: false,
             });
         }
+        let with_session = |mut request: reqwest::RequestBuilder, target: &str| {
+            if let Some(cookies) = cookies.filter(|_| same_origin(url.as_str(), target)) {
+                request = request.header(reqwest::header::COOKIE, cookies);
+            }
+            if let Some(referrer) = referrer {
+                request = request.header(reqwest::header::REFERER, referrer);
+            }
+            request
+        };
         // Try HEAD first
-        let response = super::http_client::send_head(client.head(url.as_str())).await?;
+        let response = super::http_client::send_head(with_session(client.head(url.as_str()), url.as_str())).await?;
         
         // Some servers refuse HEAD (pre-signed links answer 403) but serve the
         // file: the headers of an error page are not the file's, so ask with GET.
-        let head_ok = response.as_ref().is_some_and(|r| r.status().is_success());
+        // Others answer HEAD with a web page.
+        let head_ok = response
+            .as_ref()
+            .is_some_and(|r| r.status().is_success() && !super::http_client::is_web_page(r.headers()));
         let header = |name: reqwest::header::HeaderName| {
             let headers = response.as_ref().filter(|_| head_ok)?.headers();
             headers.get(name).and_then(|v| v.to_str().ok()).map(str::to_string)
@@ -189,8 +209,7 @@ impl DownloadManager {
         // This is needed for GitHub releases and similar CDNs
         if size.is_none() {
             info!("HEAD ({:?}) didn't return a size, trying partial GET...", response.as_ref().map(|r| r.status()));
-            match client
-                .get(&final_url)
+            match with_session(client.get(&final_url), &final_url)
                 .header(reqwest::header::RANGE, "bytes=0-0")
                 .send()
                 .await

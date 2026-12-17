@@ -231,6 +231,7 @@ pub fn run() {
             commands::delete_download,
             commands::update_download,
             commands::get_downloads,
+            commands::probe_link,
             commands::probe_links,
             commands::start_media_download,
             // Package commands

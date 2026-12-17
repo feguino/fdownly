@@ -51,7 +51,7 @@ import { useUIStore } from '@/stores/ui';
 import { useQueuesArray, useQueueStore, translateQueueName } from '@/stores/queues';
 import { useDownloadStore } from '@/stores/downloads';
 import { useCategoryStore, translateCategoryName } from '@/stores/categories';
-import { getPendingClipboardUrls, getPendingDropUrls, getPendingCookies, getPendingMediaMeta } from '@/lib/events';
+import { getPendingClipboardUrls, getPendingDropUrls, getPendingSession, getPendingMediaMeta, sessionFor, type BrowserSession } from '@/lib/events';
 import { getDefaultBasePath, getCategoryDownloadPath, detectCategoryFromFilename } from '@/lib/download-path';
 import type { LinkInfo, Download as DownloadType } from '@/types';
 import { ALGORITHM_LABEL, parseChecksum } from '@/lib/checksum';
@@ -112,8 +112,8 @@ export function NewDownloadDialog() {
   const pathCustomizedRef = useRef(false);
   // Trigger to force re-probe when dialog opens (even with same URL)
   const [probeTrigger, setProbeTrigger] = useState(0);
-  // Browser cookies passed from extension for session-based auth
-  const [browserCookies, setBrowserCookies] = useState<string | undefined>(undefined);
+  // Cookies and referrer from the extension, for sites that need a sign-in
+  const [browserSession, setBrowserSession] = useState<BrowserSession | undefined>(undefined);
   // Optional expected hash (DL-004)
   const [checksumText, setChecksumText] = useState('');
   // Optional mirror URLs (issue #23), one per line
@@ -161,9 +161,8 @@ export function NewDownloadDialog() {
     const dropUrls = getPendingDropUrls();
     const pendingUrls = clipboardUrls.length > 0 ? clipboardUrls : dropUrls;
     
-    // Check for pending cookies from browser extension
-    const cookies = getPendingCookies();
-    setBrowserCookies(cookies);
+    // Check for a pending session from browser extension
+    setBrowserSession(getPendingSession());
     
     // Check for media metadata (HLS/DASH streaming)
     const meta = getPendingMediaMeta();
@@ -303,9 +302,13 @@ export function NewDownloadDialog() {
         setProbeError(null);
         setRequiresAuth(false);
 
-        const results = await invoke<LinkInfo[]>('probe_links', { urls: [url] });
+        const session = sessionFor(browserSession, url);
+        const info = await invoke<LinkInfo>('probe_link', {
+          url,
+          cookies: session?.cookies,
+          referrer: session?.referrer,
+        });
         if (cancelled) return;
-        const info = results[0];
 
         if (info?.error) {
           setProbeError(info.error);
@@ -356,7 +359,7 @@ export function NewDownloadDialog() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [url, probeTrigger, updateCategoryFromFilename, showNewDownloadDialog, mediaMeta, t]);
+  }, [url, probeTrigger, updateCategoryFromFilename, showNewDownloadDialog, mediaMeta, browserSession, t]);
 
   const handlePasteFromClipboard = useCallback(async () => {
     try {
@@ -461,6 +464,7 @@ export function NewDownloadDialog() {
     // The backend will emit events (DownloadAdded, DownloadStatusChanged) that update the store
     // We just need to swap our temp ID for the real one
     if (isTauri()) {
+      const session = sessionFor(browserSession, url);
       try {
         if (mediaMeta && (mediaMeta.protocol === 'hls' || mediaMeta.protocol === 'dash')) {
           // HLS/DASH streaming — call the dedicated media download command
@@ -473,7 +477,7 @@ export function NewDownloadDialog() {
             variant_index: mediaMeta.variant_index ?? null,
             filename: filenameToUse || null,
             page_title: mediaMeta.page_title || null,
-            cookies: browserCookies || null,
+            cookies: session?.cookies || null,
             referrer: mediaMeta.referrer || (url !== mediaMeta.master_url ? url : null),
             start_later: startLater,
           });
@@ -492,7 +496,8 @@ export function NewDownloadDialog() {
             category_id: categoryId || undefined,
             probed_info: probedInfo,
             start_later: startLater,
-            cookies: browserCookies || undefined,
+            cookies: session?.cookies || undefined,
+            referrer: session?.referrer || undefined,
             checksum: checksum?.ok ? `${checksum.algorithm}:${checksum.hex}` : undefined,
             mirrors: mirrorUrls.length > 0 ? mirrorUrls : undefined,
           });
@@ -512,7 +517,7 @@ export function NewDownloadDialog() {
         toast.error(t('toasts.addDownloadFailed'), { description: errorMsg });
       }
     }
-  }, [url, destination, queueId, categoryId, filename, customFilename, filenameEdited, fileSize, browserCookies, mediaMeta, checksum, checksumInvalid, mirrorUrls, addDownload, removeDownload, setShowNewDownloadDialog, rememberPathForCategory, updateCategory, selectedCategoryId, setSelectedCategory, setFilter, setSelectedQueue, selectedQueueId, t]);
+  }, [url, destination, queueId, categoryId, filename, customFilename, filenameEdited, fileSize, browserSession, mediaMeta, checksum, checksumInvalid, mirrorUrls, addDownload, removeDownload, setShowNewDownloadDialog, rememberPathForCategory, updateCategory, selectedCategoryId, setSelectedCategory, setFilter, setSelectedQueue, selectedQueueId, t]);
 
   const formatFileSize = (bytes: number) => {
     if (bytes >= 1024 * 1024 * 1024) {

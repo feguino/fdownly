@@ -628,6 +628,73 @@ async fn unanswered_head_falls_back_to_get() {
     assert_eq!((info.error, info.size, info.resumable), (None, Some(body.len() as u64), true));
 }
 
+async fn core(h: &Harness) -> crate::FDownlyCore {
+    let store = Arc::new(crate::secrets::MemoryStore::new());
+    crate::FDownlyCore::with_secret_store(h.dir.join("core"), store).await.unwrap()
+}
+
+/// SharePoint and others send a sign-in page to anyone but the browser.
+#[tokio::test]
+async fn links_behind_a_sign_in_use_the_browser_session() {
+    let body = pattern(5000);
+    let mut cfg = ServerConfig::new(body.clone());
+    cfg.login_cookie = Some("FedAuth=1");
+    let server = TestServer::start(cfg).await;
+    let mut h = Harness::new(&server.url).await;
+    let core = core(&h).await;
+
+    let page = core.probe_link(&server.url, None, None).await;
+    assert!(page.content_type.unwrap().starts_with("text/html"));
+    assert!(!core.can_fetch(&server.url, None, None).await);
+
+    let (cookies, referrer) = (Some("FedAuth=1"), Some("http://127.0.0.1/library"));
+    let file = core.probe_link(&server.url, cookies, referrer).await;
+    assert_eq!((file.error, file.size, file.content_type), (None, Some(5000), None));
+    assert!(core.can_fetch(&server.url, cookies, referrer).await);
+    assert!(server.requests().iter().rev().take(2).all(|r| r.referer.as_deref() == referrer));
+
+    h.download.cookies = cookies.map(str::to_string);
+    h.run(1, 0).await.unwrap();
+    h.assert_completed_exactly(&body);
+}
+
+#[tokio::test]
+async fn a_web_page_in_answer_to_head_is_not_the_file() {
+    let body = pattern(3 * MIB);
+    let mut cfg = ServerConfig::new(body.clone());
+    cfg.head_page = true;
+    let server = TestServer::start(cfg).await;
+    let mut h = Harness::new(&server.url).await;
+    let info = core(&h).await.probe_link(&server.url, None, None).await;
+    assert_eq!((info.size, info.content_type), (Some(body.len() as u64), None));
+    h.run(4, 0).await.unwrap();
+    h.assert_completed_exactly(&body);
+}
+
+#[tokio::test]
+async fn only_a_clear_refusal_keeps_a_download_in_the_browser() {
+    let mut cfg = ServerConfig::new(pattern(10));
+    cfg.fail_statuses = vec![403, 404, 410, 429, 503];
+    let server = TestServer::start(cfg).await;
+    let h = Harness::new(&server.url).await;
+    let core = core(&h).await;
+    let mut answers = Vec::new();
+    for _ in 0..6 {
+        answers.push(core.can_fetch(&server.url, None, None).await);
+    }
+    assert_eq!(answers, [false, false, false, true, true, true]);
+}
+
+#[test]
+fn referrers_to_other_sites_hold_only_the_origin() {
+    use super::http_client::referrer_for;
+    let page = "https://u:p@a.test/list?token=1#top";
+    assert_eq!(referrer_for("https://a.test/f", page).as_deref(), Some("https://a.test/list?token=1"));
+    assert_eq!(referrer_for("https://b.test/f", page).as_deref(), Some("https://a.test/"));
+    assert_eq!(referrer_for("http://a.test/f", page), None);
+    assert_eq!(referrer_for("https://a.test/f", "chrome-extension://x/y"), None);
+}
+
 /// A MEGA file behind a server that plays both its API and its storage.
 async fn mega(body: &[u8], change: impl FnOnce(&mut ServerConfig)) -> (Harness, TestServer) {
     let (link, attributes, encrypted) = crate::share::encrypt_for_test("a.bin", body);

@@ -33,6 +33,10 @@ pub struct ServerConfig {
     /// Answer a GET whose address contains the first text with the second, as
     /// a web page (`URL` as above).
     pub pages: Vec<(&'static str, String)>,
+    /// Without this cookie every request gets a sign-in page.
+    pub login_cookie: Option<&'static str>,
+    /// Answer every HEAD with a web page.
+    pub head_page: bool,
     /// Wait before answering HEAD.
     pub head_delay_ms: u64,
     pub etag: Option<String>,
@@ -55,6 +59,8 @@ impl ServerConfig {
             head_status: None,
             post_answers: Vec::new(),
             pages: Vec::new(),
+            login_cookie: None,
+            head_page: false,
             head_delay_ms: 0,
             etag: None,
             last_modified: None,
@@ -74,6 +80,7 @@ pub struct LoggedRequest {
     pub authorization: Option<String>,
     pub proxy_authorization: Option<String>,
     pub cookie: Option<String>,
+    pub referer: Option<String>,
 }
 
 #[derive(Clone)]
@@ -157,10 +164,24 @@ impl TestServer {
             authorization: header("authorization"),
             proxy_authorization: header("proxy-authorization"),
             cookie: header("cookie"),
+            referer: header("referer"),
         });
 
         let mut cfg = self.config.lock().unwrap().clone();
         let total = cfg.body.len() as u64;
+
+        let signed_out = cfg.login_cookie.is_some_and(|c| header("cookie").as_deref() != Some(c));
+        if signed_out || (cfg.head_page && method == "HEAD") {
+            let page = "<html>Sign in</html>";
+            let mut resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                page.len()
+            );
+            if method != "HEAD" {
+                resp.push_str(page);
+            }
+            return stream.write_all(resp.as_bytes()).await;
+        }
 
         let page = cfg.pages.iter().find(|(part, _)| method == "GET" && path.contains(part));
         if let Some((_, page)) = page {

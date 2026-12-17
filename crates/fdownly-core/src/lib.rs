@@ -23,6 +23,7 @@ pub mod mirrors;
 pub mod dependencies;
 pub mod disk;
 mod engine;
+pub use engine::http_client::referrer_for;
 mod error;
 mod export;
 pub mod filename;
@@ -334,7 +335,7 @@ impl FDownlyCore {
         // already know the name (the New Download dialog) overwrite it anyway,
         // so this only costs a request on the path that would otherwise be wrong.
         if crate::filename::split_stem_ext(&filename).1.is_none() {
-            match self.download_manager.probe_url(&parsed_url).await {
+            match self.download_manager.probe_url(&parsed_url, cookies.as_deref(), None).await {
                 Ok(probed) if !probed.filename.trim().is_empty() => {
                     if probed.filename != filename {
                         info!(
@@ -401,6 +402,12 @@ impl FDownlyCore {
         let download = self.get_download(id).await?;
         self.emit(CoreEvent::DownloadUpdated { download: download.clone() });
         Ok(download)
+    }
+
+    /// Send `referrer` with the requests of a download that has not started.
+    pub async fn set_download_referrer(&self, id: Uuid, referrer: &str) -> Result<Download, FDownlyError> {
+        self.download_manager.db().set_referrer(id, referrer).await?;
+        self.get_download(id).await
     }
 
     /// Move a finished file to another folder. One with the same name there
@@ -936,34 +943,66 @@ impl FDownlyCore {
     /// Probe multiple URLs
     pub async fn probe_links(&self, urls: Vec<String>) -> Vec<LinkInfo> {
         let mut results = Vec::new();
-        
         for url in urls {
-            let info = match url::Url::parse(&url) {
-                Ok(parsed) => self.download_manager.probe_url(&parsed).await.unwrap_or_else(|e| LinkInfo {
-                    url: url.clone(),
-                    final_url: None,
-                    filename: "unknown".to_string(),
-                    size: None,
-                    content_type: None,
-                    resumable: false,
-                    requires_auth: false,
-                    error: Some(e.to_string()),
-                }),
-                Err(_) => LinkInfo {
-                    url: url.clone(),
-                    final_url: None,
-                    filename: "unknown".to_string(),
-                    size: None,
-                    content_type: None,
-                    resumable: false,
-                    requires_auth: false,
-                    error: Some("Invalid URL".to_string()),
-                },
-            };
-            results.push(info);
+            results.push(self.probe_link(&url, None, None).await);
         }
-        
         results
+    }
+
+    /// Probe one URL, with the cookies and referrer its browser has for it.
+    pub async fn probe_link(&self, url: &str, cookies: Option<&str>, referrer: Option<&str>) -> LinkInfo {
+        let probed = match url::Url::parse(url) {
+            Ok(parsed) => {
+                self.download_manager.probe_url(&parsed, cookies, referrer).await.map_err(|e| e.to_string())
+            }
+            Err(_) => Err("Invalid URL".to_string()),
+        };
+        probed.unwrap_or_else(|error| LinkInfo {
+            url: url.to_string(),
+            final_url: None,
+            filename: "unknown".to_string(),
+            size: None,
+            content_type: None,
+            resumable: false,
+            requires_auth: false,
+            error: Some(error),
+        })
+    }
+
+    /// Whether FDownly gets the file for a link the browser is downloading.
+    ///
+    /// Asked before the browser's download is given up. Some links work only
+    /// in the browser: the request was a POST, the link worked once, or the
+    /// site accepts only the browser's own session. Those answer with a web
+    /// page or a refusal. `true` when the answer says nothing about the link
+    /// (busy server, no connection): the download retries those.
+    pub async fn can_fetch(&self, url: &str, cookies: Option<&str>, referrer: Option<&str>) -> bool {
+        const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
+        if !url.starts_with("http") {
+            return true;
+        }
+        if let Some(link) = share::ShareLink::parse(url) {
+            return link.is_ok();
+        }
+        let Ok(client) = self.download_manager.client() else { return true };
+        let mut request = client.get(url).header(reqwest::header::RANGE, "bytes=0-0").timeout(TIMEOUT);
+        if let Some(cookies) = cookies {
+            request = request.header(reqwest::header::COOKIE, cookies);
+        }
+        if let Some(referrer) = referrer {
+            request = request.header(reqwest::header::REFERER, referrer);
+        }
+        if let Some((username, password)) = self.find_credentials_for_download(url).await {
+            request = request.basic_auth(username, Some(password));
+        }
+        match request.send().await {
+            Ok(response) => {
+                let status = response.status();
+                let refused = status.is_client_error() && !matches!(status.as_u16(), 408 | 416 | 429);
+                !(refused || status.is_success() && engine::http_client::is_web_page(response.headers()))
+            }
+            Err(_) => true,
+        }
     }
     
     /// Move downloads to a different queue
