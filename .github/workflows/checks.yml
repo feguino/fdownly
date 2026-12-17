@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -45,6 +46,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Archive refresh and release inventory tests
+        run: node --test scripts/archive-refresh.test.mjs scripts/check-release-assets.test.mjs
 
       - name: Extension tests
         run: pnpm --filter @fdownly/extension test

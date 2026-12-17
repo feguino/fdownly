@@ -17,7 +17,13 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+
   create-release:
+    needs: checks
     runs-on: ubuntu-latest
     outputs:
       release_id: ${{ steps.create-release.outputs.id }}
@@ -130,7 +136,7 @@ jobs:
           prerelease: ${{ steps.get_version.outputs.prerelease }}
 
   build-tauri:
-    needs: create-release
+    needs: [create-release, build-extension]
     strategy:
       fail-fast: false
       matrix:
@@ -209,6 +215,19 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Restore the same browser bundles used for the release ZIPs
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-bundles
+          path: apps/extension/dist
+
+      - name: Verify browser bundles
+        shell: bash
+        run: |
+          node scripts/check-extension-manifests.mjs
+          cd apps/extension/dist
+          sha256sum -c bundle-hashes.txt
+
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
         env:
@@ -217,7 +236,7 @@ jobs:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           projectPath: apps/desktop
           tauriScript: pnpm tauri
-          args: ${{ matrix.args }}
+          args: --config src-tauri/tauri.ci.conf.json ${{ matrix.args }}
 
       # Microsoft Store package: the same .exe, wrapped as an MSIX. It is kept
       # as a workflow artifact, not a release asset: it is unsigned (the Store
@@ -337,6 +356,18 @@ jobs:
             (cd "dist/$target" && zip -qr "../../fdownly-extension-${target%-*}-${TAG#v}.zip" .)
           done
 
+          cd dist
+          find chrome-mv3 firefox-mv2 -type f -exec sha256sum {} + > bundle-hashes.txt
+
+      - name: Share browser bundles with desktop builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-bundles
+          path: apps/extension/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload extensions to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -349,6 +380,7 @@ jobs:
     needs: [create-release, build-tauri, build-extension]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Publish SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -357,8 +389,9 @@ jobs:
           mkdir assets && cd assets
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --skip-existing
           rm -f SHA256SUMS.txt
+          node ../scripts/check-release-assets.mjs . "$TAG"
           sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
 
   # Runs only when every build worked. After a failure the release stays a

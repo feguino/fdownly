@@ -1,3 +1,4 @@
+import { archiveRefresh } from "@/lib/archive-refresh";
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useDownloadStore } from "@/stores/downloads";
@@ -122,9 +123,6 @@ function runPreviewTask(id: string) {
   }, 400);
 }
 
-// A slower scan must never replace a newer snapshot of the folder.
-let latestScan = 0;
-
 export const useExtractionStore = create<ExtractionState>()((set, get) => ({
   workspace: "downloads",
   sets: [],
@@ -140,24 +138,17 @@ export const useExtractionStore = create<ExtractionState>()((set, get) => ({
     if (enteringUnpack) void get().refreshSets().catch((err) => console.error("Archive scan failed", err));
   },
 
-  refreshSets: async () => {
-    const scan = ++latestScan;
-    set({ scanning: true });
-    try {
-      let sets: ArchiveSet[];
-      if (isTauri()) {
-        sets = await invoke<ArchiveSet[]>("get_archive_sets");
-      } else {
-        sets = detectArchiveSets(Array.from(useDownloadStore.getState().downloads.values())).map((s) => ({
-          ...s,
-          has_password: previewPasswords.has(s.key),
-        }));
-      }
-      if (scan === latestScan) set({ sets, setByDownload: indexSets(sets) });
-    } finally {
-      if (scan === latestScan) set({ scanning: false });
-    }
-  },
+  refreshSets: archiveRefresh(
+    async () => {
+      if (isTauri()) return invoke<ArchiveSet[]>("get_archive_sets");
+      return detectArchiveSets(Array.from(useDownloadStore.getState().downloads.values())).map((s) => ({
+        ...s,
+        has_password: previewPasswords.has(s.key),
+      }));
+    },
+    (sets) => set({ sets, setByDownload: indexSets(sets) }),
+    (scanning) => set({ scanning })
+  ),
 
   loadFromBackend: async () => {
     if (isTauri()) {

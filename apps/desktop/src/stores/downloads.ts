@@ -399,8 +399,21 @@ export async function loadDownloadsFromBackend(): Promise<void> {
   store.setDownloads([...saved, ...store.downloads.values()]);
 }
 
-// Selectors
+// Progress replaces only the affected rows. Reuse timestamps for unchanged rows
+// and the sorted result across repeated reads of the same Zustand snapshot.
+const createdTimes = new WeakMap<Download, number>();
+function createdTime(download: Download) {
+  const cached = createdTimes.get(download);
+  if (cached !== undefined) return cached;
+  const time = Date.parse(download.created_at);
+  createdTimes.set(download, time);
+  return time;
+}
+
+const filteredSnapshots = new WeakMap<DownloadState, DownloadWithProgress[]>();
 export const selectFilteredDownloads = (state: DownloadState) => {
+  const cached = filteredSnapshots.get(state);
+  if (cached) return cached;
   let downloads = Array.from(state.downloads.values());
 
   // Apply filter
@@ -451,8 +464,7 @@ export const selectFilteredDownloads = (state: DownloadState) => {
         comparison = progressA - progressB;
         break;
       case "date":
-        comparison =
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        comparison = createdTime(a) - createdTime(b);
         break;
       case "status":
         comparison = a.status.localeCompare(b.status);
@@ -461,6 +473,7 @@ export const selectFilteredDownloads = (state: DownloadState) => {
     return state.sortOrder === "asc" ? comparison : -comparison;
   });
 
+  filteredSnapshots.set(state, downloads);
   return downloads;
 };
 

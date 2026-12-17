@@ -389,6 +389,7 @@ export default defineContentScript({
       if (window.location.href !== lastHref) {
         lastHref = window.location.href;
         applyRules();
+        social?.refresh();
       }
     }, 1000);
 

@@ -62,12 +62,13 @@ git push https://github.com/feguino/fdownly.git v1.13.0
 
 The tag starts **Build and Release** (`.github/workflows/release.yml`):
 
+- Runs the reusable Checks workflow on the release commit. A failed check stops the release before draft creation.
 - Creates the release as a draft, which users do not see
 - Runs on: Windows, macOS (Intel & Apple Silicon), Linux
-- Builds the desktop app
+- Builds the two browser bundles once and shares their files and SHA-256 hashes with the desktop jobs. Each runner verifies them before Tauri embeds them. Local Tauri builds still build both extensions.
 - Creates platform-specific installers (`.msi`, `.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage`)
 - Builds the extension ZIPs: `fdownly-extension-chrome-X.Y.Z.zip`, `fdownly-extension-firefox-X.Y.Z.zip`
-- Uploads everything to the draft, with a `SHA256SUMS.txt` for every file
+- Checks the draft for nonempty installers, both DMG architectures, the AppImage zsync companion and both versioned ZIPs before uploading `SHA256SUMS.txt`
 - Publishes the release once all of that worked
 
 ### Step 4: Verify
@@ -139,7 +140,7 @@ To build only the extension on GitHub, run **Build Browser Extensions** by hand 
 
 ### The release stays a draft
 
-A build failed, so it was not published. Check the workflow logs:
+Review the failed job before retrying. If the shared extension artifact expired after seven days, rerun the extension job and its dependent builds.
 1. Go to [Actions](https://github.com/feguino/fdownly/actions)
 2. Find the failed workflow
 3. Check the step logs for errors

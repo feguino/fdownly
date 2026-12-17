@@ -100,7 +100,36 @@ export class SocialOverlay {
   private dd: HTMLElement | null = null;
   private link: string | null = null;
   private video: HTMLVideoElement | null = null;
-  private timer: number;
+  private scrollTimer?: number;
+  private frame?: number;
+  private resize = new ResizeObserver(() => this.schedule());
+  private schedule = () => {
+    if (document.hidden || this.frame !== undefined) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = undefined;
+      this.tick();
+    });
+  };
+  private onScroll = () => {
+    // Bound layout reads on long feeds, including nested scrolling players.
+    if (document.hidden || this.scrollTimer !== undefined) return;
+    this.scrollTimer = window.setTimeout(() => {
+      this.scrollTimer = undefined;
+      this.schedule();
+    }, 100);
+  };
+  private cancelPending() {
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    clearTimeout(this.scrollTimer);
+    this.frame = this.scrollTimer = undefined;
+  }
+  private onVisibility = () => {
+    if (document.hidden) {
+      this.cancelPending();
+      this.close();
+      this.host.style.display = 'none';
+    } else this.schedule();
+  };
   private onToast: ShowToast;
   private showInFullscreen: () => boolean;
   private onFullscreen = () => {
@@ -151,8 +180,12 @@ export class SocialOverlay {
 
     document.addEventListener('click', this.outside, true);
     document.addEventListener('fullscreenchange', this.onFullscreen);
-    // SPA navigation (YouTube, TikTok, Facebook) never reloads: poll the URL + video.
-    this.timer = window.setInterval(() => this.tick(), 700);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    document.addEventListener('scroll', this.onScroll, true);
+    document.addEventListener('loadedmetadata', this.schedule, true);
+    document.addEventListener('playing', this.schedule, true);
+    document.addEventListener('emptied', this.schedule, true);
+    window.addEventListener('resize', this.schedule);
     this.tick();
   }
 
@@ -162,13 +195,19 @@ export class SocialOverlay {
   }
 
   private tick() {
+    if (document.hidden) return;
     const video = mainVideo();
     const link = currentVideoLink(video);
     if (link !== this.link) {
       this.link = link;
       this.close();
     }
-    this.video = link ? video : null;
+    const next = link ? video : null;
+    if (next !== this.video) {
+      this.resize.disconnect();
+      if (next) this.resize.observe(next);
+      this.video = next;
+    }
     if (!this.video || !buttonAllowed(this.video, this.showInFullscreen())) {
       this.close();
       this.host.style.display = 'none';
@@ -314,7 +353,14 @@ export class SocialOverlay {
 
   destroy() {
     this.close();
-    clearInterval(this.timer);
+    this.cancelPending();
+    this.resize.disconnect();
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    document.removeEventListener('scroll', this.onScroll, true);
+    document.removeEventListener('loadedmetadata', this.schedule, true);
+    document.removeEventListener('playing', this.schedule, true);
+    document.removeEventListener('emptied', this.schedule, true);
+    window.removeEventListener('resize', this.schedule);
     document.removeEventListener('click', this.outside, true);
     document.removeEventListener('fullscreenchange', this.onFullscreen);
     this.host.remove();
