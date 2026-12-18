@@ -128,7 +128,11 @@ test('one check per frame however many events arrive', () => {
 });
 
 test('destroy removes its listeners', () => {
+  move(300, 200);
+  expect(shown()).toBe(true);
+
   reveal.destroy();
+  expect(shown()).toBe(false);
   move(300, 200);
   expect(shown()).toBe(false);
 });

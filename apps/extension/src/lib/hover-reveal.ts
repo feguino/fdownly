@@ -25,6 +25,7 @@ export class HoverReveal {
   private y = -1;
   private shown = false;
   private focused = false;
+  private destroyed = false;
   private timer?: number;
   private frame?: number;
 
@@ -50,6 +51,7 @@ export class HoverReveal {
 
   /** Decide again, e.g. after the menu closed or the video changed. */
   check(): void {
+    if (this.destroyed) return;
     const onButton = this.onButton();
     if (onButton || inside(this.area(), this.x, this.y)) {
       this.show();
@@ -60,14 +62,21 @@ export class HoverReveal {
   }
 
   destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
     clearTimeout(this.timer);
-    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.timer = undefined;
+    if (this.frame !== undefined) {
+      cancelAnimationFrame(this.frame);
+      this.frame = undefined;
+    }
     document.removeEventListener('pointermove', this.onPointer, true);
     document.removeEventListener('pointerdown', this.onPointer, true);
     document.removeEventListener('wheel', this.onWheel, true);
     document.removeEventListener('mouseout', this.onOut, true);
     this.pill.removeEventListener('focusin', this.onFocusIn);
     this.pill.removeEventListener('focusout', this.onFocusOut);
+    this.hide();
   }
 
   private onPointer = (e: PointerEvent) => {
@@ -87,6 +96,7 @@ export class HoverReveal {
   };
 
   private onFocusIn = (e: FocusEvent) => {
+    if (this.destroyed) return;
     // Only keyboard focus holds it: a click also focuses the button, and the
     // button must still hide when the mouse leaves afterwards.
     if (!(e.target as Element).matches?.(':focus-visible')) return;
@@ -102,7 +112,7 @@ export class HoverReveal {
 
   /** One decision per frame, however fast the events come. */
   private later() {
-    if (this.frame !== undefined) return;
+    if (this.destroyed || this.frame !== undefined) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = undefined;
       this.check();
