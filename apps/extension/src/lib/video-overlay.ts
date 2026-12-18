@@ -3,6 +3,7 @@
  *
  * Design: A single compact pill button at the top-right of the video.
  * Click → downloads best quality (single variant) OR opens quality picker (multi).
+ * Shown only while the mouse moves over the video (lib/hover-reveal.ts).
  *
  * ISOLATION: Each overlay lives inside a closed Shadow DOM so host-page
  * CSS cannot interfere (Pornhub, Aparat, etc.).
@@ -11,6 +12,7 @@
  */
 
 import { buttonAllowed, placeHost, shieldPlayer } from './fullscreen';
+import { HoverReveal } from './hover-reveal';
 import type { DetectedMedia, MediaVariant, MediaDownloadRequest } from './media-types';
 
 const OVERLAY_ATTR = 'data-fdownly-overlay-id';
@@ -29,6 +31,7 @@ export function shadowCSS(): string {
 /* Main pill button */
 .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;background:rgba(28,37,46,.94);color:#e5eaf0;font-size:12px;font-weight:600;border:1px solid rgba(229,234,240,.14);border-radius:8px;cursor:pointer;pointer-events:auto;white-space:nowrap;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 2px 12px rgba(4,14,26,.45);opacity:0;transform:translateY(-4px) scale(.96);transition:opacity .25s ease,transform .25s ease,background .15s,border-color .15s;position:relative;user-select:none}
 .pill.show{opacity:1;transform:translateY(0) scale(1)}
+.pill:not(.show),.pill:not(.show) *{pointer-events:none!important}
 .pill:hover{background:rgba(42,58,74,.97);border-color:rgba(214,228,240,.35)}
 .pill.hide{display:none}
 
@@ -106,6 +109,7 @@ interface Overlay {
   dropdown: HTMLElement | null;
   rafId: number | null;
   outsideListener: ((e: MouseEvent) => void) | null;
+  reveal: HoverReveal;
 }
 
 export class VideoOverlayManager {
@@ -212,12 +216,13 @@ export class VideoOverlayManager {
       dropdown: null,
       rafId: null,
       outsideListener: null,
+      // Shown only while the mouse moves over the video (see hover-reveal.ts).
+      reveal: new HoverReveal(host, pill, () => video.getBoundingClientRect(), () => overlay.dropdown !== null),
     };
 
     this.positionFixed(host, video);
     shieldPlayer(host);
     placeHost(host);
-    requestAnimationFrame(() => pill.classList.add('show'));
 
     this.overlays.set(media.id, overlay);
     video.setAttribute(OVERLAY_ATTR, media.id);
@@ -365,6 +370,7 @@ export class VideoOverlayManager {
     const dd = o.dropdown;
     o.dropdown = null;
     setTimeout(() => dd.remove(), 180);
+    o.reveal.check();
   }
 
   // ---------- Download ----------
@@ -418,6 +424,7 @@ export class VideoOverlayManager {
   // ---------- Cleanup ----------
 
   private cleanup(o: Overlay): void {
+    o.reveal.destroy();
     o.host.remove();
     if (o.rafId) cancelAnimationFrame(o.rafId);
     if (o.video) o.video.removeAttribute(OVERLAY_ATTR);

@@ -5,10 +5,12 @@
  * finds nothing useful. Instead the page link goes to FDownly desktop, which
  * resolves the real files (YouTube InnerTube player API, Facebook/TikTok page
  * JSON) and downloads the chosen quality — YouTube HD video + audio joined
- * with ffmpeg. The button reuses the generic overlay's look.
+ * with ffmpeg. The button reuses the generic overlay's look, and like it shows
+ * only while the mouse moves over the player (lib/hover-reveal.ts).
  */
 
 import { buttonAllowed, placeHost, shieldPlayer } from './fullscreen';
+import { HoverReveal } from './hover-reveal';
 import { awaitMediaTools } from './media-tools';
 import { shadowCSS, logoSvg, chevSvg, fmtSize } from './video-overlay';
 import type { showPageToast } from './page-toast';
@@ -100,6 +102,9 @@ export class SocialOverlay {
   private dd: HTMLElement | null = null;
   private link: string | null = null;
   private video: HTMLVideoElement | null = null;
+  /** The player's box on screen; the mouse must be over it for the button to show. */
+  private area: DOMRect | null = null;
+  private reveal: HoverReveal;
   private scrollTimer?: number;
   private frame?: number;
   private resize = new ResizeObserver(() => this.schedule());
@@ -152,7 +157,7 @@ export class SocialOverlay {
     shadow.appendChild(style);
 
     this.pill = document.createElement('div');
-    this.pill.className = 'pill show';
+    this.pill.className = 'pill';
     this.pill.setAttribute('role', 'button');
     this.pill.setAttribute('tabindex', '0');
     const logo = document.createElement('div');
@@ -175,6 +180,7 @@ export class SocialOverlay {
       } else if (e.key === 'Escape') this.close();
     });
     shadow.appendChild(this.pill);
+    this.reveal = new HoverReveal(this.host, this.pill, () => this.area, () => this.dd !== null);
     shieldPlayer(this.host);
     placeHost(this.host);
 
@@ -209,6 +215,7 @@ export class SocialOverlay {
       this.video = next;
     }
     if (!this.video || !buttonAllowed(this.video, this.showInFullscreen())) {
+      this.area = null;
       this.close();
       this.host.style.display = 'none';
       return;
@@ -220,6 +227,7 @@ export class SocialOverlay {
     const r = document.fullscreenElement
       ? new DOMRect(0, 0, innerWidth, innerHeight)
       : yt ? yt.getBoundingClientRect() : pictureRect(this.video);
+    this.area = r;
     this.host.style.display = 'block';
     const w = this.pill.offsetWidth, h = this.pill.offsetHeight, gap = 8;
     const fitsBelow = r.bottom + gap + h <= innerHeight - gap;
@@ -244,9 +252,11 @@ export class SocialOverlay {
   }
 
   private close() {
-    this.dd?.remove();
+    if (!this.dd) return;
+    this.dd.remove();
     this.dd = null;
     this.pill.classList.remove('open');
+    this.reveal.check();
   }
 
   private menu(): HTMLElement {
@@ -353,6 +363,7 @@ export class SocialOverlay {
 
   destroy() {
     this.close();
+    this.reveal.destroy();
     this.cancelPending();
     this.resize.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
