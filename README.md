@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/banner.svg" alt="FDownly" width="100%"></h1>
+<h1 align="center"><img src="docs/images/banner.svg" alt="FDownly" width="100%"></h1>
 
 <p align="center">
   <strong>A fast, reliable, open-source download manager.</strong><br>
@@ -193,7 +193,7 @@ Contributions are welcome! Whether it's bug fixes, features, or documentation:
 
 <p align="center">
   <a href="https://ko-fi.com/feguens">
-    <img src="docs/become-supporter.svg" alt="Become a Supporter" width="256">
+    <img src="docs/images/become-supporter.svg" alt="Become a Supporter" width="256">
   </a>
 </p>
 

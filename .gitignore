@@ -65,7 +65,7 @@ apps/extension/dist
 apps/extension/*.zip
 
 # Temporary working notes
-docs/tmp/
+docs/temp/
 
 # Wrangler
 .wrangler/
