@@ -313,7 +313,18 @@ mod tests {
                     }
                     continue;
                 };
-                if socket.socket().connect(to).await.is_ok() {
+                let connected = socket.socket().connect(to).await.is_ok();
+                #[cfg(target_os = "linux")]
+                {
+                    // Linux can select a non-loopback source for a remote destination
+                    // even when SO_BINDTODEVICE restricts the socket to lo.
+                    let bound = socket.socket().device().unwrap();
+                    assert_eq!(bound.as_deref(), Some(adapter.name.as_bytes()));
+                    if adapter.ip.is_loopback() {
+                        continue;
+                    }
+                }
+                if connected {
                     let used = socket.socket().local_addr().unwrap().ip().to_canonical();
                     let own = NetworkInterface::show().unwrap().into_iter().filter(|n| n.name == adapter.name);
                     assert!(own.flat_map(|n| n.addr).any(|a| a.ip() == used), "{adapter:?} used {used}");
