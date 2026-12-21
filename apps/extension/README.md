@@ -4,7 +4,7 @@ Modern browser extension for FDownly — capture downloads directly from your br
 
 ## 📥 Download
 
-FDownly 1.13.1 (December 20, 2026) includes the browser extension. Choose your browser at the first start, or later in **Settings → Browser Integration**, and follow the steps. It pairs by itself. See the [setup guide](../../docs/EXTENSION.md).
+FDownly 1.14.0 (December 21, 2026) includes the browser extension. Choose your browser at the first start, or later in **Settings → Browser Integration**, and follow the steps. It pairs by itself. See the [setup guide](../../docs/EXTENSION.md).
 
 For a separate ZIP, choose your browser on [GitHub Releases](https://github.com/feguino/fdownly/releases/latest):
 

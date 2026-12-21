@@ -75,8 +75,10 @@ export const es = {
     "Descarga la última versión para tu sistema operativo desde la [página de descarga](/download) o desde [GitHub Releases](https://github.com/feguino/fdownly/releases/latest).",
   "Installation":
     "Instalación",
-  "FDownly 1.13.1 · December 20, 2026":
-    "FDownly 1.13.1 · 20 de diciembre de 2026",
+  "New installs save files in Downloads by default. In List view, click a row to select it. Click the arrow on the right to show or hide details.":
+    "En las instalaciones nuevas, los archivos se guardan en Descargas de forma predeterminada. En la vista de lista, haz clic en una fila para seleccionarla. Haz clic en la flecha de la derecha para mostrar u ocultar los detalles.",
+  "FDownly 1.14.0 · December 21, 2026":
+    "FDownly 1.14.0 · 21 de diciembre de 2026",
   "Choose **+ Add** and paste a file link. Use **Reorder** to move downloads in a manually sorted queue.":
     "Elige **+ Añadir** y pega el enlace de un archivo. Usa **Orden** para mover las descargas de una cola ordenada manualmente.",
   "Select a download in Detailed view and pin the right panel to keep its details and activity visible. Drag the divider to resize it.":
@@ -87,8 +89,8 @@ export const es = {
     "¿Has quitado una entrada por error? Elige **Deshacer** en los 10 segundos siguientes. Los archivos eliminados no se pueden recuperar así.",
   "Connect Your Browser":
     "Conecta tu navegador",
-  "Version 1.13.1 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
-    "La versión 1.13.1 incluye la extensión. Abre **Configuración → Integración con el navegador** y sigue la [guía de configuración del navegador](/docs/extension) para cargarla y vincularla.",
+  "Version 1.14.0 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
+    "La versión 1.14.0 incluye la extensión. Abre **Configuración → Integración con el navegador** y sigue la [guía de configuración del navegador](/docs/extension) para cargarla y vincularla.",
   "Install the CLI":
     "Instala la línea de comandos",
   "The CLI shares the same core engine as the desktop app. Install it from source:":

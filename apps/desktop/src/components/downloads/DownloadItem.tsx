@@ -85,7 +85,7 @@ interface DownloadItemProps {
 
 export function DownloadItem({ download, isFocused = false }: DownloadItemProps) {
   const { t } = useTranslation();
-  const { selectedIds, toggleSelected, updateStatus, setFocusedId } = useDownloadStore();
+  const { selectedIds, setSelected, toggleSelected, updateStatus, setFocusedId } = useDownloadStore();
   const isSelected = selectedIds.has(download.id);
   const isSelectionMode = selectedIds.size > 0; // Selection mode is active when any items are selected
   const queues = useQueuesArray();
@@ -492,21 +492,12 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
                 compact ? "gap-2.5 px-2.5 py-1.5" : "gap-3.5 px-3.5 py-3"
               )}
               onClick={(e) => {
-                // Don't toggle expand if clicking on checkbox or buttons
-                const target = e.target as HTMLElement;
-                const isCheckbox = target.closest('.checkbox') || target.closest('[role="checkbox"]');
-                const isButton = target.closest('button');
-                const isDropdown = target.closest('[data-radix-dropdown-menu-trigger]');
+                if ((e.target as HTMLElement).closest('button, .checkbox, [role="checkbox"], [data-radix-dropdown-menu-trigger]')) return;
 
-                if (isCheckbox || isButton || isDropdown) return;
-
-                // In selection mode, clicking selects/deselects instead of expand/collapse
-                // Also support shift-click for range selection
-                if (isSelectionMode || e.shiftKey) {
+                if (e.shiftKey || e.ctrlKey || e.metaKey) {
                   toggleSelected(download.id, e.shiftKey);
                 } else {
-                  // Toggle the details on a regular click (not on buttons/checkbox)
-                  toggleDetails(download.id);
+                  setSelected([download.id]);
                 }
               }}
             >

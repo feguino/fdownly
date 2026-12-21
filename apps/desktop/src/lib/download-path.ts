@@ -34,7 +34,7 @@ export async function resolvePath(path: string): Promise<string> {
  */
 export async function getDefaultBasePath(): Promise<string> {
   const settings = useSettingsStore.getState().settings;
-  const basePath = settings.default_download_path || '~/Downloads/FDownly';
+  const basePath = settings.default_download_path || '~/Downloads';
   
   // Resolve ~ to actual home directory
   return await resolvePath(basePath);

@@ -28,7 +28,7 @@ interface SettingsState {
 }
 
 const getDefaultDownloadPath = (): string => {
-  return '~/Downloads/FDownly';
+  return '~/Downloads';
 };
 
 const defaultSettings: Settings = {

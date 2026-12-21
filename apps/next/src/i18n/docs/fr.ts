@@ -77,8 +77,10 @@ export const fr: Record<DocsText, string> = {
     "Téléchargez la dernière version pour votre système d’exploitation depuis la [page de téléchargement](/download) ou depuis [GitHub Releases](https://github.com/feguino/fdownly/releases/latest).",
   "Installation":
     "Installation",
-  "FDownly 1.13.1 · December 20, 2026":
-    "FDownly 1.13.1 · 20 décembre 2026",
+  "New installs save files in Downloads by default. In List view, click a row to select it. Click the arrow on the right to show or hide details.":
+    "Les nouvelles installations enregistrent les fichiers dans Téléchargements par défaut. En vue liste, cliquez sur une ligne pour la sélectionner. Cliquez sur la flèche à droite pour afficher ou masquer les détails.",
+  "FDownly 1.14.0 · December 21, 2026":
+    "FDownly 1.14.0 · 21 décembre 2026",
   "Choose **+ Add** and paste a file link. Use **Reorder** to move downloads in a manually sorted queue.":
     "Choisissez **+ Ajouter** et collez le lien d’un fichier. Utilisez **Ordre** pour déplacer les téléchargements d’une file triée manuellement.",
   "Select a download in Detailed view and pin the right panel to keep its details and activity visible. Drag the divider to resize it.":
@@ -89,8 +91,8 @@ export const fr: Record<DocsText, string> = {
     "Vous avez retiré une entrée par erreur ? Choisissez **Annuler** dans les 10 secondes. Les fichiers supprimés ne peuvent pas être restaurés ainsi.",
   "Connect Your Browser":
     "Connecter votre navigateur",
-  "Version 1.13.1 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
-    "La version 1.13.1 inclut l’extension. Ouvrez **Paramètres → Intégration au navigateur** et suivez le [guide de configuration du navigateur](/docs/extension) pour la charger et l’appairer.",
+  "Version 1.14.0 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
+    "La version 1.14.0 inclut l’extension. Ouvrez **Paramètres → Intégration au navigateur** et suivez le [guide de configuration du navigateur](/docs/extension) pour la charger et l’appairer.",
   "Install the CLI":
     "Installer la ligne de commande",
   "The CLI shares the same core engine as the desktop app. Install it from source:":

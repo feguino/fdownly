@@ -127,7 +127,7 @@ export const es: Messages = {
     },
     extension: {
       title: "Envía descargas directamente desde tu navegador",
-      body: "FDownly 1.13.0 incluye la extensión. Cárgala en el navegador para vincularla con la aplicación. Envía enlaces, recopila los de una página o renueva enlaces caducados compatibles desde la pestaña original.",
+      body: "FDownly 1.14.0 incluye la extensión. Cárgala en el navegador para vincularla con la aplicación. Envía enlaces, recopila los de una página o renueva enlaces caducados compatibles desde la pestaña original.",
       setup: "Configurar la extensión",
     },
     get: {
@@ -165,7 +165,7 @@ export const es: Messages = {
     notInRelease: "No está en la última versión. Consulta todas las versiones en GitHub.",
     download: "Descargar",
     browserExtension: "Extensión del navegador",
-    bundledExtension: "En la versión 1.13.0, abre Configuración → Integración del navegador para configurar la extensión incluida. Los archivos ZIP son opcionales.",
+    bundledExtension: "En la versión 1.14.0, abre Configuración → Integración del navegador para configurar la extensión incluida. Los archivos ZIP son opcionales.",
   },
   downloadPage: {
     metaTitle: "Descargar",

@@ -1,6 +1,8 @@
 # Installation
 
-FDownly 1.13.0 (December 16, 2026) uses a separate profile. See the [migration notes](REBRANDING.md) before switching from DLMan. For source builds, see [Development](DEVELOPMENT.md).
+FDownly 1.14.0 (December 21, 2026) uses a separate profile. See the [migration notes](REBRANDING.md) before switching from DLMan. For source builds, see [Development](DEVELOPMENT.md).
+
+New installs save files in Downloads by default. In List view, click a row to select it. Click the arrow on the right to show or hide details.
 
 Download from [Releases](https://github.com/feguino/fdownly/releases). Each release
 has a `SHA256SUMS.txt` file to check your download against.

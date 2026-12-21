@@ -9,7 +9,7 @@ members = [
 exclude = ["vendor"]
 
 [workspace.package]
-version = "1.13.1"
+version = "1.14.0"
 edition = "2021"
 authors = ["FDownly Contributors"]
 license = "MIT"

@@ -131,7 +131,7 @@ export const en = {
     },
     extension: {
       title: "Send downloads straight from your browser",
-      body: "FDownly 1.13.0 includes the browser extension. Load it once in your browser to pair it with the app. Send individual links, collect links from a page or renew a supported expired link from the original tab.",
+      body: "FDownly 1.14.0 includes the browser extension. Load it once in your browser to pair it with the app. Send individual links, collect links from a page or renew a supported expired link from the original tab.",
       setup: "Set up the extension",
     },
     get: {
@@ -169,7 +169,7 @@ export const en = {
     notInRelease: "Not in the latest release. See all releases on GitHub.",
     download: "Download",
     browserExtension: "Browser extension",
-    bundledExtension: "In 1.13.0, open Settings → Browser Integration to set up the bundled extension. Separate ZIP downloads are optional.",
+    bundledExtension: "In 1.14.0, open Settings → Browser Integration to set up the bundled extension. Separate ZIP downloads are optional.",
   },
   downloadPage: {
     metaTitle: "Download",

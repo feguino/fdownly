@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-21
+
+### Changed
+
+- New installs save files in Downloads by default. In List view, click a row to select it. Click the arrow on the right to show or hide details.
+
 ### ✨ New Features
 
 - Deleting a download with its file now moves the file to the Recycle Bin (Trash on macOS and Linux). When that is not possible, such as on a network drive, FDownly says so and leaves the file alone. To delete files for good instead, turn on Settings → Downloads → **Delete files permanently**.
