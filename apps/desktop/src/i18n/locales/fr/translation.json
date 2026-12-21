@@ -747,6 +747,12 @@
     "detailsTab": "Détails",
     "empty": "Sélectionnez un téléchargement pour voir ses détails",
     "link": "Lien",
+    "speedGraph": {
+      "now": "Maintenant",
+      "start": "Il y a 60 s",
+      "title": "Vitesse de téléchargement",
+      "window": "60 dernières secondes"
+    },
     "sections": {
       "location": "Emplacement",
       "organize": "Organisation",

@@ -14,6 +14,7 @@ import { assignToPackage, removeFromPackage } from "@/components/downloads/detai
 import type { DetailedDownload } from "@/components/downloads/detailed/DetailedCells";
 import { PrioritySelect } from "@/components/downloads/PrioritySelect";
 import { ALGORITHM_LABEL } from "@/lib/checksum";
+import { SpeedGraph } from "./SpeedGraph";
 import { useAutosaveField, type SaveState } from "./useAutosaveField";
 import type { Checksum, Download } from "@/types";
 
@@ -177,6 +178,8 @@ export function DownloadTab({ download: d }: { download: DetailedDownload }) {
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-auto px-4 py-4 text-xs">
+      {d.status === "downloading" && <SpeedGraph key={d.id} download={d} />}
+
       <Section title={t("inspector.sections.transfer")}>
         <Field label={t("detailedView.columns.size")}>{d.size != null ? formatBytes(d.size) : t("inspector.unknown")}</Field>
         <Field label={t("inspector.downloaded")}>{formatBytes(d.downloaded)}</Field>

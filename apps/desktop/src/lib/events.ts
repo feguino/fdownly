@@ -9,6 +9,7 @@ import { useDownloadStore } from "@/stores/downloads";
 import { useQueueStore, translateQueueName } from "@/stores/queues";
 import { useUIStore } from "@/stores/ui";
 import { useCredentialsStore } from "@/stores/credentials";
+import { forgetSpeedHistory, pauseSpeedHistory, recordSpeed } from "@/lib/speed-history";
 import { useMirrorStore } from "@/stores/mirrors";
 import { useExtractionStore } from "@/stores/extraction";
 import { useViewPreferences } from "@/stores/view-preferences";
@@ -156,6 +157,11 @@ export function setupEventListeners(): () => void {
         data.payload.speed,
         data.payload.eta
       );
+      const download = useDownloadStore.getState().downloads.get(data.payload.id);
+      // Progress also comes from torrents that only share.
+      if (download?.status === "downloading") {
+        recordSpeed(download.id, data.payload.downloaded, download.torrent ? data.payload.speed : undefined);
+      }
     }
   }));
 
@@ -222,7 +228,9 @@ export function setupEventListeners(): () => void {
         data.payload.status,
         data.payload.error
       );
-      
+      if (data.payload.status === "completed") forgetSpeedHistory(data.payload.id);
+      else if (data.payload.status !== "downloading") pauseSpeedHistory(data.payload.id);
+
       // Update app badge when download status changes
       updateAppBadge();
       
@@ -285,6 +293,7 @@ export function setupEventListeners(): () => void {
     const data = event.payload;
     if (data.type === "DownloadRemoved") {
       useDownloadStore.getState().removeDownload(data.payload.id);
+      forgetSpeedHistory(data.payload.id);
     }
   }));
 

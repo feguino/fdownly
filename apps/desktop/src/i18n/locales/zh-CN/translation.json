@@ -744,6 +744,12 @@
     "detailsTab": "详情",
     "empty": "选择一个下载以查看其详情",
     "link": "链接",
+    "speedGraph": {
+      "now": "现在",
+      "start": "60 秒前",
+      "title": "下载速度",
+      "window": "最近 60 秒"
+    },
     "sections": {
       "location": "位置",
       "organize": "整理",

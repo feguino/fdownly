@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### ✨ New Features
+
+- The details of a running download show a live graph of its speed over the last 60 seconds.
+
 ## [1.14.0] - 2026-12-21
 
 ### Changed

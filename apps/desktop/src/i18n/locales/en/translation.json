@@ -747,6 +747,12 @@
     "detailsTab": "Details",
     "empty": "Select a download to see its details",
     "link": "Link",
+    "speedGraph": {
+      "now": "Now",
+      "start": "60s ago",
+      "title": "Download speed",
+      "window": "Last 60 seconds"
+    },
     "sections": {
       "location": "Location",
       "organize": "Organize",
