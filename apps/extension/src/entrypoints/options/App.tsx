@@ -2,22 +2,31 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { settingsStorage } from '@/lib/storage';
 import type { ExtensionSettings } from '@/types';
 import { DEFAULT_EXTENSION_SETTINGS } from '@/types';
-import { CheckCircle, Loader, Plus, RotateCcw, X } from '@/components/icons';
+import { CheckCircle2, Loader2, Plus, RotateCcw, X } from '@/components/icons';
 import { Button, IconButton, Input, Switch } from '@/components/ui';
 import { PairingSection } from './PairingSection';
 import { Card } from './Card';
+import { usePageLanguage } from '@/components/usePageLanguage';
+import { LANGUAGES } from '@/lib/language';
 import { normalizeSiteRule } from '@/lib/site-rules';
+import { t } from '@/lib/ui-text';
 
 export default function App() {
+  const language = usePageLanguage();
   const [settings, setSettings] = useState<ExtensionSettings | null>(null);
   const [saved, setSaved] = useState(false);
   const [newSite, setNewSite] = useState('');
+  /** The rule that was refused. */
   const [siteError, setSiteError] = useState<string | null>(null);
   const [newPattern, setNewPattern] = useState('');
 
   useEffect(() => {
     settingsStorage.get().then(setSettings);
   }, []);
+
+  useEffect(() => {
+    document.title = t('options.pageTitle');
+  }, [language]);
 
   const isDark =
     settings?.theme === 'dark' ||
@@ -43,7 +52,7 @@ export default function App() {
     if (!newSite.trim() || !settings) return;
     const rule = normalizeSiteRule(newSite);
     if (!rule) {
-      setSiteError(`"${newSite.trim()}" isn't a valid rule. Use a host such as example.com, *.example.com or example.com/videos/*.`);
+      setSiteError(newSite.trim());
       return;
     }
     setSiteError(null);
@@ -81,7 +90,7 @@ export default function App() {
   if (!settings) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ground text-muted-foreground">
-        <Loader className="h-6 w-6 animate-spin" />
+        <Loader2 className="h-6 w-6 animate-spin" />
       </div>
     );
   }
@@ -93,8 +102,8 @@ export default function App() {
           <div className="mx-auto flex max-w-2xl items-center gap-3 px-6 py-5">
             <img src="/icon/48.png" alt="" className="h-10 w-10" />
             <div>
-              <h1 className="text-xl font-semibold tracking-tight">FDownly for your browser</h1>
-              <p className="text-sm text-muted-foreground">Choose which downloads go to the FDownly app.</p>
+              <h1 className="text-xl font-semibold tracking-tight">{t('options.title')}</h1>
+              <p className="text-sm text-muted-foreground">{t('options.intro')}</p>
             </div>
           </div>
         </header>
@@ -102,51 +111,56 @@ export default function App() {
         <main className="mx-auto max-w-2xl space-y-4 px-6 py-6 pb-28">
           <PairingSection />
 
-          <Card title="General">
-            <Row label="Send downloads to FDownly" hint="Turn the extension on or off in this browser.">
-              <Switch checked={settings.enabled} onCheckedChange={(v) => updateSetting('enabled', v)} aria-label="Send downloads to FDownly" />
+          <Card title={t('options.general')}>
+            <Row label={t('options.enabled')} hint={t('options.enabledHint')}>
+              <Switch checked={settings.enabled} onCheckedChange={(v) => updateSetting('enabled', v)} aria-label={t('options.enabled')} />
             </Row>
-            <Row label="Take over matching downloads" hint="Send downloads that match your file types without asking.">
-              <Switch checked={settings.autoIntercept} onCheckedChange={(v) => updateSetting('autoIntercept', v)} aria-label="Take over matching downloads" />
+            <Row label={t('options.intercept')} hint={t('options.interceptHint')}>
+              <Switch checked={settings.autoIntercept} onCheckedChange={(v) => updateSetting('autoIntercept', v)} aria-label={t('options.intercept')} />
             </Row>
-            <Row label="Show the video button in fullscreen" hint="Keep the download button on top of videos playing in fullscreen.">
-              <Switch checked={settings.showButtonInFullscreen ?? false} onCheckedChange={(v) => updateSetting('showButtonInFullscreen', v)} aria-label="Show the video button in fullscreen" />
+            <Row label={t('options.fullscreen')} hint={t('options.fullscreenHint')}>
+              <Switch checked={settings.showButtonInFullscreen ?? false} onCheckedChange={(v) => updateSetting('showButtonInFullscreen', v)} aria-label={t('options.fullscreen')} />
             </Row>
-            <Row label="App port" hint="The port FDownly listens on. Change it only if you changed it in the app.">
+            <Row label={t('options.port')} hint={t('options.portHint')}>
               <Input
                 type="number"
                 value={settings.port}
                 onChange={(e) => updateSetting('port', parseInt(e.target.value) || 7899)}
-                aria-label="App port"
+                aria-label={t('options.port')}
                 className="w-28 shrink-0 tabular-nums"
               />
             </Row>
-            <Row label="Theme" hint="How the popup and this page look.">
+            <Row label={t('options.language')} hint={t('options.languageHint')}>
+              <span className="shrink-0 text-sm font-medium" lang={language}>
+                {LANGUAGES[language].nativeName}
+              </span>
+            </Row>
+            <Row label={t('options.theme')} hint={t('options.themeHint')}>
               <select
                 value={settings.theme}
                 onChange={(e) => updateSetting('theme', e.target.value as ExtensionSettings['theme'])}
-                aria-label="Theme"
+                aria-label={t('options.theme')}
                 className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="system">Match system</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                <option value="system">{t('options.themeSystem')}</option>
+                <option value="light">{t('options.themeLight')}</option>
+                <option value="dark">{t('options.themeDark')}</option>
               </select>
             </Row>
           </Card>
 
-          <Card title="When FDownly isn't available">
-            <Row label="Download in the browser instead" hint="If the app isn't running, the browser keeps the download.">
-              <Switch checked={settings.fallbackToBrowser} onCheckedChange={(v) => updateSetting('fallbackToBrowser', v)} aria-label="Download in the browser instead" />
+          <Card title={t('options.unavailable')}>
+            <Row label={t('options.fallback')} hint={t('options.fallbackHint')}>
+              <Switch checked={settings.fallbackToBrowser} onCheckedChange={(v) => updateSetting('fallbackToBrowser', v)} aria-label={t('options.fallback')} />
             </Row>
-            <Row label="Show notifications" hint="Tell me when a download is sent to FDownly or stays in the browser.">
-              <Switch checked={settings.showNotifications} onCheckedChange={(v) => updateSetting('showNotifications', v)} aria-label="Show notifications" />
+            <Row label={t('options.notifications')} hint={t('options.notificationsHint')}>
+              <Switch checked={settings.showNotifications} onCheckedChange={(v) => updateSetting('showNotifications', v)} aria-label={t('options.notifications')} />
             </Row>
           </Card>
 
           <Card
-            title="Sites FDownly ignores"
-            description="On these sites FDownly doesn't take over downloads, show video buttons or detect streams. Right-click commands still work."
+            title={t('options.sites')}
+            description={t('options.sitesIntro')}
           >
             <div className="py-3">
               <form
@@ -163,47 +177,47 @@ export default function App() {
                     setSiteError(null);
                   }}
                   placeholder="example.com"
-                  aria-label="Site rule"
+                  aria-label={t('options.siteRule')}
                   aria-invalid={siteError !== null}
                   aria-describedby="site-rule-help"
                 />
                 <Button type="submit" variant="outline">
                   <Plus className="h-4 w-4" />
-                  Add site
+                  {t('options.addSite')}
                 </Button>
               </form>
               {siteError && (
                 <p className="mt-2 text-sm text-destructive" role="alert">
-                  {siteError}
+                  {t('options.siteInvalid', { rule: siteError })}
                 </p>
               )}
               <dl id="site-rule-help" className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-                <dt><code className="text-foreground">example.com</code></dt>
-                <dd>Only that host, not www.example.com</dd>
-                <dt><code className="text-foreground">*.example.com</code></dt>
-                <dd>Its subdomains; add example.com too for the main site</dd>
-                <dt><code className="text-foreground">https://example.com</code></dt>
-                <dd>Only its HTTPS pages</dd>
-                <dt><code className="text-foreground">example.com/videos/*</code></dt>
-                <dd>Only pages under /videos/</dd>
+                <dt><code dir="ltr" className="text-foreground">example.com</code></dt>
+                <dd>{t('options.ruleHost')}</dd>
+                <dt><code dir="ltr" className="text-foreground">*.example.com</code></dt>
+                <dd>{t('options.ruleSub')}</dd>
+                <dt><code dir="ltr" className="text-foreground">https://example.com</code></dt>
+                <dd>{t('options.ruleHttps')}</dd>
+                <dt><code dir="ltr" className="text-foreground">example.com/videos/*</code></dt>
+                <dd>{t('options.rulePath')}</dd>
               </dl>
             </div>
 
             {settings.disabledSites.length === 0 ? (
-              <p className="py-3 text-sm text-muted-foreground">No sites yet. FDownly works everywhere.</p>
+              <p className="py-3 text-sm text-muted-foreground">{t('options.noSites')}</p>
             ) : (
               <ul>
                 {settings.disabledSites.map((site) => (
                   <li key={site} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0 truncate text-sm">
-                      {site}
+                      <bdi>{site}</bdi>
                       {normalizeSiteRule(site) === null && (
-                        <span className="ms-2 text-[13px] text-destructive">Not a valid rule, ignored</span>
+                        <span className="ms-2 text-[13px] text-destructive">{t('options.ruleIgnored')}</span>
                       )}
                     </span>
                     <IconButton
                       icon={X}
-                      label={`Remove ${site}`}
+                      label={t('options.remove', { name: site })}
                       bordered={false}
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() => removeDisabledSite(site)}
@@ -215,8 +229,8 @@ export default function App() {
           </Card>
 
           <Card
-            title="File types to take over"
-            description="With Take over matching downloads on, files ending in these go to FDownly. Add an extension such as .pdf or a pattern such as *.zip."
+            title={t('options.types')}
+            description={t('options.typesIntro')}
           >
             <div className="py-3">
               <form
@@ -230,28 +244,28 @@ export default function App() {
                   value={newPattern}
                   onChange={(e) => setNewPattern(e.target.value)}
                   placeholder=".pdf"
-                  aria-label="File type"
+                  aria-label={t('options.fileType')}
                 />
                 <Button type="submit" variant="outline">
                   <Plus className="h-4 w-4" />
-                  Add type
+                  {t('options.addType')}
                 </Button>
-                <IconButton icon={RotateCcw} label="Restore the default file types" className="h-9 w-9" onClick={resetPatterns} />
+                <IconButton icon={RotateCcw} label={t('options.resetTypes')} className="h-9 w-9" onClick={resetPatterns} />
               </form>
 
               {settings.interceptPatterns.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">No file types, so every download goes to FDownly.</p>
+                <p className="mt-3 text-sm text-muted-foreground">{t('options.noTypes')}</p>
               ) : (
                 <ul className="mt-3 flex flex-wrap gap-1.5">
                   {settings.interceptPatterns.map((pattern) => (
                     <li key={pattern} className="inline-flex items-center gap-0.5 rounded-md bg-secondary py-0.5 pe-0.5 ps-2 text-[13px] text-secondary-foreground">
-                      {pattern}
+                      <bdi dir="ltr">{pattern}</bdi>
                       <button
                         type="button"
                         onClick={() => removePattern(pattern)}
                         className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        aria-label={`Remove ${pattern}`}
-                        title={`Remove ${pattern}`}
+                        aria-label={t('options.remove', { name: pattern })}
+                        title={t('options.remove', { name: pattern })}
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -265,14 +279,14 @@ export default function App() {
 
         <div className="fixed inset-x-0 bottom-0 border-t bg-background/95 backdrop-blur">
           <div className="mx-auto flex max-w-2xl items-center gap-3 px-6 py-3">
-            <Button onClick={() => void handleSave()}>Save changes</Button>
+            <Button onClick={() => void handleSave()}>{t('options.save')}</Button>
             <Button variant="ghost" onClick={handleReset}>
-              Restore defaults
+              {t('options.reset')}
             </Button>
             {saved && (
               <span className="ms-auto flex items-center gap-1.5 text-sm text-success" role="status">
-                <CheckCircle className="h-4 w-4" />
-                Saved
+                <CheckCircle2 className="h-4 w-4" />
+                {t('options.saved')}
               </span>
             )}
           </div>

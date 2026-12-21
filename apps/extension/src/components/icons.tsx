@@ -1,7 +1,8 @@
 /**
  * The extension's icon set: Hugeicons Stroke Rounded, the same set and names
- * as the desktop app (apps/desktop/src/components/ui/icons.tsx). Size icons
- * with Tailwind classes; colour follows `currentColor`.
+ * as the desktop app (apps/desktop/src/components/ui/icons.tsx); an icon that
+ * differs fails scripts/check-icons.mjs. Use the icon the app uses for the same
+ * thing. Size icons with Tailwind classes; colour follows `currentColor`.
  */
 import { forwardRef } from 'react';
 import { HugeiconsIcon, type HugeiconsProps, type IconSvgElement } from '@hugeicons/react';
@@ -19,17 +20,17 @@ import {
   FileZipIcon,
   Globe02Icon,
   Image01Icon,
-  Key01Icon,
   Link01Icon,
+  Link02Icon,
   LinkSquare02Icon,
   Loading03Icon,
+  MagnetIcon,
   MusicNote01Icon,
   PauseIcon,
   Pdf02Icon,
   PlayIcon,
-  Refresh01Icon,
   RotateLeft01Icon,
-  Settings01Icon,
+  Settings02Icon,
   Unlink01Icon,
   Video01Icon,
 } from '@hugeicons/core-free-icons';
@@ -59,7 +60,7 @@ function make(icon: IconSvgElement, name: string) {
 
 export const AlertCircle = make(AlertCircleIcon, 'AlertCircle');
 export const AppWindow = make(AppWindowIcon, 'AppWindow');
-export const CheckCircle = make(CheckmarkCircle02Icon, 'CheckCircle');
+export const CheckCircle2 = make(CheckmarkCircle02Icon, 'CheckCircle2');
 export const Clipboard = make(ClipboardIcon, 'Clipboard');
 export const Disc = make(CdIcon, 'Disc');
 export const Download = make(Download04Icon, 'Download');
@@ -70,16 +71,16 @@ export const FileVideo = make(Video01Icon, 'FileVideo');
 export const FileZip = make(FileZipIcon, 'FileZip');
 export const Globe = make(Globe02Icon, 'Globe');
 export const Image = make(Image01Icon, 'Image');
-export const Key = make(Key01Icon, 'Key');
 export const Link = make(Link01Icon, 'Link');
-export const Loader = make(Loading03Icon, 'Loader');
+export const Link2 = make(Link02Icon, 'Link2');
+export const Link2Off = make(Unlink01Icon, 'Link2Off');
+export const Loader2 = make(Loading03Icon, 'Loader2');
+export const Magnet = make(MagnetIcon, 'Magnet');
 export const Music = make(MusicNote01Icon, 'Music');
 export const Pause = make(PauseIcon, 'Pause');
 export const Pdf = make(Pdf02Icon, 'Pdf');
 export const Play = make(PlayIcon, 'Play');
 export const Plus = make(Add01Icon, 'Plus');
-export const Refresh = make(Refresh01Icon, 'Refresh');
 export const RotateCcw = make(RotateLeft01Icon, 'RotateCcw');
-export const Settings = make(Settings01Icon, 'Settings');
-export const Unlink = make(Unlink01Icon, 'Unlink');
+export const Settings2 = make(Settings02Icon, 'Settings2');
 export const X = make(Cancel01Icon, 'X');

@@ -13,7 +13,10 @@
 
 import { buttonAllowed, placeHost, shieldPlayer } from './fullscreen';
 import { HoverReveal } from './hover-reveal';
+import { LANGUAGES, language } from './language';
 import type { DetectedMedia, MediaVariant, MediaDownloadRequest } from './media-types';
+import { brandMark, pageIcon } from './page-icons';
+import { formatLabel, t } from './page-text';
 
 const OVERLAY_ATTR = 'data-fdownly-overlay-id';
 const Z = 2147483647;
@@ -25,11 +28,11 @@ const dismissed = new Set<string>();
 
 export function shadowCSS(): string {
   return `
-:host{all:initial;position:fixed;z-index:${Z};display:block;pointer-events:none;font-family:'Geist Variable',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+:host{all:initial;position:fixed;z-index:${Z};display:block;pointer-events:none}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
-/* Main pill button */
-.pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;background:rgba(28,37,46,.94);color:#e5eaf0;font-size:12px;font-weight:600;border:1px solid rgba(229,234,240,.14);border-radius:8px;cursor:pointer;pointer-events:auto;white-space:nowrap;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 2px 12px rgba(4,14,26,.45);opacity:0;transform:translateY(-4px) scale(.96);transition:opacity .25s ease,transform .25s ease,background .15s,border-color .15s;position:relative;user-select:none}
+/* Main pill button. The font is set here: the host's inline all:initial beats :host. */
+.pill{font-family:'Geist Variable',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;display:inline-flex;align-items:center;gap:6px;height:32px;padding-block:0;padding-inline:8px 12px;background:rgba(28,37,46,.94);color:#e5eaf0;font-size:12px;font-weight:600;border:1px solid rgba(229,234,240,.14);border-radius:8px;cursor:pointer;pointer-events:auto;white-space:nowrap;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 2px 12px rgba(4,14,26,.45);opacity:0;transform:translateY(-4px) scale(.96);transition:opacity .25s ease,transform .25s ease,background .15s,border-color .15s;position:relative;user-select:none}
 .pill.show{opacity:1;transform:translateY(0) scale(1)}
 .pill:not(.show),.pill:not(.show) *{pointer-events:none!important}
 .pill:hover{background:rgba(42,58,74,.97);border-color:rgba(214,228,240,.35)}
@@ -37,15 +40,17 @@ export function shadowCSS(): string {
 
 /* Favicon / logo */
 .logo{width:18px;height:18px;border-radius:4px;flex-shrink:0;background:#13293d;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.logo svg{width:12px;height:12px;color:#e8a33d}
+.logo svg{width:13px;height:13px}
 
 /* Chevron for multi-quality */
-.chev{width:8px;height:8px;color:#8d99a6;margin-left:2px;transition:color .15s,transform .2s}
+.chev{display:flex;color:#8d99a6;margin-inline-start:-2px;transition:color .15s,transform .2s}
+.chev svg{width:14px;height:14px}
 .pill:hover .chev{color:#c3ccd5}
 .pill.open .chev{transform:rotate(180deg)}
 
 /* Close X */
-.x{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#212b35;color:#9aa5b1;border:1px solid #3a4754;font-size:10px;line-height:14px;text-align:center;cursor:pointer;opacity:0;transition:opacity .15s,background .12s,color .12s;pointer-events:auto}
+.x{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#212b35;color:#9aa5b1;border:1px solid #3a4754;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .15s,background .12s,color .12s;pointer-events:auto}
+.x svg{width:10px;height:10px}
 .pill:hover .x{opacity:1}
 .x:hover{background:#b42318;color:#fff;border-color:#b42318}
 
@@ -65,21 +70,22 @@ export function shadowCSS(): string {
 }
 
 // ============================================================================
-// SVG
-// ============================================================================
-
-/** Small download arrow for the logo badge */
-export function logoSvg(): string {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-}
-
-export function chevSvg(): string {
-  return `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
-}
-
-// ============================================================================
 // Helpers
 // ============================================================================
+
+/** The chevron that says the button opens a menu. */
+export function chevron(): HTMLElement {
+  const chev = document.createElement('span');
+  chev.className = 'chev';
+  chev.appendChild(pageIcon('ChevronDown'));
+  return chev;
+}
+
+/** Mark an overlay with the app's language and its direction. */
+export function localize(host: HTMLElement): void {
+  host.lang = language();
+  host.dir = LANGUAGES[language()].dir;
+}
 
 export function fmtSize(b: number): string {
   if (b < 1024) return `${b} B`;
@@ -106,6 +112,8 @@ interface Overlay {
   host: HTMLElement;
   shadow: ShadowRoot;
   pill: HTMLElement;
+  label: HTMLElement;
+  hide: HTMLElement;
   dropdown: HTMLElement | null;
   rafId: number | null;
   outsideListener: ((e: MouseEvent) => void) | null;
@@ -160,26 +168,26 @@ export class VideoOverlayManager {
     style.textContent = shadowCSS();
     shadow.appendChild(style);
 
-    // Build pill: [Logo] Download Video [▾]  (×)
+    localize(host);
+
+    // Build pill: [Logo] Download video [▾]  (×)
     const pill = document.createElement('div');
     pill.className = 'pill';
 
     // Logo badge
     const logo = document.createElement('div');
     logo.className = 'logo';
-    logo.innerHTML = logoSvg();
+    logo.appendChild(brandMark());
     pill.appendChild(logo);
 
     // Label
     const label = document.createElement('span');
-    label.textContent = hasMulti ? 'Download Video' : 'Download Video';
+    label.textContent = t('button.video');
     pill.appendChild(label);
 
     // Chevron (multi-quality indicator)
     if (hasMulti) {
-      const chev = document.createElement('span');
-      chev.innerHTML = chevSvg();
-      pill.appendChild(chev);
+      pill.appendChild(chevron());
     }
 
     // Main click: single → download immediately, multi → toggle quality picker
@@ -196,7 +204,10 @@ export class VideoOverlayManager {
     // Close X (visible on hover)
     const x = document.createElement('div');
     x.className = 'x';
-    x.textContent = '×';
+    x.setAttribute('role', 'button');
+    x.setAttribute('aria-label', t('button.hide'));
+    x.title = t('button.hide');
+    x.appendChild(pageIcon('X'));
     x.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();
@@ -213,6 +224,8 @@ export class VideoOverlayManager {
       host,
       shadow,
       pill,
+      label,
+      hide: x,
       dropdown: null,
       rafId: null,
       outsideListener: null,
@@ -239,6 +252,17 @@ export class VideoOverlayManager {
   /** Place or hide every button again, e.g. after a settings change. */
   refresh(): void {
     this.repositionAll();
+  }
+
+  /** The language changed: say the same things in the new one. */
+  relabel(): void {
+    for (const o of this.overlays.values()) {
+      this.closeDropdown(o);
+      localize(o.host);
+      o.label.textContent = t('button.video');
+      o.hide.title = t('button.hide');
+      o.hide.setAttribute('aria-label', t('button.hide'));
+    }
   }
 
   destroy(): void {
@@ -288,7 +312,7 @@ export class VideoOverlayManager {
 
     const hdr = document.createElement('div');
     hdr.className = 'dd-hdr';
-    hdr.textContent = 'Choose a quality';
+    hdr.textContent = t('menu.choose');
     dd.appendChild(hdr);
 
     // "Download All" option — downloads every variant at once
@@ -297,10 +321,10 @@ export class VideoOverlayManager {
       allItem.className = 'dd-item dd-item-all';
       const allLbl = document.createElement('span');
       allLbl.className = 'dd-lbl';
-      allLbl.textContent = 'Download all';
+      allLbl.textContent = t('menu.all');
       const allMeta = document.createElement('span');
       allMeta.className = 'dd-meta';
-      allMeta.textContent = `${variants.length} qualities`;
+      allMeta.textContent = t('menu.qualities', { count: variants.length });
       allItem.appendChild(allLbl);
       allItem.appendChild(allMeta);
       allItem.addEventListener('click', (e) => {
@@ -323,10 +347,12 @@ export class VideoOverlayManager {
 
       const lbl = document.createElement('span');
       lbl.className = 'dd-lbl';
-      lbl.textContent = v.label;
+      lbl.dir = 'auto';
+      lbl.textContent = formatLabel(v.label);
 
       const meta = document.createElement('span');
       meta.className = 'dd-meta';
+      meta.dir = 'ltr';
       const parts: string[] = [];
       if (v.codecs) parts.push(v.codecs.split(',')[0]);
       if (v.estimated_size) parts.push(fmtSize(v.estimated_size));

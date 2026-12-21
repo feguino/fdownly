@@ -929,8 +929,8 @@ pub struct Settings {
     /// [`TempStorageSettings`]. Defaults to `auto`.
     #[serde(default)]
     pub temp_storage: TempStorageSettings,
-    /// UI display language as a BCP-47 code (e.g. "en", "fa"). Desktop UI only;
-    /// the CLI ignores it. Defaults to English.
+    /// UI display language as a BCP-47 code (e.g. "en", "fa"), of the desktop app
+    /// and the browser extension; the CLI ignores it. Defaults to English.
     #[serde(default = "default_language")]
     pub language: String,
     /// UI font override key (see the desktop font registry). `None` means the

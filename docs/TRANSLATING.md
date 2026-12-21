@@ -16,6 +16,11 @@ Thank you for helping make FDownly usable in your language! ❤️
 - **English (`en`) is the source language.** Every other language mirrors its
   key structure. A missing key shows in English at run time, so nothing breaks
   while you work, but a finished translation has every key.
+- The browser extension has its own, smaller catalogs in
+  `apps/extension/src/locales/<code>/`: `ui.json` (popup, settings, right-click
+  menu, notifications) and `page.json` (what it draws on web pages). It has no
+  language setting: it always follows the app, so it needs every language the
+  app has.
 - Each language declares its text direction (LTR/RTL) and a default font in
   `apps/desktop/src/i18n/config.ts`.
 
@@ -60,7 +65,12 @@ You need [Node.js](https://nodejs.org/) 24+ and [pnpm](https://pnpm.io/) 9+ inst
    } as const;
    ```
 
-5. **Check your catalog** from the repository root:
+5. **Translate the extension.** Copy `apps/extension/src/locales/en` to your code
+   and translate both files. Register the language in
+   `apps/extension/src/lib/language.ts`, `ui-text.ts` and `page-text.ts`. Use the
+   same words as the app for its buttons and sections.
+
+6. **Check your catalogs** from the repository root:
 
    ```bash
    pnpm check:locales
@@ -73,7 +83,7 @@ You need [Node.js](https://nodejs.org/) 24+ and [pnpm](https://pnpm.io/) 9+ inst
    > Don't use `pnpm i18n:extract` for this. It deletes keys that the code builds
    > at run time, such as `status.*`.
 
-6. **Try it:** run the app (`pnpm tauri dev`), open **Settings ▸ General**,
+7. **Try it:** run the app (`pnpm tauri dev`), open **Settings ▸ General**,
    and pick your language. Then open a Pull Request. 🎉
 
 ---

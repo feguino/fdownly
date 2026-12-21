@@ -1,3 +1,5 @@
+import { t } from "./page-text";
+
 type Pending = { pending: "yt-dlp" | "ffmpeg"; progress: number | null };
 
 // Only retry a request the desktop explicitly deferred before creating a download.
@@ -11,8 +13,11 @@ export async function awaitMediaTools<T extends { success: boolean }>(
     const result = await request();
     if (!active()) return;
     if (!("pending" in result)) return result;
-    const percent = result.progress == null ? "" : " " + result.progress + "%";
-    show("Installing " + result.pending + percent + "… Keep this menu open to continue.");
+    show(
+      result.progress == null
+        ? t("menu.installing", { tool: result.pending })
+        : t("menu.installingPercent", { tool: result.pending, percent: result.progress }),
+    );
     await new Promise((resolve) => setTimeout(resolve, 2500));
   }
 }

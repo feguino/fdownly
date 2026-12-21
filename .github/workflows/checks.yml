@@ -26,6 +26,10 @@ jobs:
       - name: Check locale files
         run: node scripts/check-locales.mjs --all
 
+      # The extension shows the app's icons.
+      - name: Check icons
+        run: node scripts/check-icons.mjs
+
   frontend:
     name: Extension, app and website
     runs-on: ubuntu-latest

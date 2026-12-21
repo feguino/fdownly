@@ -1,0 +1,48 @@
+{
+  "toast": {
+    "region": "Уведомления FDownly",
+    "dismiss": "Закрыть",
+    "sent": "Отправлено в FDownly",
+    "sentHint": "Подтвердите загрузку в приложении",
+    "links_one": "{{count}} ссылка отправлена в FDownly",
+    "links_few": "{{count}} ссылки отправлены в FDownly",
+    "links_many": "{{count}} ссылок отправлено в FDownly",
+    "links_other": "{{count}} ссылки отправлено в FDownly",
+    "linksHint": "Выберите в приложении, что загрузить",
+    "videoSent": "Видео отправлено в FDownly",
+    "audioSent": "Аудио отправлено в FDownly",
+    "videoFailed": "FDownly не удалось это загрузить"
+  },
+  "button": {
+    "video": "Скачать видео",
+    "thisVideo": "Скачать это видео",
+    "hide": "Скрыть эту кнопку"
+  },
+  "menu": {
+    "choose": "Выберите качество",
+    "chooseFrom": "Выберите качество из {{site}}",
+    "finding": "Поиск вариантов качества…",
+    "preparing": "Подготовка загрузки…",
+    "installing": "Установка {{tool}}… Не закрывайте это меню, чтобы продолжить.",
+    "installingPercent": "Установка {{tool}}: {{percent}}%… Не закрывайте это меню, чтобы продолжить.",
+    "all": "Скачать все",
+    "qualities_one": "{{count}} вариант",
+    "qualities_few": "{{count}} варианта",
+    "qualities_many": "{{count}} вариантов",
+    "qualities_other": "{{count}} варианта",
+    "audioOnly": "Только аудио"
+  },
+  "format": {
+    "singleFile": "один файл",
+    "original": "оригинал",
+    "unknown": "Неизвестно"
+  },
+  "error": {
+    "unknown": "Неизвестная ошибка",
+    "notRunning": "FDownly не запущен",
+    "noVideo": "Видео для загрузки не найдено. Возможно, оно закрыто, удалено или требует входа.",
+    "live": "Прямые трансляции нельзя загрузить.",
+    "qualityGone": "Это качество больше недоступно. Откройте меню ещё раз.",
+    "tooSlow": "Сайт слишком долго не отвечает. Повторите попытку."
+  }
+}

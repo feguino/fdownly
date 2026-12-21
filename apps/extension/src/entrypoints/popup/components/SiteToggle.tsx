@@ -1,4 +1,5 @@
 import { usePopupStore } from '../store';
+import { t } from '@/lib/ui-text';
 import { Globe } from '@/components/icons';
 import { Switch } from '@/components/ui';
 
@@ -12,16 +13,16 @@ export function SiteToggle() {
       <Globe className="h-[18px] w-[18px] shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium" title={currentHostname}>
-          {currentHostname}
+          <bdi>{currentHostname}</bdi>
         </span>
         <span className="block text-[12.5px] text-muted-foreground">
-          {isSiteDisabled ? 'Downloads here stay in the browser' : 'Downloads here go to FDownly'}
+          {isSiteDisabled ? t('popup.siteOff') : t('popup.siteOn')}
         </span>
       </span>
       <Switch
         checked={!isSiteDisabled}
         onCheckedChange={() => void toggleSite()}
-        aria-label={`Send downloads from ${currentHostname} to FDownly`}
+        aria-label={t('popup.siteToggle', { site: currentHostname })}
       />
     </label>
   );

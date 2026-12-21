@@ -1,5 +1,6 @@
 import { usePopupStore } from '../store';
-import { Settings } from '@/components/icons';
+import { t } from '@/lib/ui-text';
+import { Settings2 } from '@/components/icons';
 import { IconButton, Switch } from '@/components/ui';
 
 export function Header() {
@@ -13,17 +14,17 @@ export function Header() {
 
       <div className="ms-auto flex items-center gap-3">
         <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
-          {enabled ? 'On' : 'Off'}
+          {t(enabled ? 'popup.on' : 'popup.off')}
           <Switch
             checked={enabled}
             onCheckedChange={() => void toggleEnabled()}
             disabled={!settings}
-            aria-label="Send downloads to FDownly"
+            aria-label={t('options.enabled')}
           />
         </label>
         <IconButton
-          icon={Settings}
-          label="Extension settings"
+          icon={Settings2}
+          label={t('popup.settings')}
           bordered={false}
           onClick={() => browser.runtime.openOptionsPage()}
         />

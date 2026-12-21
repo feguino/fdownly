@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Check the desktop app's translation catalogs against English.
+ * Check the translation catalogs of the desktop app and the browser extension
+ * against English.
  *
  *   node scripts/check-locales.mjs            # every locale
  *   node scripts/check-locales.mjs fr ru      # only these
@@ -16,20 +17,25 @@
  *   - uses different {{placeholders}} than English (plural forms only need
  *     the placeholders their English plural group uses).
  *
- * Also fails when a locale folder is not registered in src/i18n/index.ts.
+ * Also fails when a catalog is not registered (in src/i18n/index.ts for the
+ * app, src/lib/*-text.ts for the extension), and when the extension lacks one
+ * of the app's languages: it always speaks the language of the app.
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const localesDir = join(root, "apps/desktop/src/i18n/locales");
-const indexFile = join(root, "apps/desktop/src/i18n/index.ts");
+const CATALOGS = [
+  { name: "app", dir: "apps/desktop/src/i18n/locales", file: "translation.json", index: "apps/desktop/src/i18n/index.ts" },
+  { name: "extension", dir: "apps/extension/src/locales", file: "ui.json", index: "apps/extension/src/lib/ui-text.ts" },
+  { name: "web pages", dir: "apps/extension/src/locales", file: "page.json", index: "apps/extension/src/lib/page-text.ts" },
+];
 const BASE = "en";
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"];
 
-function load(lang) {
-  const file = join(localesDir, lang, "translation.json");
+function load(catalog, lang) {
+  const file = join(root, catalog.dir, lang, catalog.file);
   try {
     return JSON.parse(readFileSync(file, "utf8"));
   } catch (err) {
@@ -57,9 +63,9 @@ function placeholders(value) {
   return [...new Set([...value.matchAll(/\{\{\s*([\w.]+)\s*(?:,[^}]*)?\}\}/g)].map((m) => m[1]))].sort();
 }
 
-function checkLocale(lang, base) {
+function checkLocale(catalog, lang, base) {
   const problems = [];
-  const flat = flatten(load(lang));
+  const flat = flatten(load(catalog, lang));
   const basePlurals = new Map(); // plural base -> union of placeholders
   for (const [key, value] of base) {
     const pb = pluralBase(key);
@@ -104,33 +110,51 @@ function checkLocale(lang, base) {
   return problems;
 }
 
-const base = flatten(load(BASE));
-const all = readdirSync(localesDir, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && d.name !== BASE && existsSync(join(localesDir, d.name, "translation.json")))
-  .map((d) => d.name)
-  .sort();
+const languagesOf = ({ dir, file }) =>
+  readdirSync(join(root, dir), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name !== BASE && existsSync(join(root, dir, d.name, file)))
+    .map((d) => d.name)
+    .sort();
+
+// The app's languages are everyone's.
+const all = languagesOf(CATALOGS[0]);
 const showAll = process.argv.includes("--all");
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const langs = wanted.length ? wanted : all;
 
 let failed = false;
-const index = readFileSync(indexFile, "utf8");
+const registry = readFileSync(join(root, "apps/extension/src/lib/language.ts"), "utf8");
 for (const lang of all) {
-  if (!index.includes(`locales/${lang}/translation.json`)) {
-    console.error(`${lang}: not registered in apps/desktop/src/i18n/index.ts`);
+  if (!new RegExp(`^  ['"]?${lang}['"]?: \\{`, "m").test(registry)) {
+    console.error(`${lang}: not registered in apps/extension/src/lib/language.ts`);
     failed = true;
   }
 }
-for (const lang of langs) {
-  const problems = checkLocale(lang, base);
-  if (problems.length) {
-    failed = true;
-    console.error(`${lang}: ${problems.length} problem(s)`);
-    const limit = showAll ? problems.length : 50;
-    for (const p of problems.slice(0, limit)) console.error(`  ${p}`);
-    if (problems.length > limit) console.error(`  … and ${problems.length - limit} more`);
-  } else {
-    console.log(`${lang}: ok (${base.size} English keys)`);
+for (const catalog of CATALOGS) {
+  const base = flatten(load(catalog, BASE));
+  const index = readFileSync(join(root, catalog.index), "utf8");
+  for (const lang of all) {
+    if (!index.includes(`locales/${lang}/${catalog.file}`)) {
+      console.error(`${lang}: not registered in ${catalog.index}`);
+      failed = true;
+    }
+  }
+  for (const lang of langs) {
+    if (!existsSync(join(root, catalog.dir, lang, catalog.file))) {
+      console.error(`${lang} (${catalog.name}): ${catalog.dir}/${lang}/${catalog.file} is missing`);
+      failed = true;
+      continue;
+    }
+    const problems = checkLocale(catalog, lang, base);
+    if (problems.length) {
+      failed = true;
+      console.error(`${lang} (${catalog.name}): ${problems.length} problem(s)`);
+      const limit = showAll ? problems.length : 50;
+      for (const p of problems.slice(0, limit)) console.error(`  ${p}`);
+      if (problems.length > limit) console.error(`  … and ${problems.length - limit} more`);
+    } else {
+      console.log(`${lang} (${catalog.name}): ok (${base.size} English keys)`);
+    }
   }
 }
 process.exit(failed ? 1 : 0);

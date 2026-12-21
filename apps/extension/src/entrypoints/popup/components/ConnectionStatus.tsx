@@ -1,5 +1,6 @@
 import { usePopupStore } from '../store';
-import { AlertCircle, Key, Loader, type AppIcon } from '@/components/icons';
+import { t } from '@/lib/ui-text';
+import { AlertCircle, Link2, Loader2, type AppIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
@@ -18,8 +19,8 @@ export function ConnectionStatus() {
       <Notice
         icon={AlertCircle}
         tone="muted"
-        title="FDownly is off in this browser"
-        body="Downloads stay in the browser until you turn it back on."
+        title={t('popup.offTitle')}
+        body={t('popup.offBody')}
       />
     );
   }
@@ -27,19 +28,19 @@ export function ConnectionStatus() {
   if (isConnected) return null;
 
   if (isConnecting) {
-    return <Notice icon={Loader} spin tone="muted" title="Connecting to FDownly" />;
+    return <Notice icon={Loader2} spin tone="muted" title={t('popup.connecting')} />;
   }
 
   if (isUnpaired) {
     return (
       <Notice
-        icon={Key}
+        icon={Link2}
         tone="warning"
-        title="Pair this browser with FDownly"
-        body="In FDownly, open Settings, then Browser integration, and click Pair browser."
+        title={t('popup.unpairedTitle')}
+        body={t('popup.unpairedBody')}
         action={
           <Button variant="outline" className="h-8 px-3" onClick={() => browser.runtime.openOptionsPage()}>
-            Enter code
+            {t('popup.enterCode')}
           </Button>
         }
       />
@@ -50,11 +51,11 @@ export function ConnectionStatus() {
     <Notice
       icon={AlertCircle}
       tone="danger"
-      title="FDownly isn't running"
-      body="Start the app to send downloads to it."
+      title={t('popup.notRunningTitle')}
+      body={t('popup.notRunningBody')}
       action={
         <Button variant="outline" className="h-8 px-3" onClick={() => void retryConnection()}>
-          Try again
+          {t('popup.retry')}
         </Button>
       }
     />

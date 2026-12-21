@@ -13,6 +13,8 @@
 
 - The first start offers to finish the setup: download the video tools (yt-dlp and FFmpeg) with progress, and add the browser extension. Both can be skipped and done later in Settings.
 - Settings → Browser Integration lists the browsers on this computer. Choose one and FDownly starts it, prepares the extension and shows the steps that the browser wants you to confirm. The extension then pairs by itself.
+- The browser extension speaks the app's language: popup, settings, right-click menu, notifications, and the video button and messages on web pages. It follows a change in the app at once and keeps the language while the app is closed.
+- The app and the extension share the same icons. The video button and the messages on web pages carry the FDownly mark.
 
 ### ⚡ Performance
 
@@ -21,6 +23,8 @@
 
 ### 🐛 Bug Fixes
 
+- The extension's popup shows downloads when the app uses a port other than 7899.
+- The video button on web pages uses the same font on every site.
 - A console window no longer flashes on Windows when you open the video button's menu or choose a quality.
 - The bundled browser extension is renewed when the app is updated. It used to stay at the version it was first set up with.
 - Downloads from sites that need a sign-in, such as SharePoint and OneDrive, no longer show the sign-in page (`download.aspx`) instead of the file. The link check now uses the browser's cookies and referrer, as the download does.

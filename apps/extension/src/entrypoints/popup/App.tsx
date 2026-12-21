@@ -6,9 +6,12 @@ import { SiteToggle } from './components/SiteToggle';
 import { ActiveDownloads } from './components/ActiveDownloads';
 import { AddWithApp } from './components/AddWithApp';
 import { Footer } from './components/Footer';
-import { Loader } from '@/components/icons';
+import { Loader2 } from '@/components/icons';
+import { usePageLanguage } from '@/components/usePageLanguage';
+import { t } from '@/lib/ui-text';
 
 export default function App() {
+  usePageLanguage();
   const { init, isConnecting, settings } = usePopupStore();
 
   useEffect(() => {
@@ -29,8 +32,8 @@ export default function App() {
 
         {isConnecting && !settings ? (
           <div className="flex h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Loader className="h-4 w-4 animate-spin" />
-            Connecting to FDownly
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t('popup.connecting')}
           </div>
         ) : (
           <>

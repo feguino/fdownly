@@ -1,9 +1,9 @@
-import { AppWindow, Disc, FileIcon, FileText, FileVideo, FileZip, Image, Music, Pdf, type AppIcon } from './icons';
+import { AppWindow, Disc, FileIcon, FileText, FileVideo, FileZip, Image, Magnet, Music, Pdf, type AppIcon } from './icons';
 import { cn } from '@/lib/utils';
 
 /** A tinted square with an icon for the file's type, as in the app's download list. */
 
-type Kind = 'archive' | 'disc' | 'video' | 'audio' | 'program' | 'pdf' | 'document' | 'image' | 'other';
+type Kind = 'archive' | 'disc' | 'video' | 'audio' | 'program' | 'pdf' | 'document' | 'image' | 'torrent' | 'other';
 
 const EXT: Record<string, Kind> = {};
 const add = (kind: Kind, list: string) => list.split(' ').forEach((e) => (EXT[e] = kind));
@@ -25,22 +25,24 @@ const LOOK: Record<Kind, { Icon: AppIcon; tone: string }> = {
   pdf: { Icon: Pdf, tone: 'tile-red' },
   document: { Icon: FileText, tone: 'tile-slate' },
   image: { Icon: Image, tone: 'tile-blue' },
+  torrent: { Icon: Magnet, tone: 'tile-teal' },
   other: { Icon: FileIcon, tone: 'tile-slate' },
 };
 
-function fileKind(filename: string): Kind {
+function fileKind(filename: string, isTorrent?: boolean): Kind {
+  if (isTorrent) return 'torrent';
   const dot = filename.lastIndexOf('.');
   return (dot > 0 && EXT[filename.slice(dot + 1).toLowerCase()]) || 'other';
 }
 
-export function FileTypeTile({ filename, className }: { filename: string; className?: string }) {
-  const { Icon, tone } = LOOK[fileKind(filename)];
+export function FileTypeTile({ filename, isTorrent }: { filename: string; isTorrent?: boolean }) {
+  const { Icon, tone } = LOOK[fileKind(filename, isTorrent)];
   return (
     <span
       aria-hidden
-      className={cn('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', tone, className)}
+      className={cn('inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', tone)}
     >
-      <Icon className="h-5 w-5" />
+      <Icon className="h-[22px] w-[22px]" />
     </span>
   );
 }

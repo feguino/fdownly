@@ -12,7 +12,9 @@
 import { buttonAllowed, placeHost, shieldPlayer } from './fullscreen';
 import { HoverReveal } from './hover-reveal';
 import { awaitMediaTools } from './media-tools';
-import { shadowCSS, logoSvg, chevSvg, fmtSize } from './video-overlay';
+import { brandMark } from './page-icons';
+import { errorText, formatLabel, t } from './page-text';
+import { chevron, fmtSize, localize, shadowCSS } from './video-overlay';
 import type { showPageToast } from './page-toast';
 
 type ShowToast = typeof showPageToast;
@@ -27,7 +29,7 @@ interface SocialFormat {
 
 type Resolved = { success: true; video: { site: string; title: string; formats: SocialFormat[] } } | { success: false; error: string };
 
-/** FDownly labels audio choices like this; the menu lists them under their own heading. */
+/** The app labels audio choices like this, in every language; the menu lists them under their own heading. */
 const AUDIO_PREFIX = 'Audio only · ';
 
 export function isSocialSite(host: string): boolean {
@@ -159,7 +161,7 @@ export class SocialOverlay {
     this.host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;display:none;pointer-events:none';
     const shadow = this.host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
-    style.textContent = shadowCSS() + '.pill{font-family:"Geist Variable",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.dd{max-height:60vh;overflow:auto}.pill.up .dd{top:auto;bottom:calc(100% + 6px)}.dd-sep{margin-top:4px;padding-top:8px;border-top:1px solid rgba(229,234,240,.14)}.dd-msg{padding:8px 12px;font-size:11.5px;color:#bbb;max-width:280px;white-space:normal}';
+    style.textContent = shadowCSS() + '.dd{max-height:60vh;overflow:auto}.pill.up .dd{top:auto;bottom:calc(100% + 6px)}.dd-sep{margin-top:4px;padding-top:8px;border-top:1px solid rgba(229,234,240,.14)}.dd-msg{padding:8px 12px;font-size:11.5px;color:#bbb;max-width:280px;white-space:normal}';
     shadow.appendChild(style);
 
     this.pill = document.createElement('div');
@@ -168,12 +170,11 @@ export class SocialOverlay {
     this.pill.setAttribute('tabindex', '0');
     const logo = document.createElement('div');
     logo.className = 'logo';
-    logo.innerHTML = logoSvg();
+    logo.appendChild(brandMark());
     this.label = document.createElement('span');
-    this.label.textContent = 'Download this video';
-    const chev = document.createElement('span');
-    chev.innerHTML = chevSvg();
-    this.pill.append(logo, this.label, chev);
+    this.pill.append(logo, this.label, chevron());
+    localize(this.host);
+    this.label.textContent = t('button.thisVideo');
     this.pill.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();
@@ -204,6 +205,14 @@ export class SocialOverlay {
     document.addEventListener('emptied', this.schedule, true);
     window.addEventListener('resize', this.schedule);
     this.tick();
+  }
+
+  /** Show the texts in the new language. */
+  relabel() {
+    this.close();
+    localize(this.host);
+    this.label.textContent = t('button.thisVideo');
+    this.schedule(); // The button's width changed.
   }
 
   /** Place or hide the button again, e.g. after a settings change. */
@@ -306,7 +315,7 @@ export class SocialOverlay {
     if (!link) return;
     clearTimeout(this.intent);
     this.looked = link;
-    this.message('Finding qualities…');
+    this.message(t('menu.finding'));
     let res: Resolved;
     try {
       const menu = this.dd;
@@ -324,12 +333,12 @@ export class SocialOverlay {
       res = { success: false, error: String(e) };
     }
     if (this.link !== link || !this.dd) return; // navigated away / closed meanwhile
-    if (!res.success) return this.message(res.error || 'FDownly is not running');
+    if (!res.success) return this.message(res.error ? errorText(res.error) : t('error.notRunning'));
 
     const dd = this.menu();
     const hdr = document.createElement('div');
     hdr.className = 'dd-hdr';
-    hdr.textContent = `Choose a quality from ${res.video.site}`;
+    hdr.textContent = t('menu.chooseFrom', { site: res.video.site });
     dd.appendChild(hdr);
     const firstAudio = res.video.formats.find((f) => f.label.startsWith(AUDIO_PREFIX));
     for (const f of res.video.formats) {
@@ -337,7 +346,7 @@ export class SocialOverlay {
       if (f === firstAudio) {
         const heading = document.createElement('div');
         heading.className = 'dd-hdr dd-sep';
-        heading.textContent = 'Audio only';
+        heading.textContent = t('menu.audioOnly');
         dd.appendChild(heading);
       }
       const item = document.createElement('div');
@@ -346,19 +355,21 @@ export class SocialOverlay {
       item.setAttribute('tabindex', '0');
       const lbl = document.createElement('span');
       lbl.className = 'dd-lbl';
-      lbl.textContent = audio ? f.label.slice(AUDIO_PREFIX.length) : f.label;
-      if (audio) item.setAttribute('aria-label', f.label);
+      lbl.dir = 'auto';
+      lbl.textContent = audio ? f.label.slice(AUDIO_PREFIX.length) : formatLabel(f.label);
+      if (audio) item.setAttribute('aria-label', `${t('menu.audioOnly')} · ${lbl.textContent}`);
       item.appendChild(lbl);
       if (f.size) {
         const meta = document.createElement('span');
         meta.className = 'dd-meta';
+        meta.dir = 'ltr';
         meta.textContent = fmtSize(f.size);
         item.appendChild(meta);
       }
       const go = async (e: Event) => {
         e.stopPropagation();
         e.preventDefault();
-        this.message('Preparing download…');
+        this.message(t('menu.preparing'));
         const menu = this.dd;
         type Result = { success: boolean; error?: string; filename?: string };
         const r = await awaitMediaTools<Result>(
@@ -372,8 +383,8 @@ export class SocialOverlay {
         if (!r) return;
         if (this.dd === menu) this.close();
         const over = this.showInFullscreen();
-        if (r.success) this.onToast('video', audio ? 'Audio sent to FDownly' : 'Video sent to FDownly', r.filename || res.video.title, over);
-        else this.onToast('error', 'FDownly could not download it', r.error || 'Unknown error', over);
+        if (r.success) this.onToast('video', t(audio ? 'toast.audioSent' : 'toast.videoSent'), r.filename || res.video.title, over);
+        else this.onToast('error', t('toast.videoFailed'), errorText(r.error), over);
       };
       item.addEventListener('click', go);
       item.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && go(e));

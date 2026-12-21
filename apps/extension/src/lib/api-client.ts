@@ -7,6 +7,7 @@ import type {
   Download,
 } from '@/types';
 import type { MediaDownloadRequest, MediaDownloadResponse } from '@/lib/media-types';
+import { setAppLanguage } from '@/lib/language';
 import { pairingStorage } from '@/lib/storage';
 
 /** The app refused our token (never paired, or revoked in FDownly's Settings). */
@@ -241,6 +242,9 @@ export class FDownlyClient {
           this.options.onEvent?.(event);
         }
         break;
+      case 'language':
+        void setAppLanguage(event.message);
+        break;
       case 'renew_link':
       case 'status_changed':
       case 'download_added':
@@ -299,7 +303,8 @@ export class FDownlyClient {
   // ==========================================================================
 
   /**
-   * Quick health check — is the desktop app running?
+   * Quick health check — is the desktop app running? Its answer also carries
+   * the app's language, which the extension follows.
    */
   async ping(): Promise<boolean> {
     try {
@@ -307,6 +312,11 @@ export class FDownlyClient {
         method: 'GET',
         signal: AbortSignal.timeout(2000),
       });
+      if (response.ok) {
+        // Older apps answer plain "pong".
+        const answer = await response.json().catch(() => null) as { language?: string } | null;
+        await setAppLanguage(answer?.language);
+      }
       return response.ok;
     } catch {
       return false;

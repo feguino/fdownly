@@ -1,0 +1,44 @@
+{
+  "toast": {
+    "region": "Notifications de FDownly",
+    "dismiss": "Fermer",
+    "sent": "Envoyé à FDownly",
+    "sentHint": "Confirmez le téléchargement dans l’application",
+    "links_one": "{{count}} lien envoyé à FDownly",
+    "links_other": "{{count}} liens envoyés à FDownly",
+    "linksHint": "Choisissez dans l’application ceux à télécharger",
+    "videoSent": "Vidéo envoyée à FDownly",
+    "audioSent": "Audio envoyé à FDownly",
+    "videoFailed": "FDownly n’a pas pu le télécharger"
+  },
+  "button": {
+    "video": "Télécharger la vidéo",
+    "thisVideo": "Télécharger cette vidéo",
+    "hide": "Masquer ce bouton"
+  },
+  "menu": {
+    "choose": "Choisissez une qualité",
+    "chooseFrom": "Choisissez une qualité de {{site}}",
+    "finding": "Recherche des qualités…",
+    "preparing": "Préparation du téléchargement…",
+    "installing": "Installation de {{tool}}… Gardez ce menu ouvert pour continuer.",
+    "installingPercent": "Installation de {{tool}} {{percent}} %… Gardez ce menu ouvert pour continuer.",
+    "all": "Tout télécharger",
+    "qualities_one": "{{count}} qualité",
+    "qualities_other": "{{count}} qualités",
+    "audioOnly": "Audio seul"
+  },
+  "format": {
+    "singleFile": "fichier unique",
+    "original": "original",
+    "unknown": "Inconnue"
+  },
+  "error": {
+    "unknown": "Erreur inconnue",
+    "notRunning": "FDownly n’est pas lancé",
+    "noVideo": "Aucune vidéo téléchargeable trouvée. Elle est peut-être privée, supprimée ou réservée aux utilisateurs connectés.",
+    "live": "Les diffusions en direct ne peuvent pas être téléchargées.",
+    "qualityGone": "Cette qualité n’est plus proposée. Rouvrez le menu.",
+    "tooSlow": "Le site a mis trop de temps à répondre. Réessayez."
+  }
+}

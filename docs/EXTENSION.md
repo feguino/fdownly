@@ -125,7 +125,7 @@ The token is kept in `browser-pairing.json` in the app data folder and is never 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/ping` | Health check (no token needed) |
+| GET | `/ping` | Health check and the app's language, as `{"language":"es"}` (no token needed) |
 | POST | `/pair` | Exchange the one-time code for the token (no token needed) |
 | GET | `/api/status` | Get app status |
 | GET | `/api/queues` | List download queues |

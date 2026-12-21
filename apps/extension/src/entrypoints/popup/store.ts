@@ -55,6 +55,7 @@ export const usePopupStore = create<PopupState>((set, get) => ({
     try {
       // Get settings
       const settings = await settingsStorage.get();
+      getFDownlyClient({ port: settings.port });
       set({ settings });
 
       // Get current tab hostname

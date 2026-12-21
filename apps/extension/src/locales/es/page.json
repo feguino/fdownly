@@ -1,0 +1,44 @@
+{
+  "toast": {
+    "region": "Notificaciones de FDownly",
+    "dismiss": "Descartar",
+    "sent": "Enviado a FDownly",
+    "sentHint": "Confirma la descarga en la aplicación",
+    "links_one": "{{count}} enlace enviado a FDownly",
+    "links_other": "{{count}} enlaces enviados a FDownly",
+    "linksHint": "Elige en la aplicación cuáles descargar",
+    "videoSent": "Vídeo enviado a FDownly",
+    "audioSent": "Audio enviado a FDownly",
+    "videoFailed": "FDownly no pudo descargarlo"
+  },
+  "button": {
+    "video": "Descargar vídeo",
+    "thisVideo": "Descargar este vídeo",
+    "hide": "Ocultar este botón"
+  },
+  "menu": {
+    "choose": "Elige una calidad",
+    "chooseFrom": "Elige una calidad de {{site}}",
+    "finding": "Buscando calidades…",
+    "preparing": "Preparando la descarga…",
+    "installing": "Instalando {{tool}}… Mantén este menú abierto para continuar.",
+    "installingPercent": "Instalando {{tool}} {{percent}} %… Mantén este menú abierto para continuar.",
+    "all": "Descargar todo",
+    "qualities_one": "{{count}} calidad",
+    "qualities_other": "{{count}} calidades",
+    "audioOnly": "Solo audio"
+  },
+  "format": {
+    "singleFile": "un solo archivo",
+    "original": "original",
+    "unknown": "Desconocida"
+  },
+  "error": {
+    "unknown": "Error desconocido",
+    "notRunning": "FDownly no está en ejecución",
+    "noVideo": "No se encontró ningún vídeo descargable. Puede ser privado, haberse eliminado o requerir iniciar sesión.",
+    "live": "Las transmisiones en directo no se pueden descargar.",
+    "qualityGone": "Esa calidad ya no está disponible. Vuelve a abrir el menú.",
+    "tooSlow": "El sitio tardó demasiado en responder. Inténtalo de nuevo."
+  }
+}

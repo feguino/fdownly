@@ -14,6 +14,8 @@
 export interface Download {
   id: string;
   filename: string;
+  /** Absent from apps before 1.13.1. */
+  is_torrent?: boolean;
   size: number | null;
   downloaded: number;
   status: DownloadStatus;

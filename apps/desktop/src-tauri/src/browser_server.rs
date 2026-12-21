@@ -148,6 +148,8 @@ pub struct ServerState {
 pub struct DownloadSummary {
     pub id: Uuid,
     pub filename: String,
+    /// Shown with the torrent icon, as in the app.
+    pub is_torrent: bool,
     pub status: DownloadStatus,
     pub size: Option<u64>,
     pub downloaded: u64,
@@ -164,6 +166,7 @@ impl From<&Download> for DownloadSummary {
             // Before probing, a name is still the URL's last segment and can
             // carry a signed query string.
             filename: d.filename.split(['?', '#']).next().unwrap_or_default().to_string(),
+            is_torrent: d.torrent.is_some(),
             status: d.status,
             size: d.size,
             downloaded: d.downloaded,
@@ -435,8 +438,9 @@ impl BrowserServer {
         }));
 
         let routes = Router::new()
-            // Health check — extension pings this to check if app is running
-            .route("/ping", get(|| async { "pong" }))
+            // Health check — extension pings this to check if app is running,
+            // and learns the app's language, paired or not
+            .route("/ping", get(handle_ping))
             // Exchange a one-time code (shown in Settings) for the token
             .route("/pair", post(handle_pair))
             // Dialog endpoints — extension sends URLs, app shows dialogs
@@ -504,6 +508,12 @@ fn request_attention(app_handle: &AppHandle) {
         // Request user attention (bounces dock icon on macOS, flashes taskbar on Windows)
         let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
     }
+}
+
+/// GET /ping — the app is running, in this language.
+async fn handle_ping(State(state): State<SharedState>) -> axum::Json<serde_json::Value> {
+    let core = state.read().await.core.clone();
+    axum::Json(serde_json::json!({ "language": core.get_settings().await.language }))
 }
 
 fn dialog_error(message: &str) -> axum::Json<ShowDialogResponse> {
@@ -903,6 +913,25 @@ async fn handle_websocket(
     ws.protocols([WS_PROTOCOL]).on_upgrade(|socket| handle_ws_connection(socket, state, token))
 }
 
+/// The extension speaks the app's language: tell it now and on each change.
+async fn send_language(core: FDownlyCore, tx: mpsc::Sender<String>) {
+    let mut saved = core.settings_saved();
+    let mut sent = None;
+    loop {
+        let current = Some(core.get_settings().await.language);
+        if current != sent {
+            let event = serde_json::json!({ "type": "language", "message": current });
+            if tx.send(event.to_string()).await.is_err() {
+                return; // WS closed
+            }
+            sent = current;
+        }
+        if saved.changed().await.is_err() {
+            return;
+        }
+    }
+}
+
 async fn handle_ws_connection(socket: WebSocket, state: SharedState, token: String) {
     let monitor = state.read().await.monitor.clone();
     let _client = WsClient::new(&monitor);
@@ -924,6 +953,7 @@ async fn handle_ws_connection(socket: WebSocket, state: SharedState, token: Stri
     let server_state = state.read().await;
     let mut event_rx = server_state.core.subscribe();
     let pairing = server_state.pairing.clone();
+    let core = server_state.core.clone();
     drop(server_state);
 
     let event_tx = tx.clone();
@@ -1002,6 +1032,7 @@ async fn handle_ws_connection(socket: WebSocket, state: SharedState, token: Stri
 
     // Only paired sockets can receive a request or supply a candidate.
     let mut requests = renewal_requests().subscribe();
+    let language_task = tokio::spawn(send_language(core, tx.clone()));
     // Task 3: Handle keepalives and short-lived renewal requests.
     let ping_tx = tx.clone();
     loop {
@@ -1042,6 +1073,7 @@ async fn handle_ws_connection(socket: WebSocket, state: SharedState, token: Stri
     }
 
     // Cleanup (also reached when the forwarder stops after a revoke)
+    language_task.abort();
     forward_task.abort();
     send_task.abort();
 }
@@ -1192,6 +1224,25 @@ mod tests {
                 .header(header::AUTHORIZATION, bearer(&token));
             assert_eq!(status(&p, r.body(Body::empty()).unwrap()).await, StatusCode::OK, "{host:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn the_extension_hears_the_language_at_once_and_when_it_changes() {
+        let dir = std::env::temp_dir().join(format!("fdownly-language-{}", Uuid::new_v4()));
+        let core = FDownlyCore::new(dir.clone()).await.unwrap();
+        let (tx, mut rx) = mpsc::channel(8);
+        let task = tokio::spawn(send_language(core.clone(), tx));
+        let next = |message: String| serde_json::from_str::<serde_json::Value>(&message).unwrap();
+        assert_eq!(next(rx.recv().await.unwrap()), serde_json::json!({ "type": "language", "message": "en" }));
+
+        let mut settings = core.get_settings().await;
+        core.update_settings(settings.clone()).await.unwrap(); // Same language: nothing to say.
+        settings.language = "fa".into();
+        core.update_settings(settings).await.unwrap();
+        assert_eq!(next(rx.recv().await.unwrap())["message"], "fa");
+        assert!(rx.try_recv().is_err());
+        task.abort();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[tokio::test]

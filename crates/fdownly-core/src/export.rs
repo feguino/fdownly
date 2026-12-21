@@ -217,6 +217,21 @@ mod tests {
         (core, dir, d)
     }
 
+    /// The browser extension follows the language through this signal.
+    #[tokio::test]
+    async fn an_import_announces_the_saved_settings() {
+        let (core, _dir, _) = with_secrets().await;
+        let mut settings = core.get_settings().await;
+        settings.language = "fa".into();
+        let mut saved = core.settings_saved();
+        assert!(!saved.has_changed().unwrap());
+        let data = serde_json::json!({ "settings": settings });
+        core.import_data(&data.to_string(), false).await.unwrap();
+        assert!(saved.has_changed().unwrap());
+        saved.borrow_and_update();
+        assert_eq!(core.get_settings().await.language, "fa");
+    }
+
     #[tokio::test]
     async fn export_has_no_secrets() {
         let (core, dir, _) = with_secrets().await;

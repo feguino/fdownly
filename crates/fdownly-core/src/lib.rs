@@ -102,6 +102,8 @@ pub struct FDownlyCore {
     storage: Arc<Storage>,
     /// Application settings (cached from SQLite)
     settings: Arc<RwLock<Settings>>,
+    /// Marked each time the settings are saved, from wherever.
+    settings_saved: Arc<tokio::sync::watch::Sender<()>>,
     /// Event broadcaster
     event_tx: broadcast::Sender<CoreEvent>,
     /// Active HLS/DASH download tasks (keyed by download UUID).
@@ -187,6 +189,7 @@ impl FDownlyCore {
             scheduler,
             storage: Arc::new(storage),
             settings: Arc::new(RwLock::new(settings)),
+            settings_saved: Arc::new(tokio::sync::watch::channel(()).0),
             event_tx,
             hls_tasks: Arc::new(RwLock::new(HashMap::new())),
             slots: Default::default(),
@@ -221,6 +224,12 @@ impl FDownlyCore {
         Ok(core)
     }
     
+    /// Changes when settings are saved (Settings, an import, ...). Read them
+    /// with `get_settings()`.
+    pub fn settings_saved(&self) -> tokio::sync::watch::Receiver<()> {
+        self.settings_saved.subscribe()
+    }
+
     /// Subscribe to core events
     pub fn subscribe(&self) -> broadcast::Receiver<CoreEvent> {
         self.event_tx.subscribe()
@@ -1076,6 +1085,7 @@ impl FDownlyCore {
         self.torrents.request_balance();
         // Update in-memory cache
         *self.settings.write().await = settings;
+        self.settings_saved.send_replace(());
         self.apply_saved_limit(limit_changed).await;
         self.slots_changed();
         Ok(())

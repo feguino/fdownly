@@ -5,6 +5,8 @@ import { resolveHlsVariants } from '@/lib/hls-parser';
 import { SocialOverlay, isSocialSite } from '@/lib/social-overlay';
 import { showPageToast } from '@/lib/page-toast';
 import { matchesExclusion } from '@/lib/site-rules';
+import { onLanguageChange, startLanguage } from '@/lib/language';
+import { t } from '@/lib/page-text';
 import { settingsStorage } from '@/lib/storage';
 import type { DetectedMedia, MediaDownloadRequest } from '@/lib/media-types';
 
@@ -163,8 +165,8 @@ export default defineContentScript({
 
     /** Toast for links handed to the app, which opens a dialog to confirm them. */
     function showFDownlyToast(count: number, overFullscreen = false) {
-      if (count === 1) showPageToast('sent', 'Sent to FDownly', 'Confirm the download in the app', overFullscreen);
-      else showPageToast('sent', `${count} links sent to FDownly`, 'Pick the ones to download in the app');
+      if (count === 1) showPageToast('sent', t('toast.sent'), t('toast.sentHint'), overFullscreen);
+      else showPageToast('sent', t('toast.links', { count }), t('toast.linksHint'));
     }
 
     // ========================================================================
@@ -367,7 +369,11 @@ export default defineContentScript({
       else startMedia();
     }
 
-    settingsStorage.get().then((settings) => {
+    onLanguageChange(() => {
+      social?.relabel();
+      overlayManager?.relabel();
+    });
+    Promise.all([settingsStorage.get(), startLanguage()]).then(([settings]) => {
       rules = settings.disabledSites;
       extensionEnabled = settings.enabled;
       showButtonInFullscreen = settings.showButtonInFullscreen ?? false;

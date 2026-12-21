@@ -1,6 +1,8 @@
 import { defineBackground } from 'wxt/sandbox';
 import { FDownlyClient, getFDownlyClient, resetFDownlyClient } from '@/lib/api-client';
 import type { WsEvent, Readiness } from '@/lib/api-client';
+import { onLanguageChange, startLanguage } from '@/lib/language';
+import { t } from '@/lib/ui-text';
 import { settingsStorage, disabledSitesStorage, pairingStorage } from '@/lib/storage';
 import { isDownloadableUrl, isFetchableUrl, extractFilename } from '@/lib/utils';
 import { matchesExclusion } from '@/lib/site-rules';
@@ -50,6 +52,7 @@ export default defineBackground(() => {
   });
 
   async function loadSettings() {
+    await startLanguage();
     currentSettings = await settingsStorage.get();
     // Requests made before connectToFDownly() go to the right port too.
     getFDownlyClient({ port: currentSettings.port });
@@ -88,7 +91,13 @@ export default defineBackground(() => {
     setupStreamDetection();
 
     await ready;
-    await setupContextMenus();
+    // The menu and badge are kept by the browser: write them again in a new language.
+    let menus = setupContextMenus();
+    onLanguageChange(() => {
+      menus = menus.then(setupContextMenus).catch((error) => console.error('[FDownly] Failed to set up menus:', error));
+      updateBadge();
+    });
+    await menus;
 
     // Try to connect to FDownly
     await connectToFDownly();
@@ -223,10 +232,8 @@ export default defineBackground(() => {
     browser.notifications.create({
       type: 'basic',
       iconUrl: 'icon/128.png',
-      title: unpaired ? 'FDownly Not Paired' : 'FDownly Not Running',
-      message: unpaired
-        ? 'Pair the extension: in FDownly open Settings → Browser integration, then enter the code in the extension options.'
-        : 'Please start FDownly to download files',
+      title: t(unpaired ? 'notify.unpairedTitle' : 'popup.notRunningTitle'),
+      message: t(unpaired ? 'notify.unpairedBody' : 'popup.notRunningBody'),
     });
   }
 
@@ -234,7 +241,7 @@ export default defineBackground(() => {
   function describeError(error: string | undefined, fallback: string): string {
     if (error === 'unauthorized') {
       markUnpaired();
-      return 'FDownly refused the request. Pair the extension again from its options page.';
+      return t('error.refused');
     }
     return error || fallback;
   }
@@ -248,26 +255,26 @@ export default defineBackground(() => {
 
     browser.contextMenus.create({
       id: 'download-with-fdownly',
-      title: 'Download with FDownly',
+      title: t('menu.link'),
       contexts: ['link', 'video', 'audio', 'image'],
     });
 
     // "Download Video" — appears when right-clicking near a video
     browser.contextMenus.create({
       id: 'download-video-fdownly',
-      title: 'Download Video with FDownly',
+      title: t('menu.video'),
       contexts: ['video', 'page'],
     });
 
     browser.contextMenus.create({
       id: 'download-selected-links',
-      title: 'Download selected links with FDownly',
+      title: t('menu.selected'),
       contexts: ['selection'],
     });
 
     browser.contextMenus.create({
       id: 'download-all-links',
-      title: 'Download all links with FDownly',
+      title: t('menu.all'),
       contexts: ['page'],
     });
 
@@ -279,7 +286,7 @@ export default defineBackground(() => {
 
     browser.contextMenus.create({
       id: 'toggle-site',
-      title: 'Disable FDownly on this site',
+      title: t('menu.site'),
       contexts: ['page', 'link'],
     });
   }
@@ -357,7 +364,7 @@ export default defineBackground(() => {
                 type: 'basic',
                 iconUrl: 'icon/128.png',
                 title: 'FDownly',
-                message: 'No links found in selection',
+                message: t('notify.noLinks'),
               });
             } else if (links.length === 1) {
               await handleDownload(links[0], tab.url);
@@ -390,8 +397,8 @@ export default defineBackground(() => {
                 iconUrl: 'icon/128.png',
                 title: 'FDownly',
                 message: isNowDisabled
-                  ? `Disabled on ${hostname}`
-                  : `Enabled on ${hostname}`,
+                  ? t('notify.siteOff', { site: hostname })
+                  : t('notify.siteOn', { site: hostname }),
               });
             }
           } catch (error) {
@@ -767,8 +774,8 @@ export default defineBackground(() => {
         browser.notifications.create({
           type: 'basic',
           iconUrl: 'icon/128.png',
-          title: 'FDownly Error',
-          message: describeError(result.error, 'Failed to open the torrent'),
+          title: t('notify.failed'),
+          message: describeError(result.error, t('error.torrent')),
         });
       }
       return result.success;
@@ -810,8 +817,8 @@ export default defineBackground(() => {
         browser.notifications.create({
           type: 'basic',
           iconUrl: 'icon/128.png',
-          title: 'FDownly Error',
-          message: describeError(result.error, 'Failed to start media download'),
+          title: t('notify.failed'),
+          message: describeError(result.error, t('error.media')),
         });
       }
       return result.success;
@@ -829,8 +836,8 @@ export default defineBackground(() => {
       browser.notifications.create({
         type: 'basic',
         iconUrl: 'icon/128.png',
-        title: 'FDownly Error',
-        message: describeError(result.error, 'Failed to open download dialog'),
+        title: t('notify.failed'),
+        message: describeError(result.error, t('error.dialog')),
       });
     }
     return result.success;
@@ -861,8 +868,8 @@ export default defineBackground(() => {
       browser.notifications.create({
         type: 'basic',
         iconUrl: 'icon/128.png',
-        title: 'FDownly Error',
-        message: describeError(result.error, 'Failed to open batch download dialog'),
+        title: t('notify.failed'),
+        message: describeError(result.error, t('error.dialog')),
       });
     }
   }
@@ -875,7 +882,7 @@ export default defineBackground(() => {
     if (!actionApi) return; // Safety: no badge API available
 
     if (!currentSettings?.enabled) {
-      actionApi.setBadgeText({ text: 'OFF' });
+      actionApi.setBadgeText({ text: t('badge.off') });
       actionApi.setBadgeBackgroundColor({ color: '#6b7280' });
       return;
     }
@@ -893,7 +900,7 @@ export default defineBackground(() => {
         actionApi.setBadgeBackgroundColor({ color: '#ef4444' });
         break;
       case 'unpaired':
-        actionApi.setBadgeText({ text: 'PAIR' });
+        actionApi.setBadgeText({ text: t('badge.pair') });
         actionApi.setBadgeBackgroundColor({ color: '#f59e0b' });
         break;
     }
@@ -956,7 +963,7 @@ export default defineBackground(() => {
             if (!isAvailable) {
               sendResponse({
                 success: false,
-                error: lastReadiness === 'unpaired' ? 'FDownly is not paired with this browser' : 'FDownly is not running',
+                error: t(lastReadiness === 'unpaired' ? 'error.pairFirst' : 'error.notRunning'),
               });
               return;
             }
@@ -1046,7 +1053,7 @@ export default defineBackground(() => {
           try {
             await ready;
             if (!currentSettings?.enabled || !msg.url || matchesExclusion(msg.url, currentSettings.disabledSites)) {
-              sendResponse({ success: false, error: 'FDownly is disabled for this page' });
+              sendResponse({ success: false, error: t('error.pageOff') });
               return;
             }
             const client = getFDownlyClient({ port: currentSettings?.port || 7899 });
@@ -1056,7 +1063,7 @@ export default defineBackground(() => {
             ));
           } catch (error) {
             const timeout = (error as Error).name === 'TimeoutError';
-            sendResponse({ success: false, error: (error as Error).name === 'UnauthorizedError' ? 'Pair the extension with FDownly first' : timeout ? 'FDownly took too long — try again' : 'FDownly is not running — open the FDownly app' });
+            sendResponse({ success: false, error: t((error as Error).name === 'UnauthorizedError' ? 'error.pairFirst' : timeout ? 'error.timeout' : 'error.notRunning') });
           }
         })();
         return true;
@@ -1098,7 +1105,7 @@ export default defineBackground(() => {
               } else {
                 sendResponse({
                   success: false,
-                  error: lastReadiness === 'unpaired' ? 'FDownly is not paired with this browser' : 'FDownly is not running',
+                  error: t(lastReadiness === 'unpaired' ? 'error.pairFirst' : 'error.notRunning'),
                 });
               }
               return;

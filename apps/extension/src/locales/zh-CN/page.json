@@ -1,0 +1,42 @@
+{
+  "toast": {
+    "region": "FDownly 通知",
+    "dismiss": "关闭",
+    "sent": "已发送到 FDownly",
+    "sentHint": "请在应用中确认下载",
+    "links_other": "已将 {{count}} 个链接发送到 FDownly",
+    "linksHint": "请在应用中选择要下载的链接",
+    "videoSent": "视频已发送到 FDownly",
+    "audioSent": "音频已发送到 FDownly",
+    "videoFailed": "FDownly 无法下载"
+  },
+  "button": {
+    "video": "下载视频",
+    "thisVideo": "下载此视频",
+    "hide": "隐藏此按钮"
+  },
+  "menu": {
+    "choose": "选择画质",
+    "chooseFrom": "选择 {{site}} 的画质",
+    "finding": "正在查找画质…",
+    "preparing": "正在准备下载…",
+    "installing": "正在安装 {{tool}}…请保持此菜单打开以继续。",
+    "installingPercent": "正在安装 {{tool}} {{percent}}%…请保持此菜单打开以继续。",
+    "all": "全部下载",
+    "qualities_other": "{{count}} 种画质",
+    "audioOnly": "仅音频"
+  },
+  "format": {
+    "singleFile": "单个文件",
+    "original": "原始",
+    "unknown": "未知"
+  },
+  "error": {
+    "unknown": "未知错误",
+    "notRunning": "FDownly 未运行",
+    "noVideo": "未找到可下载的视频。它可能是私密的、已删除或需要登录。",
+    "live": "无法下载直播。",
+    "qualityGone": "该画质已不可用。请重新打开菜单。",
+    "tooSlow": "网站响应超时。请重试。"
+  }
+}

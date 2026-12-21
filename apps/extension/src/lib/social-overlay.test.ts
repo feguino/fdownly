@@ -25,7 +25,7 @@ function stubPage() {
     return el;
   };
   const doc = Object.assign(new EventTarget(), {
-    hidden: false, createElement: element, documentElement: element(), querySelectorAll,
+    hidden: false, createElement: element, createElementNS: element, documentElement: element(), querySelectorAll,
   });
   const win = Object.assign(new EventTarget(), { setTimeout });
   vi.stubGlobal('window', win);

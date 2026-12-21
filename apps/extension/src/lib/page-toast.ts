@@ -9,6 +9,9 @@
  */
 
 import { placeHost, shieldPlayer } from './fullscreen';
+import { LANGUAGES, language } from './language';
+import { brandMark, pageIcon } from './page-icons';
+import { t } from './page-text';
 
 export type ToastKind = 'sent' | 'video' | 'error';
 
@@ -29,13 +32,13 @@ const CSS = `
 .toast.in{opacity:1;transform:none}
 .toast.out{opacity:0;transform:translateY(-8px);transition-duration:.18s}
 .tile{flex:none;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center}
-.tile svg{width:18px;height:18px}
-.sent .tile{background:#13293d;color:#e8a33d;box-shadow:inset 0 0 0 1px var(--mark-ring)}
+.tile svg{width:20px;height:20px}
+.sent .tile{background:#13293d;box-shadow:inset 0 0 0 1px var(--mark-ring)}
 .video .tile{background:var(--teal-bg);color:var(--teal)}
 .error .tile{background:var(--red-bg);color:var(--red)}
 .body{flex:1;min-width:0;padding-top:1px}
 .title{font-size:13px;font-weight:600;line-height:1.35}
-.msg{font-size:12px;line-height:1.4;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg{font-size:12px;line-height:1.6;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .error .msg{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .close{flex:none;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .12s,color .12s}
 .close:hover{background:var(--hover);color:var(--fg)}
@@ -48,45 +51,6 @@ const CSS = `
 @keyframes fd-timer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.toast,.toast.out{transition:none}}
 `;
-
-/** Stroke icons in the app's style (24px grid, 2px rounded strokes). */
-const ICONS: Record<ToastKind | 'close', Array<[string, Record<string, string>]>> = {
-  sent: [
-    ['path', { d: 'M12 4v11' }],
-    ['path', { d: 'M7.5 10.5 12 15l4.5-4.5' }],
-    ['path', { d: 'M5 20h14' }],
-  ],
-  video: [
-    ['rect', { x: '3', y: '5', width: '18', height: '14', rx: '3' }],
-    ['path', { d: 'M10 9.5v5l4.5-2.5z' }],
-  ],
-  error: [
-    ['circle', { cx: '12', cy: '12', r: '9' }],
-    ['path', { d: 'M12 7.5v5.5' }],
-    ['path', { d: 'M12 16.5h.01' }],
-  ],
-  close: [['path', { d: 'M6 6l12 12M18 6 6 18' }]],
-};
-
-function icon(name: keyof typeof ICONS): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  for (const [k, v] of Object.entries({
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    'stroke-width': '2',
-    'stroke-linecap': 'round',
-    'stroke-linejoin': 'round',
-    'aria-hidden': 'true',
-  })) svg.setAttribute(k, v);
-  for (const [tag, attrs] of ICONS[name]) {
-    const el = document.createElementNS(ns, tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-    svg.appendChild(el);
-  }
-  return svg;
-}
 
 function el(tag: string, className: string, text?: string): HTMLElement {
   const node = document.createElement(tag);
@@ -107,7 +71,6 @@ function ensureStack(): HTMLElement {
   style.textContent = CSS;
   stack = el('div', 'stack');
   stack.setAttribute('role', 'region');
-  stack.setAttribute('aria-label', 'FDownly notifications');
   shadow.append(style, stack);
   shieldPlayer(host);
   document.documentElement.appendChild(host);
@@ -129,6 +92,9 @@ function dismiss(toast: HTMLElement) {
  */
 export function showPageToast(kind: ToastKind, title: string, message: string, overFullscreen = false) {
   const root = ensureStack();
+  root.lang = language();
+  root.dir = LANGUAGES[language()].dir;
+  root.setAttribute('aria-label', t('toast.region'));
   // After fullscreen, the next toast brings the stack back to the page.
   if (host && (overFullscreen || !document.fullscreenElement)) placeHost(host);
 
@@ -136,17 +102,19 @@ export function showPageToast(kind: ToastKind, title: string, message: string, o
   toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
 
   const tile = el('div', 'tile');
-  tile.appendChild(icon(kind));
+  // "Sent" wears the app's mark; the others the app's icons for the same thing.
+  tile.appendChild(kind === 'sent' ? brandMark() : pageIcon(kind === 'video' ? 'FileVideo' : 'AlertCircle'));
 
   const body = el('div', 'body');
   const msg = el('div', 'msg', message);
   msg.title = message;
+  msg.dir = 'auto'; // often a file name
   body.append(el('div', 'title', title), msg);
 
   const close = el('button', 'close') as HTMLButtonElement;
   close.type = 'button';
-  close.setAttribute('aria-label', 'Dismiss');
-  close.appendChild(icon('close'));
+  close.setAttribute('aria-label', t('toast.dismiss'));
+  close.appendChild(pageIcon('X'));
   close.addEventListener('click', () => dismiss(toast));
 
   // The bar's animation is the timer: it pauses while the pointer or focus

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Clipboard, Link } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui';
+import { t } from '@/lib/ui-text';
 import { usePopupStore } from '../store';
 
 /** Hands a link to the app's Add download window, where the user picks the queue and folder. */
@@ -38,20 +39,20 @@ export function AddWithApp() {
           type="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="Paste a link to download"
-          aria-label="Link to download"
+          placeholder={t('popup.pasteHint')}
+          aria-label={t('popup.linkLabel')}
           className="flex h-9 w-full min-w-0 rounded-md border border-input bg-background pe-9 ps-8 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         />
         <IconButton
           icon={Clipboard}
-          label="Paste from clipboard"
+          label={t('popup.paste')}
           bordered={false}
           onClick={() => void paste()}
           className="absolute end-0.5 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground"
         />
       </div>
-      <Button type="submit" disabled={!isConnected} title={isConnected ? undefined : 'Start FDownly first'}>
-        Add
+      <Button type="submit" disabled={!isConnected} title={isConnected ? undefined : t('popup.startFirst')}>
+        {t('popup.add')}
       </Button>
     </form>
   );

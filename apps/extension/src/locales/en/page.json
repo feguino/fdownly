@@ -1,0 +1,44 @@
+{
+  "toast": {
+    "region": "FDownly notifications",
+    "dismiss": "Dismiss",
+    "sent": "Sent to FDownly",
+    "sentHint": "Confirm the download in the app",
+    "links_one": "{{count}} link sent to FDownly",
+    "links_other": "{{count}} links sent to FDownly",
+    "linksHint": "Pick the ones to download in the app",
+    "videoSent": "Video sent to FDownly",
+    "audioSent": "Audio sent to FDownly",
+    "videoFailed": "FDownly could not download it"
+  },
+  "button": {
+    "video": "Download video",
+    "thisVideo": "Download this video",
+    "hide": "Hide this button"
+  },
+  "menu": {
+    "choose": "Choose a quality",
+    "chooseFrom": "Choose a quality from {{site}}",
+    "finding": "Finding qualities…",
+    "preparing": "Preparing download…",
+    "installing": "Installing {{tool}}… Keep this menu open to continue.",
+    "installingPercent": "Installing {{tool}} {{percent}}%… Keep this menu open to continue.",
+    "all": "Download all",
+    "qualities_one": "{{count}} quality",
+    "qualities_other": "{{count}} qualities",
+    "audioOnly": "Audio only"
+  },
+  "format": {
+    "singleFile": "single file",
+    "original": "original",
+    "unknown": "Unknown"
+  },
+  "error": {
+    "unknown": "Unknown error",
+    "notRunning": "FDownly is not running",
+    "noVideo": "No downloadable video found. It may be private, removed or need a sign-in.",
+    "live": "Live streams can’t be downloaded.",
+    "qualityGone": "That quality is no longer offered. Open the menu again.",
+    "tooSlow": "The site took too long to answer. Try again."
+  }
+}

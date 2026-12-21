@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { usePopupStore } from '../store';
-import { Download, ExternalLink, Loader } from '@/components/icons';
+import { t } from '@/lib/ui-text';
+import { Download, ExternalLink, Loader2 } from '@/components/icons';
 import { formatSpeed } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
@@ -20,8 +21,8 @@ export function Footer() {
         browser.notifications.create({
           type: 'basic',
           iconUrl: 'icon/128.png',
-          title: 'Open FDownly',
-          message: 'Open the FDownly app from your Start menu or Applications folder.',
+          title: t('popup.open'),
+          message: t('popup.openHelp'),
         });
       }
     } finally {
@@ -35,12 +36,12 @@ export function Footer() {
         <>
           <span className="flex items-center gap-1.5">
             <Download className={cn('h-3.5 w-3.5', downloading.length > 0 && 'text-flow')} />
-            {downloading.length === 0 ? 'Connected' : `${downloading.length} downloading`}
+            {downloading.length === 0 ? t('popup.connected') : t('popup.active', { count: downloading.length })}
           </span>
-          {speed > 0 && <span className="tabular-nums text-foreground">{formatSpeed(speed)}</span>}
+          {speed > 0 && <span dir="ltr" className="tabular-nums text-foreground">{formatSpeed(speed)}</span>}
         </>
       ) : (
-        <span>Not connected</span>
+        <span>{t('popup.notConnected')}</span>
       )}
 
       <button
@@ -49,8 +50,8 @@ export function Footer() {
         disabled={isOpening}
         className="ms-auto flex items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
       >
-        {isOpening ? <Loader className="h-3.5 w-3.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5" />}
-        Open FDownly
+        {isOpening ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5" />}
+        {t('popup.open')}
       </button>
     </footer>
   );
