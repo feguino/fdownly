@@ -276,10 +276,24 @@ fn required(page: &str, format: Option<&str>) -> Option<Tool> {
     }
 }
 
+fn missing(t: Tool) -> bool {
+    fdownly_core::dependencies::find_tool(t.name()).is_none()
+}
+
+/// A tool FDownly could install here that is on this computer in no form.
+pub fn any_missing() -> bool {
+    TOOLS.into_iter().any(|t| supported(t) && missing(t))
+}
+
+/// Would looking this page up have to install something first?
+pub fn lookup_tool_missing(page: &str) -> bool {
+    required(page, None).is_some_and(missing)
+}
+
 /// The extension polls until ready so large installs outlive one HTTP request.
 pub fn prepare(app: &AppHandle, page: &str, format: Option<&str>) -> Option<serde_json::Value> {
     let t = required(page, format)?;
-    if !supported(t) || fdownly_core::dependencies::find_tool(t.name()).is_some() {
+    if !supported(t) || !missing(t) {
         return None;
     }
     let job = app.state::<AppState>().tool_jobs.for_tool(t).clone();

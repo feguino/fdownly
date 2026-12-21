@@ -13,7 +13,9 @@
 use crate::error::FDownlyError;
 use serde::Serialize;
 use serde_json::Value;
-use std::time::Duration;
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
 
 /// One downloadable choice for a video.
 #[derive(Debug, Clone, Serialize)]
@@ -135,6 +137,66 @@ fn media_ok(site: Site, u: &str) -> bool {
         })
         .and_then(|u| u.host_str().map(|h| host_on(h, media_hosts(site))))
         .unwrap_or(false)
+}
+
+/// Media links live for hours; this only has to cover choosing from the menu.
+const LOOKUP_TTL: Duration = Duration::from_secs(10 * 60);
+type Slot = Arc<tokio::sync::Mutex<Option<(Instant, SocialVideo)>>>;
+static LOOKUPS: LazyLock<Mutex<HashMap<String, Slot>>> = LazyLock::new(Default::default);
+
+/// One lookup per video: a second request for the same page waits for the first.
+fn lookup_slot(page: &str) -> Slot {
+    let key = url::Url::parse(page)
+        .ok()
+        .filter(|u| site_of(u) == Some(Site::YouTube))
+        .and_then(|u| youtube_id(&u))
+        .unwrap_or_else(|| page.to_string());
+    let mut lookups = LOOKUPS.lock().unwrap_or_else(|e| e.into_inner());
+    // A slot that is locked or held elsewhere is in use; the rest go once stale.
+    lookups.retain(|_, slot| {
+        Arc::strong_count(slot) > 1
+            || slot
+                .try_lock()
+                .is_ok_and(|v| v.as_ref().is_some_and(|(at, _)| at.elapsed() < LOOKUP_TTL))
+    });
+    lookups.entry(key).or_default().clone()
+}
+
+/// [`resolve`], remembering the answer so that choosing a quality does not
+/// look the same page up again.
+pub async fn resolve_cached(page: &str) -> Result<SocialVideo, FDownlyError> {
+    let slot = lookup_slot(page);
+    let mut known = slot.lock().await;
+    if let Some((at, video)) = known.as_ref() {
+        if at.elapsed() < LOOKUP_TTL {
+            return Ok(video.clone());
+        }
+    }
+    let video = resolve(page).await?;
+    *known = Some((Instant::now(), video.clone()));
+    Ok(video)
+}
+
+/// The video and the chosen format for a download. The remembered answer is used
+/// up, so trying again after a refused link starts from fresh ones.
+pub async fn take_format(
+    page: &str,
+    format_id: &str,
+) -> Result<(SocialVideo, SocialFormat), FDownlyError> {
+    let pick = |video: SocialVideo| {
+        let format = video.formats.iter().find(|f| f.id == format_id).cloned();
+        format.map(|f| (video, f))
+    };
+    let known = lookup_slot(page).lock().await.take();
+    if let Some((at, video)) = known {
+        if at.elapsed() < LOOKUP_TTL {
+            if let Some(found) = pick(video) {
+                return Ok(found);
+            }
+        }
+    }
+    pick(resolve(page).await?)
+        .ok_or_else(|| err("That quality is no longer offered — open the menu again"))
 }
 
 /// The formats behind `page` (a YouTube / Facebook / TikTok link).
@@ -282,7 +344,7 @@ async fn run_ytdlp(ytdlp: &std::path::Path, url: &str) -> Result<Value, FDownlyE
             )),
     )
     .unwrap_or_default();
-    let mut cmd = tokio::process::Command::new(ytdlp);
+    let mut cmd = crate::dependencies::command(ytdlp);
     cmd.args([
         "-J",
         "--no-warnings",
@@ -292,8 +354,7 @@ async fn run_ytdlp(ytdlp: &std::path::Path, url: &str) -> Result<Value, FDownlyE
     ])
     .arg(url)
     .env("PATH", path)
-    .stdin(std::process::Stdio::null())
-    .kill_on_drop(true);
+    .stdin(std::process::Stdio::null());
     let out = tokio::time::timeout(Duration::from_secs(45), cmd.output())
         .await
         .map_err(|_| err("yt-dlp took too long"))??;
@@ -999,20 +1060,16 @@ fn ffmpeg() -> Result<tokio::process::Command, FDownlyError> {
     let tool = find_tool("ffmpeg").ok_or_else(|| {
         FDownlyError::Unknown("FFmpeg is required to finish this download".into())
     })?;
-    let mut command = tokio::process::Command::new(tool);
-    command
-        .args([
-            "-nostdin",
-            "-loglevel",
-            "error",
-            "-y",
-            "-protocol_whitelist",
-            "file",
-            "-i",
-        ])
-        .kill_on_drop(true);
-    #[cfg(windows)]
-    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let mut command = crate::dependencies::command(tool);
+    command.args([
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-y",
+        "-protocol_whitelist",
+        "file",
+        "-i",
+    ]);
     Ok(command)
 }
 
@@ -1106,6 +1163,35 @@ mod tests {
         ));
         assert!(!media_ok(Site::YouTube, "http://rr1.googlevideo.com/x"));
         assert!(!media_ok(Site::TikTok, "https://evil.io/tiktok.com"));
+    }
+
+    /// The menu's lookup serves the download, once, without asking the site again.
+    #[tokio::test]
+    async fn a_lookup_is_shared_and_used_once() {
+        let video = SocialVideo {
+            site: "YouTube".into(),
+            title: "T".into(),
+            formats: vec![SocialFormat {
+                id: "yt-m18".into(),
+                label: "360p".into(),
+                size: None,
+                video_url: "https://rr1.googlevideo.com/v".into(),
+                audio_url: None,
+                ext: "mp4".into(),
+                convert: None,
+            }],
+            referrer: None,
+            cookies: None,
+        };
+        let page = "https://www.youtube.com/watch?v=cacheTest01";
+        *lookup_slot(page).lock().await = Some((Instant::now(), video));
+        // Every link to one video shares its lookup; another video does not.
+        let short = "https://youtu.be/cacheTest01?t=3";
+        assert_eq!(resolve_cached(short).await.unwrap().title, "T");
+        assert!(lookup_slot("https://youtu.be/cacheTest02").lock().await.is_none());
+        let (_, format) = take_format(page, "yt-m18").await.unwrap();
+        assert_eq!(format.video_url, "https://rr1.googlevideo.com/v");
+        assert!(lookup_slot(page).lock().await.is_none());
     }
 
     #[test]

@@ -67,7 +67,8 @@ import {
 import { useUIStore } from '@/stores/ui';
 import { useSettingsStore } from '@/stores/settings';
 import { BrowserPairing } from '@/components/settings/BrowserPairing';
-import { BrowserIntegrationStatus, ExtensionInstallHelp } from '@/components/settings/BrowserIntegration';
+import { BrowserIntegrationStatus } from '@/components/settings/BrowserIntegration';
+import { BrowserSetup } from '@/components/settings/BrowserSetup';
 import { useCategoryStore, Category, translateCategoryName } from '@/stores/categories';
 import { SavedLogins } from '@/components/settings/SavedLogins';
 import { getIconComponent } from '@/lib/categoryIcons';
@@ -1180,7 +1181,9 @@ export function SettingsDialog() {
                 <Layers className="h-4 w-4" />
                 {t('settings.browserExtensions')}
               </h3>
-              <ExtensionInstallHelp />
+              <BrowserSetup />
+              <p className="text-xs text-muted-foreground">{t('integration.install.tested')}</p>
+              <p className="text-xs text-muted-foreground">{t('integration.install.rulesHint')}</p>
             </div>
           </div>
         );

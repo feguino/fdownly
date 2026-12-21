@@ -77,8 +77,8 @@ export const fr: Record<DocsText, string> = {
     "Téléchargez la dernière version pour votre système d’exploitation depuis la [page de téléchargement](/download) ou depuis [GitHub Releases](https://github.com/feguino/fdownly/releases/latest).",
   "Installation":
     "Installation",
-  "FDownly 1.13.0 · December 16, 2026":
-    "FDownly 1.13.0 · 16 décembre 2026",
+  "FDownly 1.13.1 · December 20, 2026":
+    "FDownly 1.13.1 · 20 décembre 2026",
   "Choose **+ Add** and paste a file link. Use **Reorder** to move downloads in a manually sorted queue.":
     "Choisissez **+ Ajouter** et collez le lien d’un fichier. Utilisez **Ordre** pour déplacer les téléchargements d’une file triée manuellement.",
   "Select a download in Detailed view and pin the right panel to keep its details and activity visible. Drag the divider to resize it.":
@@ -89,8 +89,8 @@ export const fr: Record<DocsText, string> = {
     "Vous avez retiré une entrée par erreur ? Choisissez **Annuler** dans les 10 secondes. Les fichiers supprimés ne peuvent pas être restaurés ainsi.",
   "Connect Your Browser":
     "Connecter votre navigateur",
-  "Version 1.13.0 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
-    "La version 1.13.0 inclut l’extension. Ouvrez **Paramètres → Intégration au navigateur** et suivez le [guide de configuration du navigateur](/docs/extension) pour la charger et l’appairer.",
+  "Version 1.13.1 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
+    "La version 1.13.1 inclut l’extension. Ouvrez **Paramètres → Intégration au navigateur** et suivez le [guide de configuration du navigateur](/docs/extension) pour la charger et l’appairer.",
   "Install the CLI":
     "Installer la ligne de commande",
   "The CLI shares the same core engine as the desktop app. Install it from source:":
@@ -221,10 +221,10 @@ export const fr: Record<DocsText, string> = {
     "Module temporaire",
   "Features":
     "Fonctionnalités",
-  "Set Up the Bundled Extension in 1.13.0":
-    "Configurer l’extension incluse dans la version 1.13.0",
-  "Accept the setup prompt on first launch or open **Settings → Browser Integration** and choose **Set up bundled extension**. FDownly opens the extension folder. Keep the app running and load the extension in one browser within five minutes to pair automatically.":
-    "Acceptez la configuration proposée au premier lancement ou ouvrez **Paramètres → Intégration au navigateur** et choisissez **Set up bundled extension**. FDownly ouvre le dossier de l’extension. Laissez l’app ouverte et chargez l’extension dans un navigateur dans les cinq minutes pour un appairage automatique.",
+  "Set Up the Bundled Extension":
+    "Configurer l’extension incluse",
+  "Choose your browser at the first start, or later in **Settings → Browser Integration**. FDownly starts it and shows the address and folder to paste. Keep the app running and load the extension within five minutes to pair automatically.":
+    "Choisissez votre navigateur au premier lancement, ou plus tard dans **Paramètres → Intégration au navigateur**. FDownly l’ouvre et affiche l’adresse et le dossier à coller. Laissez l’app ouverte et chargez l’extension dans les cinq minutes pour un appairage automatique.",
   "Chrome, Edge and Brave":
     "Chrome, Edge et Brave",
   "Open `chrome://extensions`, `edge://extensions` or `brave://extensions`. Enable Developer mode, choose **Load unpacked** and select the `chrome-mv3` folder.":

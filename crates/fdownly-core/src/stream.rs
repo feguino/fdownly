@@ -34,14 +34,11 @@ pub(crate) fn temp_dir(destination: &Path, id: Uuid) -> PathBuf {
 }
 
 fn ffmpeg() -> Option<tokio::process::Command> {
-    let mut command = tokio::process::Command::new(crate::dependencies::find_tool("ffmpeg")?);
+    let mut command = crate::dependencies::command(crate::dependencies::find_tool("ffmpeg")?);
     command
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .kill_on_drop(true);
-    #[cfg(windows)]
-    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        .stderr(std::process::Stdio::null());
     Some(command)
 }
 

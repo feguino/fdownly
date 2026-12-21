@@ -1,4 +1,26 @@
 {
+  "setup": {
+    "title": "Termina de configurar FDownly",
+    "intro": "Dos pasos rápidos para descargar vídeos e integrar el navegador. Puedes omitir ambos.",
+    "tools": "Herramientas de vídeo",
+    "toolsHint": "yt-dlp busca las calidades de vídeo y FFmpeg une vídeo y sonido. La descarga desde GitHub ocupa hasta 200 MB y se verifica antes de usarla.",
+    "download": "Descargar herramientas",
+    "ready": "Listo",
+    "extension": "Extensión del navegador",
+    "extensionHint": "Elige un navegador. FDownly lo abre y prepara la extensión; los navegadores exigen que tú confirmes los últimos pasos.",
+    "otherBrowser": "Otro navegador Chromium",
+    "openPage": "Pega esta dirección en la barra de direcciones del navegador:",
+    "developerMode": "Activa el modo de desarrollador.",
+    "loadUnpacked": "Haz clic en «Cargar descomprimida» y pega esta carpeta:",
+    "loadFirefox": "Haz clic en «Cargar complemento temporal» y pega este archivo:",
+    "firefoxTemporary": "Firefox elimina el complemento al cerrarse porque aún no está firmado.",
+    "waiting": "Esperando a la extensión… El enlace es válido durante cinco minutos.",
+    "connected": "Extensión conectada.",
+    "copy": "Copiar",
+    "later": "Los pasos omitidos siguen disponibles en Configuración.",
+    "skip": "Omitir por ahora",
+    "done": "Listo"
+  },
   "dependencies": {
     "title": "Dependencias",
     "intro": "Gestiona herramientas de vídeo opcionales. Las acciones se aplican al instante. Guarda para aplicar los ajustes automáticos.",
@@ -763,11 +785,6 @@
     "diagnosticsCopied": "Diagnóstico copiado",
     "extension": "Extensión",
     "install": {
-      "chromium": "Chrome, Edge, Brave, Vivaldi, Opera",
-      "chromiumSteps": "Descarga fdownly-extension-chrome-*.zip de la última versión y descomprímelo. Abre la página de extensiones del navegador (chrome://extensions, edge://extensions, …), activa el Modo de desarrollador, pulsa Cargar descomprimida y elige la carpeta.",
-      "firefox": "Firefox",
-      "firefoxSteps": "Descarga fdownly-extension-firefox-*.zip y descomprímelo. Abre about:debugging#/runtime/this-firefox, pulsa Cargar complemento temporal y elige cualquier archivo de la carpeta. Firefox lo quita al cerrarse porque el complemento aún no está firmado.",
-      "openReleases": "Abrir página de versiones",
       "rulesHint": "Las exclusiones de sitios, la detección de medios y qué descargas capturar se configuran en las opciones de la propia extensión.",
       "tested": "Hecha para Chrome y Firefox. Otros navegadores Chromium usan el paquete de Chrome; no se han probado."
     },

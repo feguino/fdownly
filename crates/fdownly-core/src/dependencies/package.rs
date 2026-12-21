@@ -43,10 +43,12 @@ fn source(tool: Tool, os: &str, arch: &str) -> Result<(&'static str, String)> {
             "yt-dlp/yt-dlp",
             match os {
                 "windows" => {
+                    // The unpacked build: the single .exe extracts itself to a
+                    // temporary folder on every run, which takes seconds.
                     if arm {
-                        "yt-dlp_arm64.exe"
+                        "yt-dlp_win_arm64.zip"
                     } else {
-                        "yt-dlp.exe"
+                        "yt-dlp_win.zip"
                     }
                 }
                 "linux" => {
@@ -170,7 +172,10 @@ pub(super) async fn install(
     drop(output);
     verify(&item, size, hasher)?;
     tokio::task::spawn_blocking(move || {
-        if t == Tool::YtDlp {
+        if t == Tool::YtDlp && item.asset.name.ends_with(".zip") {
+            extract_ytdlp(&file, &dir)?;
+            fs::remove_file(file)?;
+        } else if t == Tool::YtDlp {
             fs::rename(&file, dir.join(executable("yt-dlp")))?;
         } else {
             extract(&file, &dir, item.asset.name.ends_with(".zip"))?;
@@ -233,6 +238,36 @@ fn extract(file: &Path, dir: &Path, is_zip: bool) -> Result<()> {
     }
     Ok(())
 }
+
+/// yt-dlp's unpacked build: the program and its library folder, nothing else.
+/// `enclosed_name` refuses absolute paths and `..`; the size is capped in total.
+fn extract_ytdlp(file: &Path, dir: &Path) -> Result<()> {
+    let mut archive = zip::ZipArchive::new(BufReader::new(fs::File::open(file)?))?;
+    let program = executable("yt-dlp");
+    let mut left = MAX;
+    for i in 0..archive.len() {
+        let entry = archive.by_index(i)?;
+        if !entry.is_file() || entry.is_symlink() {
+            continue;
+        }
+        let Some(name) = entry.enclosed_name() else {
+            continue;
+        };
+        if name != Path::new(&program) && !name.starts_with(super::SUPPORT_DIR) {
+            continue;
+        }
+        let path = dir.join(&name);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let mut out = fs::File::create_new(path)?;
+        let n = io::copy(&mut entry.take(left + 1), &mut out)?;
+        ensure!(n <= left, "yt-dlp package is too large");
+        left -= n;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,10 +305,39 @@ mod tests {
     }
 
     #[test]
+    fn unpacked_ytdlp_stays_inside_its_folder() -> Result<()> {
+        use std::io::Write;
+        let root = std::env::temp_dir().join(format!("fdownly-zip-{}", uuid::Uuid::new_v4()));
+        let dir = root.join("tool");
+        fs::create_dir_all(&dir)?;
+        let file = root.join("archive");
+        let mut zip = zip::ZipWriter::new(fs::File::create_new(&file)?);
+        let program = executable("yt-dlp");
+        for name in [
+            program.as_str(),
+            "_internal/base/python.dll",
+            "readme.txt",
+            "../escaped",
+            "_internal/../../escaped",
+        ] {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())?;
+            zip.write_all(b"data")?;
+        }
+        zip.finish()?;
+        extract_ytdlp(&file, &dir)?;
+        assert_eq!(fs::read(dir.join(&program))?, b"data");
+        assert_eq!(fs::read(dir.join("_internal/base/python.dll"))?, b"data");
+        assert!(!dir.join("readme.txt").exists());
+        assert!(!root.join("escaped").exists());
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
     fn targets_are_explicit() {
         assert_eq!(
             source(Tool::YtDlp, "windows", "aarch64").unwrap().1,
-            "yt-dlp_arm64.exe"
+            "yt-dlp_win_arm64.zip"
         );
         assert_eq!(
             source(Tool::YtDlp, "macos", "aarch64").unwrap().1,

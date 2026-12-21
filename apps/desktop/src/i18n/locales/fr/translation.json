@@ -1,4 +1,26 @@
 {
+  "setup": {
+    "title": "Terminer la configuration de FDownly",
+    "intro": "Deux étapes rapides pour télécharger des vidéos et intégrer le navigateur. Vous pouvez ignorer les deux.",
+    "tools": "Outils vidéo",
+    "toolsHint": "yt-dlp trouve les qualités vidéo et FFmpeg assemble l’image et le son. Le téléchargement depuis GitHub pèse jusqu’à 200 Mo et est vérifié avant utilisation.",
+    "download": "Télécharger les outils",
+    "ready": "Prêt",
+    "extension": "Extension du navigateur",
+    "extensionHint": "Choisissez un navigateur. FDownly l’ouvre et prépare l’extension ; les navigateurs vous demandent de confirmer vous-même les dernières étapes.",
+    "otherBrowser": "Autre navigateur Chromium",
+    "openPage": "Collez cette adresse dans la barre d’adresse du navigateur :",
+    "developerMode": "Activez le mode développeur.",
+    "loadUnpacked": "Cliquez sur « Charger l’extension non empaquetée » et collez ce dossier :",
+    "loadFirefox": "Cliquez sur « Charger un module complémentaire temporaire » et collez ce fichier :",
+    "firefoxTemporary": "Firefox supprime le module à sa fermeture, car il n’est pas encore signé.",
+    "waiting": "En attente de l’extension… La liaison est valable cinq minutes.",
+    "connected": "Extension connectée.",
+    "copy": "Copier",
+    "later": "Les étapes ignorées restent disponibles dans les Paramètres.",
+    "skip": "Ignorer pour l’instant",
+    "done": "Terminé"
+  },
   "dependencies": {
     "title": "Dépendances",
     "intro": "Gérez les outils vidéo facultatifs. Les actions sont immédiates. Enregistrez pour appliquer les réglages automatiques.",
@@ -763,11 +785,6 @@
     "diagnosticsCopied": "Diagnostic copié",
     "extension": "Extension",
     "install": {
-      "chromium": "Chrome, Edge, Brave, Vivaldi, Opera",
-      "chromiumSteps": "Téléchargez fdownly-extension-chrome-*.zip depuis la dernière version et décompressez-le. Ouvrez la page des extensions du navigateur (chrome://extensions, edge://extensions, …), activez le Mode développeur, cliquez sur Charger l'extension non empaquetée et choisissez le dossier.",
-      "firefox": "Firefox",
-      "firefoxSteps": "Téléchargez fdownly-extension-firefox-*.zip et décompressez-le. Ouvrez about:debugging#/runtime/this-firefox, cliquez sur Charger un module complémentaire temporaire et choisissez un fichier du dossier. Firefox le retire à la fermeture, car le module n'est pas encore signé.",
-      "openReleases": "Ouvrir la page des versions",
       "rulesHint": "Les exclusions de sites, la détection des médias et les téléchargements à intercepter se règlent dans les options de l'extension.",
       "tested": "Conçue pour Chrome et Firefox. Les autres navigateurs Chromium utilisent le paquet Chrome ; ils n'ont pas été testés."
     },

@@ -142,18 +142,6 @@ export function BrowserPairing() {
 
   return (
     <div className="space-y-3">
-      <Button variant="outline" size="sm" disabled={busy || !!code} onClick={async () => {
-        setBusy(true);
-        try {
-          await invoke("setup_extensions");
-        } catch (error) {
-          toast.error(String(error));
-        } finally {
-          setBusy(false);
-        }
-      }}>
-        Set up bundled extension
-      </Button>
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-0.5">
           <p className="text-sm font-medium">{t("settings.pairing.title")}</p>

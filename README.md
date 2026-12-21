@@ -104,7 +104,7 @@ English, Spanish, French, Russian, Persian (فارسی) and Simplified Chinese (
 
 ## Download
 
-**FDownly 1.13.0** (December 16, 2026) includes the browser extension. Open **Settings → Browser Integration** to load and pair it. If switching from DLMan, read the [migration notes](docs/REBRANDING.md).
+**FDownly 1.13.1** (December 20, 2026) includes the browser extension. The first start helps you add it and download the video tools; both are also in **Settings**. If switching from DLMan, read the [migration notes](docs/REBRANDING.md).
 
 Choose your platform on the [Releases page](https://github.com/feguino/fdownly/releases).
 

@@ -147,8 +147,8 @@ export function ExtensionDocsPage({ locale }: { locale: Locale }) {
         </div>
       </div>
 
-      <h2>{tx("Set Up the Bundled Extension in 1.13.0")}</h2>
-      <p>{rich("Accept the setup prompt on first launch or open **Settings → Browser Integration** and choose **Set up bundled extension**. FDownly opens the extension folder. Keep the app running and load the extension in one browser within five minutes to pair automatically.")}</p>
+      <h2>{tx("Set Up the Bundled Extension")}</h2>
+      <p>{rich("Choose your browser at the first start, or later in **Settings → Browser Integration**. FDownly starts it and shows the address and folder to paste. Keep the app running and load the extension within five minutes to pair automatically.")}</p>
       <h3>{tx("Chrome, Edge and Brave")}</h3>
       <p>{rich("Open `chrome://extensions`, `edge://extensions` or `brave://extensions`. Enable Developer mode, choose **Load unpacked** and select the `chrome-mv3` folder.")}</p>
       <h3>{tx("Firefox 109 or later")}</h3>

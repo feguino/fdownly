@@ -1,4 +1,26 @@
 {
+  "setup": {
+    "title": "完成 FDownly 设置",
+    "intro": "只需两步即可下载视频并集成浏览器，两步均可跳过。",
+    "tools": "视频工具",
+    "toolsHint": "yt-dlp 用于查找视频清晰度，FFmpeg 用于合并画面与声音。将从 GitHub 下载最多 200 MB，并在使用前验证。",
+    "download": "下载工具",
+    "ready": "就绪",
+    "extension": "浏览器扩展",
+    "extensionHint": "选择浏览器。FDownly 会打开它并准备好扩展；浏览器要求你亲自确认最后几步。",
+    "otherBrowser": "其他 Chromium 浏览器",
+    "openPage": "将此地址粘贴到浏览器地址栏：",
+    "developerMode": "打开“开发者模式”。",
+    "loadUnpacked": "点击“加载已解压的扩展程序”，然后粘贴此文件夹路径：",
+    "loadFirefox": "点击“临时载入附加组件”，然后粘贴此文件路径：",
+    "firefoxTemporary": "由于附加组件尚未签名，Firefox 关闭时会将其移除。",
+    "waiting": "正在等待扩展… 配对在五分钟内有效。",
+    "connected": "扩展已连接。",
+    "copy": "复制",
+    "later": "跳过的步骤仍可在设置中找到。",
+    "skip": "暂时跳过",
+    "done": "完成"
+  },
   "dependencies": {
     "title": "依赖工具",
     "intro": "管理可选的视频工具。工具操作会立即生效，自动设置需保存后生效。",
@@ -760,11 +782,6 @@
     "diagnosticsCopied": "已复制诊断信息",
     "extension": "扩展",
     "install": {
-      "chromium": "Chrome、Edge、Brave、Vivaldi、Opera",
-      "chromiumSteps": "从最新版本下载 fdownly-extension-chrome-*.zip 并解压。打开浏览器的扩展页面（chrome://extensions、edge://extensions 等），开启开发者模式，点击“加载已解压的扩展程序”并选择解压后的文件夹。",
-      "firefox": "Firefox",
-      "firefoxSteps": "下载 fdownly-extension-firefox-*.zip 并解压。打开 about:debugging#/runtime/this-firefox，点击“临时载入附加组件”，选择文件夹中的任意文件。由于附加组件尚未签名，Firefox 关闭时会将其移除。",
-      "openReleases": "打开发布页面",
       "rulesHint": "站点排除、媒体检测以及接管哪些下载，在扩展自己的选项中设置。",
       "tested": "为 Chrome 和 Firefox 构建。其他 Chromium 浏览器使用 Chrome 包，尚未测试。"
     },

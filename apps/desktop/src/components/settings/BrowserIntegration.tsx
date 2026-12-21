@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { open as openUrl } from '@tauri-apps/plugin-shell';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, Chrome, CircleDashed, ClipboardCopy, ExternalLink, Globe, RefreshCw, Unplug, XCircle } from "@/components/ui/icons";
+import { AlertTriangle, CheckCircle2, CircleDashed, ClipboardCopy, RefreshCw, Unplug, XCircle } from "@/components/ui/icons";
 
 import { Button } from '@/components/ui/button';
 
-import { RELEASES_URL } from '@/lib/links';
 /** Seen this recently = "Connected" even without a live WebSocket. */
 const RECENT_MS = 2 * 60 * 1000;
 
@@ -171,36 +169,5 @@ function Warning({ text }: { text: string }) {
       <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-px" />
       {text}
     </p>
-  );
-}
-
-/** How to install the extension, without claiming more than was tested. */
-export function ExtensionInstallHelp() {
-  const { t } = useTranslation();
-  const rows = [
-    { icon: <Chrome className="h-5 w-5 text-white" />, bg: 'from-blue-500 to-green-500', title: t('integration.install.chromium'), steps: t('integration.install.chromiumSteps') },
-    { icon: <Globe className="h-5 w-5 text-white" />, bg: 'from-orange-500 to-red-500', title: t('integration.install.firefox'), steps: t('integration.install.firefoxSteps') },
-  ];
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{t('settings.browserExtensionsDesc')}</p>
-        <Button variant="outline" size="sm" className="flex-shrink-0" onClick={() => void openUrl(RELEASES_URL)}>
-          <ExternalLink className="h-4 w-4 mr-2" />
-          {t('integration.install.openReleases')}
-        </Button>
-      </div>
-      {rows.map((r) => (
-        <div key={r.title} className="flex items-start gap-3 rounded-lg border p-3">
-          <div className={`h-9 w-9 flex-shrink-0 rounded-lg bg-gradient-to-br ${r.bg} flex items-center justify-center`}>{r.icon}</div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium">{r.title}</p>
-            <p className="text-xs text-muted-foreground">{r.steps}</p>
-          </div>
-        </div>
-      ))}
-      <p className="text-xs text-muted-foreground">{t('integration.install.tested')}</p>
-      <p className="text-xs text-muted-foreground">{t('integration.install.rulesHint')}</p>
-    </div>
   );
 }

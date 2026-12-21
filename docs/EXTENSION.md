@@ -171,7 +171,9 @@ FDownly supports deep links for integration:
 
 ## Installation
 
-In FDownly 1.13.0, open **Settings → Browser Integration** and choose **Set up bundled extension**. Load the matching folder within five minutes to pair automatically. For a source build, follow the steps below.
+Choose your browser at the first start of FDownly, or later in **Settings → Browser Integration**. FDownly writes the extension's files, starts the browser and shows the address and folder to paste. Load the extension within five minutes to pair automatically. For a source build, follow the steps below.
+
+Browsers do not let an installer add the extension silently. [Chrome](https://developer.chrome.com/docs/extensions/how-to/distribute/install-extensions) accepts extensions from other programs only when they are in the Chrome Web Store, and still asks the user to enable them. [Firefox](https://extensionworkshop.com/documentation/publish/distribute-for-desktop-apps/) needs a signed add-on that the user confirms. Chrome and Edge also ignore `chrome://extensions` when another program opens it, so the address has to be pasted.
 
 ### Chrome/Edge (Chromium-based)
 

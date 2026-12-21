@@ -471,7 +471,6 @@ impl BrowserServer {
             format!("Could not listen on 127.0.0.1:{} ({e}). Another program may be using the port.", self.port)
         })?;
         self.monitor.listening(self.port);
-        crate::extensions::offer_setup(&self.app_handle);
 
         let mut shutdown_rx = shutdown_tx.subscribe();
         axum::serve(listener, app)
@@ -1315,6 +1314,9 @@ mod tests {
 pub struct SocialRequest {
     pub url: String,
     pub format_id: Option<String>,
+    /// Asked before the user opens the menu: look up, but never install a tool.
+    #[serde(default)]
+    pub prefetch: bool,
 }
 
 /// These start downloads without a dialog, so only the extension may call them:
@@ -1343,12 +1345,16 @@ async fn handle_social_resolve(
         let state = state.read().await;
         (state.core.clone(), state.app_handle.clone())
     };
-    if core.get_settings().await.auto_install_tools {
+    if req.prefetch {
+        if crate::tools::lookup_tool_missing(&req.url) {
+            return social_error(axum::http::StatusCode::OK, "not ready".into());
+        }
+    } else if core.get_settings().await.auto_install_tools {
         if let Some(reply) = crate::tools::prepare(&app, &req.url, None) {
             return axum::Json(reply).into_response();
         }
     }
-    match fdownly_core::social::resolve(&req.url).await {
+    match fdownly_core::social::resolve_cached(&req.url).await {
         Ok(v) => axum::Json(serde_json::json!({ "success": true, "video": v })).into_response(),
         Err(e) => social_error(axum::http::StatusCode::OK, e.to_string()),
     }

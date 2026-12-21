@@ -9,6 +9,7 @@ import {
   NewDownloadDialog,
   BatchImportDialog,
   SettingsDialog,
+  SetupDialog,
   QueueManagerDialog,
   AboutDialog,
   ConfirmDialog,
@@ -276,6 +277,7 @@ function AppContent() {
       <AddTorrentDialog />
       <BatchImportDialog />
       <SettingsDialog />
+      <SetupDialog />
       <QueueManagerDialog />
       <AboutDialog />
       <DocumentDialog />

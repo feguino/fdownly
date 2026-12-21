@@ -30,6 +30,34 @@ impl Tool {
     }
 }
 
+/// A tool to run in the background. Every external program starts here: without
+/// the flag, Windows flashes a console window over whatever the user is doing.
+pub(crate) fn command(program: impl AsRef<std::ffi::OsStr>) -> tokio::process::Command {
+    let mut command = tokio::process::Command::new(program);
+    command.kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    command
+}
+
+/// yt-dlp's unpacked build keeps its libraries here, next to the program.
+const SUPPORT_DIR: &str = "_internal";
+
+/// Total size of the files under `dir`. Links are not followed.
+fn tree_size(dir: &Path) -> io::Result<u64> {
+    let mut total = 0;
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            total += tree_size(&entry.path())?;
+        } else if kind.is_file() {
+            total += entry.metadata()?.len();
+        }
+    }
+    Ok(total)
+}
+
 fn executable(name: &str) -> String {
     format!("{name}{}", std::env::consts::EXE_SUFFIX)
 }
@@ -83,6 +111,9 @@ struct Release {
     // Older installations predate the per-program truncation check.
     #[serde(default)]
     sizes: Option<Vec<u64>>,
+    // Size of SUPPORT_DIR, when the package has one.
+    #[serde(default)]
+    support: Option<u64>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 struct State {
@@ -118,6 +149,11 @@ impl Manager {
     }
     fn valid(&self, t: Tool, r: &Release) -> bool {
         let dir = self.dir(t).join(r.id.to_string());
+        if let Some(size) = r.support {
+            if tree_size(&dir.join(SUPPORT_DIR)).ok() != Some(size) {
+                return false;
+            }
+        }
         t.programs().iter().enumerate().all(|(i, name)| {
             let path = dir.join(executable(name));
             usable(&path)
@@ -208,6 +244,11 @@ impl Manager {
     }
 
     fn clean_candidate(t: Tool, dir: &Path) {
+        if let Err(e) = fs::remove_dir_all(dir.join(SUPPORT_DIR)) {
+            if e.kind() != io::ErrorKind::NotFound {
+                return; // As below: keep the marker and try again later.
+            }
+        }
         for name in t
             .programs()
             .iter()
@@ -272,6 +313,7 @@ impl Manager {
         for name in t.programs() {
             let _ = fs::remove_file(dir.join(executable(name)));
         }
+        let _ = fs::remove_dir_all(dir.join(SUPPORT_DIR));
         let _ = fs::remove_dir(dir);
     }
     pub fn can_rollback(&self, t: Tool) -> Result<bool> {
@@ -314,6 +356,7 @@ impl Manager {
             version: asset.version.clone(),
             digest: asset.digest.clone(),
             sizes: None,
+            support: None,
         };
         let dir = self.dir(t).join(r.id.to_string());
         fs::create_dir(&dir)?;
@@ -326,16 +369,17 @@ impl Manager {
                     .map(|name| fs::metadata(dir.join(executable(name))).map(|m| m.len()))
                     .collect::<io::Result<_>>()?,
             );
+            let support = dir.join(SUPPORT_DIR);
+            if support.is_dir() {
+                r.support = Some(tree_size(&support)?);
+            }
             for name in t.programs() {
-                let mut cmd = tokio::process::Command::new(dir.join(executable(name)));
+                let mut cmd = command(dir.join(executable(name)));
                 cmd.arg(if t == Tool::YtDlp {
                     "--version"
                 } else {
                     "-version"
-                })
-                .kill_on_drop(true);
-                #[cfg(windows)]
-                cmd.creation_flags(0x08000000);
+                });
                 let output = tokio::time::timeout(Duration::from_secs(20), cmd.output()).await??;
                 if !output.status.success() || output.stdout.is_empty() {
                     bail!("{name} version check failed")
@@ -419,6 +463,7 @@ mod tests {
                 version: id.to_string(),
                 digest: id.to_string(),
                 sizes: Some(vec![7, 7]),
+                support: None,
             })
         };
         let active = make()?;
@@ -483,9 +528,11 @@ mod tests {
                 version: version.into(),
                 digest: version.into(),
                 sizes: Some(vec![7]),
+                support: Some(3),
             };
             let dir = manager.dir(t).join(r.id.to_string());
-            fs::create_dir(&dir)?;
+            fs::create_dir_all(dir.join(SUPPORT_DIR).join("lib"))?;
+            fs::write(dir.join(SUPPORT_DIR).join("lib/a.dll"), b"lib")?;
             let path = dir.join(executable(t.name()));
             fs::write(&path, b"fixture")?;
             #[cfg(unix)]
@@ -513,6 +560,15 @@ mod tests {
         )?;
         assert_eq!(manager.status(t)?.version.as_deref(), Some("2"));
         assert!(manager.can_rollback(t)?);
+        // A library removed by an antivirus makes the copy unusable.
+        let library = manager
+            .dir(t)
+            .join(b.id.to_string())
+            .join(SUPPORT_DIR)
+            .join("lib/a.dll");
+        fs::remove_file(&library)?;
+        assert_eq!(manager.status(t)?.version.as_deref(), Some("1"));
+        fs::write(&library, b"lib")?;
         let binary = manager
             .dir(t)
             .join(b.id.to_string())

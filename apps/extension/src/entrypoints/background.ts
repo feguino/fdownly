@@ -911,6 +911,7 @@ export default defineBackground(() => {
     media?: DetectedMedia;
     request?: MediaDownloadRequest;
     format_id?: string;
+    prefetch?: boolean;
   }
 
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
@@ -1051,7 +1052,7 @@ export default defineBackground(() => {
             const client = getFDownlyClient({ port: currentSettings?.port || 7899 });
             sendResponse(await client.social(
               msg.type === 'social-resolve' ? 'resolve' : 'download',
-              { url: msg.url || '', format_id: msg.format_id },
+              { url: msg.url || '', format_id: msg.format_id, prefetch: msg.prefetch },
             ));
           } catch (error) {
             const timeout = (error as Error).name === 'TimeoutError';

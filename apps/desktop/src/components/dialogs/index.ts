@@ -1,5 +1,6 @@
 export { NewDownloadDialog } from './NewDownloadDialog';
 export { BatchImportDialog } from './BatchImportDialog';
+export { SetupDialog } from './SetupDialog';
 export { SettingsDialog } from './SettingsDialog';
 export { QueueDialog } from './QueueDialog';
 export { QueueManagerDialog } from './QueueManagerDialog';

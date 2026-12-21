@@ -75,8 +75,8 @@ export const es = {
     "Descarga la última versión para tu sistema operativo desde la [página de descarga](/download) o desde [GitHub Releases](https://github.com/feguino/fdownly/releases/latest).",
   "Installation":
     "Instalación",
-  "FDownly 1.13.0 · December 16, 2026":
-    "FDownly 1.13.0 · 16 de diciembre de 2026",
+  "FDownly 1.13.1 · December 20, 2026":
+    "FDownly 1.13.1 · 20 de diciembre de 2026",
   "Choose **+ Add** and paste a file link. Use **Reorder** to move downloads in a manually sorted queue.":
     "Elige **+ Añadir** y pega el enlace de un archivo. Usa **Orden** para mover las descargas de una cola ordenada manualmente.",
   "Select a download in Detailed view and pin the right panel to keep its details and activity visible. Drag the divider to resize it.":
@@ -87,8 +87,8 @@ export const es = {
     "¿Has quitado una entrada por error? Elige **Deshacer** en los 10 segundos siguientes. Los archivos eliminados no se pueden recuperar así.",
   "Connect Your Browser":
     "Conecta tu navegador",
-  "Version 1.13.0 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
-    "La versión 1.13.0 incluye la extensión. Abre **Configuración → Integración con el navegador** y sigue la [guía de configuración del navegador](/docs/extension) para cargarla y vincularla.",
+  "Version 1.13.1 includes the extension. Open **Settings → Browser Integration** and follow the [browser setup guide](/docs/extension) to load and pair it.":
+    "La versión 1.13.1 incluye la extensión. Abre **Configuración → Integración con el navegador** y sigue la [guía de configuración del navegador](/docs/extension) para cargarla y vincularla.",
   "Install the CLI":
     "Instala la línea de comandos",
   "The CLI shares the same core engine as the desktop app. Install it from source:":
@@ -219,10 +219,10 @@ export const es = {
     "Complemento temporal",
   "Features":
     "Funciones",
-  "Set Up the Bundled Extension in 1.13.0":
-    "Configura la extensión incluida en la versión 1.13.0",
-  "Accept the setup prompt on first launch or open **Settings → Browser Integration** and choose **Set up bundled extension**. FDownly opens the extension folder. Keep the app running and load the extension in one browser within five minutes to pair automatically.":
-    "Acepta la propuesta de configuración del primer inicio o abre **Configuración → Integración con el navegador** y elige **Set up bundled extension**. FDownly abre la carpeta de la extensión. Deja la app abierta y carga la extensión en un navegador en menos de cinco minutos para que se vincule automáticamente.",
+  "Set Up the Bundled Extension":
+    "Configura la extensión incluida",
+  "Choose your browser at the first start, or later in **Settings → Browser Integration**. FDownly starts it and shows the address and folder to paste. Keep the app running and load the extension within five minutes to pair automatically.":
+    "Elige tu navegador en el primer inicio o más tarde en **Configuración → Integración con el navegador**. FDownly lo abre y muestra la dirección y la carpeta que debes pegar. Deja la app abierta y carga la extensión en menos de cinco minutos para que se vincule automáticamente.",
   "Chrome, Edge and Brave":
     "Chrome, Edge y Brave",
   "Open `chrome://extensions`, `edge://extensions` or `brave://extensions`. Enable Developer mode, choose **Load unpacked** and select the `chrome-mv3` folder.":

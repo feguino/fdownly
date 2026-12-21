@@ -2,8 +2,27 @@
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-20
+
+### ⚠️ Before You Update
+
+- **Restart your browser after updating.** FDownly renews the extension files it set up; browsers load them at their next start. A ZIP installed by hand must be replaced by hand.
+- **Windows: update yt-dlp for faster lookups.** If FDownly installed it before, choose **Check for Updates** and then **Update** in Settings → Dependencies. The version number may stay the same.
+
+### ✨ New Features
+
+- The first start offers to finish the setup: download the video tools (yt-dlp and FFmpeg) with progress, and add the browser extension. Both can be skipped and done later in Settings.
+- Settings → Browser Integration lists the browsers on this computer. Choose one and FDownly starts it, prepares the extension and shows the steps that the browser wants you to confirm. The extension then pairs by itself.
+
+### ⚡ Performance
+
+- The video button shows its qualities sooner. The lookup starts when the mouse rests on the button, and choosing a quality no longer repeats it.
+- On Windows, FDownly installs the unpacked build of yt-dlp, which does not extract itself again on every use.
+
 ### 🐛 Bug Fixes
 
+- A console window no longer flashes on Windows when you open the video button's menu or choose a quality.
+- The bundled browser extension is renewed when the app is updated. It used to stay at the version it was first set up with.
 - Downloads from sites that need a sign-in, such as SharePoint and OneDrive, no longer show the sign-in page (`download.aspx`) instead of the file. The link check now uses the browser's cookies and referrer, as the download does.
 - The extension asks the app whether it can get the file before handing it over. If the site gives the app a web page or refuses it, the download stays in the browser and no dialog opens. Files the browser has already saved are not offered again.
 - Cookies from the browser are no longer sent when the link in the New Download dialog is changed to another site.

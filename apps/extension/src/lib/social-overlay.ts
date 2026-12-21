@@ -34,6 +34,9 @@ export function isSocialSite(host: string): boolean {
   return SOCIAL_HOSTS.test(host);
 }
 
+/** Resting on the button this long means a click is likely; passing over it is not. */
+const INTENT_MS = 120;
+
 /** The page link of the video currently on screen, or null (feed, channel, search). */
 function currentVideoLink(video: HTMLVideoElement | null): string | null {
   const { hostname, pathname, href } = location;
@@ -101,6 +104,9 @@ export class SocialOverlay {
   private label: HTMLElement;
   private dd: HTMLElement | null = null;
   private link: string | null = null;
+  /** The link FDownly was already asked to look up ahead of the click. */
+  private looked: string | null = null;
+  private intent?: number;
   private video: HTMLVideoElement | null = null;
   /** The player's box on screen; the mouse must be over it for the button to show. */
   private area: DOMRect | null = null;
@@ -179,6 +185,11 @@ export class SocialOverlay {
         this.toggle();
       } else if (e.key === 'Escape') this.close();
     });
+    this.pill.addEventListener('pointerenter', () => {
+      clearTimeout(this.intent);
+      this.intent = window.setTimeout(() => this.lookAhead(), INTENT_MS);
+    });
+    this.pill.addEventListener('pointerleave', () => clearTimeout(this.intent));
     shadow.appendChild(this.pill);
     this.reveal = new HoverReveal(this.host, this.pill, () => this.area, () => this.dd !== null);
     shieldPlayer(this.host);
@@ -281,10 +292,20 @@ export class SocialOverlay {
     this.menu().appendChild(m);
   }
 
+  /** The mouse rests on the button: start the lookup, which the click then joins. */
+  private lookAhead() {
+    if (!this.link || this.link === this.looked || this.dd) return;
+    this.looked = this.link;
+    // The menu asks again and shows any error, so this answer is not needed.
+    send({ type: 'social-resolve', url: this.link, prefetch: true }).catch(() => {});
+  }
+
   private async toggle() {
     if (this.dd) return this.close();
     const link = this.link;
     if (!link) return;
+    clearTimeout(this.intent);
+    this.looked = link;
     this.message('Finding qualities…');
     let res: Resolved;
     try {
@@ -362,6 +383,7 @@ export class SocialOverlay {
   }
 
   destroy() {
+    clearTimeout(this.intent);
     this.close();
     this.reveal.destroy();
     this.cancelPending();

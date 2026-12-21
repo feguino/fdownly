@@ -1,4 +1,26 @@
 {
+  "setup": {
+    "title": "Finish setting up FDownly",
+    "intro": "Two quick steps for video downloads and browser integration. You can skip both.",
+    "tools": "Video tools",
+    "toolsHint": "yt-dlp finds video qualities and FFmpeg joins video with sound. The download from GitHub is up to 200 MB and is checked before use.",
+    "download": "Download tools",
+    "ready": "Ready",
+    "extension": "Browser extension",
+    "extensionHint": "Choose a browser. FDownly opens it and prepares the extension; browsers ask you to confirm the last steps yourself.",
+    "otherBrowser": "Other Chromium browser",
+    "openPage": "Paste this address in the browser's address bar:",
+    "developerMode": "Turn on Developer mode.",
+    "loadUnpacked": "Click Load unpacked and paste this folder:",
+    "loadFirefox": "Click Load Temporary Add-on and paste this file:",
+    "firefoxTemporary": "Firefox removes the add-on when it closes, because it is not signed yet.",
+    "waiting": "Waiting for the extension… The link is valid for five minutes.",
+    "connected": "Extension connected.",
+    "copy": "Copy",
+    "later": "Skipped steps stay available in Settings.",
+    "skip": "Skip for now",
+    "done": "Done"
+  },
   "dependencies": {
     "title": "Dependencies",
     "intro": "Manage optional video tools. Tool actions take effect immediately. Save to apply automatic settings.",
@@ -763,11 +785,6 @@
     "diagnosticsCopied": "Diagnostics copied",
     "extension": "Extension",
     "install": {
-      "chromium": "Chrome, Edge, Brave, Vivaldi, Opera",
-      "chromiumSteps": "Download fdownly-extension-chrome-*.zip from the latest release and unzip it. Open the browser's extensions page (chrome://extensions, edge://extensions, …), turn on Developer mode, click Load unpacked and pick the unzipped folder.",
-      "firefox": "Firefox",
-      "firefoxSteps": "Download fdownly-extension-firefox-*.zip and unzip it. Open about:debugging#/runtime/this-firefox, click Load Temporary Add-on and pick any file in the folder. Firefox removes it when it closes, because the add-on is not signed yet.",
-      "openReleases": "Open releases page",
       "rulesHint": "Site exclusions, media detection and which downloads to take over are set in the extension's own options.",
       "tested": "Built for Chrome and Firefox. Other Chromium browsers use the Chrome package; they have not been tested."
     },

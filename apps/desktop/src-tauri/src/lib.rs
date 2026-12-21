@@ -129,6 +129,7 @@ pub fn run() {
                     keep_awake::start(state.core.clone());
 
                     app.manage(state);
+                    extensions::refresh(&app.state::<AppState>());
                     tools::start(app.handle());
                     app.state::<AppState>().start_browser_server(app.handle().clone());
                     tracing::info!("FDownly initialized successfully");
@@ -261,7 +262,10 @@ pub fn run() {
             network::network_cost,
             network::set_network_blocked,
             commands::browser_pairing_status,
-            extensions::setup_extensions,
+            extensions::installed_browsers,
+            extensions::add_extension,
+            extensions::setup_pending,
+            extensions::finish_setup,
             commands::browser_pairing_start,
             commands::browser_pairing_cancel,
             commands::browser_integration_status,

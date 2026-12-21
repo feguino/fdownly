@@ -1879,7 +1879,7 @@ dependencies = [
 
 [[package]]
 name = "fdownly-cli"
-version = "1.13.0"
+version = "1.13.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1902,7 +1902,7 @@ dependencies = [
 
 [[package]]
 name = "fdownly-core"
-version = "1.13.0"
+version = "1.13.1"
 dependencies = [
  "aes 0.8.4",
  "anyhow",
@@ -1946,7 +1946,7 @@ dependencies = [
 
 [[package]]
 name = "fdownly-desktop"
-version = "1.13.0"
+version = "1.13.1"
 dependencies = [
  "arboard",
  "axum 0.7.9",
@@ -1983,7 +1983,7 @@ dependencies = [
 
 [[package]]
 name = "fdownly-types"
-version = "1.13.0"
+version = "1.13.1"
 dependencies = [
  "chrono",
  "dirs 6.0.0",

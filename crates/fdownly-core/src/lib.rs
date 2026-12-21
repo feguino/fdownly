@@ -442,7 +442,7 @@ impl FDownlyCore {
     }
 
     /// A YouTube / Facebook / TikTok video as one finished file: the page is
-    /// resolved again here (fresh, short-lived media URLs) and the chosen format
+    /// looked up again only when the menu's answer is gone, and the chosen format
     /// is queued like any download. YouTube above 360p comes as a video and an
     /// audio track: both are downloaded, then joined with ffmpeg (`-c copy`) and
     /// the list keeps one entry. MP3 and Opus are made from the audio track the
@@ -454,13 +454,7 @@ impl FDownlyCore {
         destination: PathBuf,
         queue_id: Uuid,
     ) -> Result<Vec<Download>, FDownlyError> {
-        let video = social::resolve(page).await?;
-        let format = video
-            .formats
-            .iter()
-            .find(|f| f.id == format_id)
-            .cloned()
-            .ok_or_else(|| FDownlyError::Unknown("That quality is no longer offered — open the menu again".into()))?;
+        let (video, format) = social::take_format(page, format_id).await?;
         let stem = crate::filename::sanitize_filename(&video.title).unwrap_or_else(|| "video".into());
         let final_name = self.unique_filename(&destination, &format!("{stem}.{}", format.ext), None).await;
 
