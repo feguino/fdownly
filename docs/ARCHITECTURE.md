@@ -76,6 +76,10 @@ fdownly/
 │   │   │   ├── queue.rs         # Queue management
 │   │   │   ├── scheduler.rs     # Queue scheduler
 │   │   │   ├── slots.rs         # How many downloads run at once
+│   │   │   ├── network.rs       # One network adapter for everything
+│   │   │   ├── statistics.rs    # Local statistics
+│   │   │   ├── social.rs, social/  # Video sites
+│   │   │   ├── videos.rs        # Adding videos, subtitles and playlists
 │   │   │   ├── storage.rs       # JSON storage for queues
 │   │   │   ├── error.rs
 │   │   │   └── lib.rs
@@ -86,6 +90,7 @@ fdownly/
 │       │   └── lib.rs           # + MediaProtocol, MediaVariant, DetectedMedia
 │       └── Cargo.toml
 │
+├── vendor/                      # Changed copies of crates (see their FDOWNLY.md)
 ├── design/                      # Interface specification
 ├── scripts/                     # Version, translation and packaging scripts
 ├── docs/
@@ -275,6 +280,11 @@ pub struct Settings {
     pub font: Option<String>,
     pub connection_limits: ConnectionLimits,
     pub torrent: TorrentSettings,
+    pub delete_permanently: bool,
+    pub site_rules: Vec<SiteRule>,
+    pub keep_statistics: bool,
+    pub network_adapter: Option<String>,
+    // …
 }
 
 pub enum Theme {
@@ -300,6 +310,7 @@ Everything except the queues is stored in SQLite (`downloads.db`):
 | `packages`, `package_members` | Packages and their downloads |
 | `extraction_tasks`, `extraction_policy` | Unpack tasks and defaults |
 | `site_credentials` | Saved logins |
+| `statistics` | Totals per day and site |
 | `remembered_archive_passwords` | Names of saved archive passwords, never the passwords |
 
 **Queues** are JSON files in `queues/`. The `.torrent` metadata of added torrents is
@@ -403,6 +414,18 @@ add_torrent(preview, selected, ...) -> Download
 torrent_details(id) -> TorrentDetails          // trackers and peers
 torrent_engine_status() -> TorrentEngineStatus
 set_torrent_handler(...)                       // open magnet links with FDownly
+
+// Videos
+video_link_kind(url) -> "video" | "playlist" | null
+look_up_video(page, playlist) -> video | playlist | pending   // pending: installing a tool
+add_video(page, picks, destination, queue_id, start_later)
+add_playlist(title, entries, quality, destination, queue_id, start_later)
+
+// Statistics and network adapter
+get_statistics(days?) -> Statistics
+clear_statistics() -> ()
+network_adapters() -> Vec<NetworkAdapter>
+missing_network_adapter() -> Option<String>
 
 // Queue commands
 create_queue(name, options) -> Queue

@@ -17,6 +17,9 @@ CLI both use it.
 | Packages | `packages.rs` |
 | Mirrors and Metalink | `mirrors.rs`, `metalink.rs`, `engine/mirror_*.rs` |
 | Streaming manifests (HLS, DASH) | `media/` |
+| Video sites, subtitles, playlists | `social.rs`, `social/other.rs`, `videos.rs` |
+| Network adapter | `network.rs` |
+| Statistics | `statistics.rs` |
 | Checksums | `checksum.rs` |
 | Saved logins and passwords | `credentials.rs`, `secrets.rs` |
 | Export and import | `export.rs` |
@@ -76,7 +79,7 @@ meanwhile is replaced and the download continues. These links cannot be mirrors.
 Folder links (except Dropbox's) and files with a password are not supported.
 
 Encrypted, live and byte-range streams are refused when they are added, and so
-are fragmented MP4 (`EXT-X-MAP`) HLS playlists and DASH manifests with several
+are HLS playlists with several fragmented MP4 headers (`EXT-X-MAP`) and DASH manifests with several
 periods. DASH usually keeps video and sound apart, and HLS sometimes does
 (`EXT-X-MEDIA`): both are downloaded and joined with `ffmpeg`, which must be
 installed for that. Other HLS streams work without it, as `.ts`.
@@ -130,6 +133,32 @@ A proxy that cannot be used is refused when saving. If one is already saved, eve
 request fails with the reason instead of connecting directly. **Torrents do not use
 the proxy.**
 
+### Site rules
+
+Settings ▸ Site Rules sets connections, User-Agent, headers and proxy for one site.
+`engine/site_client.rs` keeps a client per rule. The headers are not sent to another
+site after a redirect.
+
+### Network adapter
+
+Settings ▸ Proxy ▸ *Network adapter* (`Settings.network_adapter`) keeps downloads,
+link checks, yt-dlp and torrents on one adapter. `network.rs` looks for it every two
+seconds and passes a `Route` to everything that connects:
+
+| Route | What happens |
+|-------|--------------|
+| `Any` | No adapter chosen; the system decides |
+| `Via(adapter)` | Connections are bound to the adapter and its address |
+| `Missing(name)` | Nothing starts (`Block::Adapter` in `slots.rs`); running downloads pause and go on when it is back |
+
+Torrents need more: the session is ended and created again on the new route. On
+Windows librqbit's sockets are bound by the changed crate in
+`vendor/librqbit-dualstack-sockets`, and its tracker requests go through a small
+SOCKS relay inside the process, because its HTTP client cannot be bound there.
+
+Not covered: names are looked up by the system, and updates of the app and its tools
+use any adapter.
+
 ### Retries
 
 Network errors, timeouts, connections that end early, HTTP 408, 429 and 5xx are
@@ -177,6 +206,24 @@ sharing state.
 `TorrentSettings` (Settings ▸ Torrents) also has the upload limit, which applies
 at once, and the listening port, DHT and UPnP, which apply when the engine next
 starts.
+
+## Videos
+
+`social::link_kind` says whether a link is a video or a playlist of a supported site.
+YouTube, Facebook and TikTok have their own lookups in `social.rs`, with yt-dlp first
+where it helps; the sites listed in `social/other.rs` use yt-dlp only. No other link is
+given to yt-dlp, and media links into the user's own network are refused.
+
+- `look_up_video` returns the qualities, sound-only choices and subtitles (`sub-<language>`,
+  `sub-auto-<language>` for automatic ones). `add_video` adds the chosen ones.
+- `look_up_playlist` reads up to 500 entries. `add_playlist` adds the chosen ones as a
+  package. Each video is looked up when its turn comes, as media links soon expire; it
+  gets the wanted quality or the next lower one.
+
+## Statistics
+
+`statistics.rs` adds up bytes, time, results and top speed per day and site. Turned off
+(`Settings.keep_statistics`), it counts nothing. Torrents count as the site "BitTorrent".
 
 ## Queues
 

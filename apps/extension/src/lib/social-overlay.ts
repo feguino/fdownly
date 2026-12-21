@@ -1,11 +1,12 @@
 /**
- * IDM-style "Download this video" button for YouTube, Facebook and TikTok.
+ * IDM-style "Download this video" button for YouTube, Facebook, TikTok and the
+ * video pages of a few more sites (lib/social-links.ts).
  *
  * These sites play through MediaSource (blob: URLs), so the generic detector
  * finds nothing useful. Instead the page link goes to FDownly desktop, which
  * resolves the real files (YouTube InnerTube player API, Facebook/TikTok page
- * JSON) and downloads the chosen quality — YouTube HD video + audio joined
- * with ffmpeg. The button reuses the generic overlay's look, and like it shows
+ * JSON, yt-dlp for the others) and downloads the chosen quality — HD video +
+ * audio joined with ffmpeg — or subtitles. The button reuses the generic overlay's look, and like it shows
  * only while the mouse moves over the player (lib/hover-reveal.ts).
  */
 
@@ -14,12 +15,11 @@ import { HoverReveal } from './hover-reveal';
 import { awaitMediaTools } from './media-tools';
 import { brandMark } from './page-icons';
 import { errorText, formatLabel, t } from './page-text';
+import { currentPlaylistLink, currentVideoLink } from './social-links';
 import { chevron, fmtSize, localize, shadowCSS } from './video-overlay';
 import type { showPageToast } from './page-toast';
 
 type ShowToast = typeof showPageToast;
-
-const SOCIAL_HOSTS = /(^|\.)(youtube\.com|facebook\.com|tiktok\.com)$/i;
 
 interface SocialFormat {
   id: string;
@@ -32,43 +32,12 @@ type Resolved = { success: true; video: { site: string; title: string; formats: 
 /** The app labels audio choices like this, in every language; the menu lists them under their own heading. */
 const AUDIO_PREFIX = 'Audio only · ';
 
-export function isSocialSite(host: string): boolean {
-  return SOCIAL_HOSTS.test(host);
-}
+/** The same for subtitles, which the app knows by these ids. */
+const SUBTITLE_ID = 'sub-';
+const AUTOMATIC_ID = 'sub-auto-';
 
 /** Resting on the button this long means a click is likely; passing over it is not. */
 const INTENT_MS = 120;
-
-/** The page link of the video currently on screen, or null (feed, channel, search). */
-function currentVideoLink(video: HTMLVideoElement | null): string | null {
-  const { hostname, pathname, href } = location;
-  if (/youtube\.com$/i.test(hostname)) {
-    if (pathname === '/watch' && new URLSearchParams(location.search).get('v')) {
-      return `https://www.youtube.com/watch?v=${new URLSearchParams(location.search).get('v')}`;
-    }
-    const m = pathname.match(/^\/shorts\/([\w-]{11})/);
-    return m ? `https://www.youtube.com/shorts/${m[1]}` : null;
-  }
-  if (/tiktok\.com$/i.test(hostname)) {
-    if (/\/video\/\d{15,}/.test(pathname)) return href.split('?')[0];
-    // Feed, For You, a profile's player popup: the URL isn't the video's, but its
-    // player box is "xgwrapper-0-<video id>".
-    const id = video?.closest('[id^="xgwrapper-"]')?.id.match(/(\d{15,})$/)?.[1];
-    if (!id) return null;
-    // The author's handle from the same post (TikTok serves "/@/video/<id>" less reliably).
-    const post = video!.closest('article') ?? document;
-    const handle = post.querySelector<HTMLAnchorElement>('a[href^="/@"]')?.getAttribute('href')?.match(/^\/@([\w.-]+)/)?.[1] ?? '';
-    return `https://www.tiktok.com/@${handle}/video/${id}`;
-  }
-  if (/facebook\.com$/i.test(hostname)) {
-    // Only pages that are one video (reel / watch / videos). Feed posts
-    // with inline video get no button; right-click → Download with FDownly instead.
-    if (/^\/(reel|reels)\/\d+/.test(pathname) || /\/videos\//.test(pathname)) return href.split('?')[0];
-    const v = new URLSearchParams(location.search).get('v');
-    return pathname.startsWith('/watch') && v ? `https://www.facebook.com/watch/?v=${v}` : null;
-  }
-  return null;
-}
 
 /** Where the picture is drawn inside a <video> (letterboxed unless object-fit says otherwise). */
 function pictureRect(v: HTMLVideoElement): DOMRect {
@@ -340,25 +309,25 @@ export class SocialOverlay {
     hdr.className = 'dd-hdr';
     hdr.textContent = t('menu.chooseFrom', { site: res.video.site });
     dd.appendChild(hdr);
+    const isSubtitle = (f: SocialFormat) => f.id.startsWith(SUBTITLE_ID);
+    const heading = (text: string) => {
+      const h = document.createElement('div');
+      h.className = 'dd-hdr dd-sep';
+      h.textContent = text;
+      dd.appendChild(h);
+    };
     const firstAudio = res.video.formats.find((f) => f.label.startsWith(AUDIO_PREFIX));
+    const firstSubtitle = res.video.formats.find(isSubtitle);
     for (const f of res.video.formats) {
       const audio = f.label.startsWith(AUDIO_PREFIX);
-      if (f === firstAudio) {
-        const heading = document.createElement('div');
-        heading.className = 'dd-hdr dd-sep';
-        heading.textContent = t('menu.audioOnly');
-        dd.appendChild(heading);
-      }
-      const item = document.createElement('div');
-      item.className = 'dd-item';
-      item.setAttribute('role', 'menuitem');
-      item.setAttribute('tabindex', '0');
-      const lbl = document.createElement('span');
-      lbl.className = 'dd-lbl';
-      lbl.dir = 'auto';
-      lbl.textContent = audio ? f.label.slice(AUDIO_PREFIX.length) : formatLabel(f.label);
-      if (audio) item.setAttribute('aria-label', `${t('menu.audioOnly')} · ${lbl.textContent}`);
-      item.appendChild(lbl);
+      const subtitle = isSubtitle(f);
+      if (f === firstAudio) heading(t('menu.audioOnly'));
+      if (f === firstSubtitle) heading(t('menu.subtitles'));
+      const text = audio ? f.label.slice(AUDIO_PREFIX.length)
+        : f.id.startsWith(AUTOMATIC_ID) ? `${f.label} · ${t('menu.automatic')}`
+        : subtitle ? f.label : formatLabel(f.label);
+      const item = this.item(dd, text);
+      if (audio || subtitle) item.setAttribute('aria-label', `${t(audio ? 'menu.audioOnly' : 'menu.subtitles')} · ${text}`);
       if (f.size) {
         const meta = document.createElement('span');
         meta.className = 'dd-meta';
@@ -383,14 +352,50 @@ export class SocialOverlay {
         if (!r) return;
         if (this.dd === menu) this.close();
         const over = this.showInFullscreen();
-        if (r.success) this.onToast('video', t(audio ? 'toast.audioSent' : 'toast.videoSent'), r.filename || res.video.title, over);
+        if (r.success) this.onToast('video', t(audio ? 'toast.audioSent' : subtitle ? 'toast.subtitlesSent' : 'toast.videoSent'), r.filename || res.video.title, over);
         else this.onToast('error', t('toast.videoFailed'), errorText(r.error), over);
       };
       item.addEventListener('click', go);
       item.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && go(e));
-      dd.appendChild(item);
     }
+    const playlist = currentPlaylistLink();
+    if (playlist) this.playlistItem(dd, playlist);
     (dd.querySelector('.dd-item') as HTMLElement | null)?.focus();
+  }
+
+  /** One choice at the end of the menu. */
+  private item(dd: HTMLElement, text: string): HTMLElement {
+    const item = document.createElement('div');
+    item.className = 'dd-item';
+    item.setAttribute('role', 'menuitem');
+    item.setAttribute('tabindex', '0');
+    const lbl = document.createElement('span');
+    lbl.className = 'dd-lbl';
+    lbl.dir = 'auto';
+    lbl.textContent = text;
+    item.appendChild(lbl);
+    dd.appendChild(item);
+    return item;
+  }
+
+  /** The whole playlist: chosen in the app, where there is room for the list. */
+  private playlistItem(dd: HTMLElement, url: string) {
+    const line = document.createElement('div');
+    line.className = 'dd-sep';
+    dd.appendChild(line);
+    const go = async (e: Event) => {
+      e.stopPropagation();
+      e.preventDefault();
+      this.close();
+      type Result = { success: boolean; error?: string };
+      const r = await send<Result>({ type: 'social-open', url }).catch((err): Result => ({ success: false, error: String(err) }));
+      const over = this.showInFullscreen();
+      if (r.success) this.onToast('sent', t('toast.playlistSent'), t('toast.linksHint'), over);
+      else this.onToast('error', t('toast.videoFailed'), errorText(r.error), over);
+    };
+    const item = this.item(dd, t('menu.playlist'));
+    item.addEventListener('click', go);
+    item.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && go(e));
   }
 
   destroy() {

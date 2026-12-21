@@ -20,6 +20,7 @@ mod startup;
 mod state;
 mod torrent_links;
 mod tools;
+mod videos;
 mod window_manager;
 
 use state::AppState;
@@ -263,6 +264,14 @@ pub fn run() {
             network::temporary_speed,
             network::network_cost,
             network::set_network_blocked,
+            network::network_adapters,
+            network::missing_network_adapter,
+            commands::get_statistics,
+            commands::clear_statistics,
+            videos::video_link_kind,
+            videos::look_up_video,
+            videos::add_video,
+            videos::add_playlist,
             commands::browser_pairing_status,
             extensions::installed_browsers,
             extensions::add_extension,

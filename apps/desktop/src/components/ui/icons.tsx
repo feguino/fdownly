@@ -79,6 +79,7 @@ import {
   GameController01Icon,
   GithubIcon,
   Globe02Icon,
+  ChartColumnIcon,
   HardDriveIcon,
   HeartHandshakeIcon,
   HeartIcon,
@@ -227,6 +228,7 @@ export const Frown = make(Sad01Icon, "Frown");
 export const Gauge = make(DashboardSpeed02Icon, "Gauge");
 export const Github = make(GithubIcon, "Github");
 export const Globe = make(Globe02Icon, "Globe");
+export const ChartColumn = make(ChartColumnIcon, "ChartColumn");
 export const HardDrive = make(HardDriveIcon, "HardDrive");
 export const Heart = make(HeartIcon, "Heart");
 export const HeartHandshake = make(HeartHandshakeIcon, "HeartHandshake");

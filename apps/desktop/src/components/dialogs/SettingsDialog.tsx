@@ -72,6 +72,7 @@ import { BrowserIntegrationStatus } from '@/components/settings/BrowserIntegrati
 import { BrowserSetup } from '@/components/settings/BrowserSetup';
 import { useCategoryStore, Category, translateCategoryName } from '@/stores/categories';
 import { SavedLogins } from '@/components/settings/SavedLogins';
+import { NetworkAdapterSetting } from '@/components/settings/NetworkAdapterSetting';
 import { SiteRules } from '@/components/settings/SiteRules';
 import { recycleBinKey } from '@/lib/app-actions';
 import { getIconComponent } from '@/lib/categoryIcons';
@@ -1368,6 +1369,10 @@ export function SettingsDialog() {
                 </div>
               )}
             </div>
+            <NetworkAdapterSetting
+              value={localSettings.network_adapter ?? null}
+              onChange={(v) => handleChange('network_adapter', v)}
+            />
           </div>
         );
 
@@ -1503,7 +1508,7 @@ export function SettingsDialog() {
     notifications: 'sound alerts toasts', packages: 'archive extraction passwords',
     categories: 'extensions folders types', torrents: 'magnet peers seeding upload',
     extensions: 'browser integration port pairing extension', dependencies: 'tools ffmpeg yt-dlp video',
-    proxy: 'http socks', 'saved-logins': 'credentials passwords',
+    proxy: `${t('networkAdapter.title')} http socks vpn network adapter interface kill switch`, 'saved-logins': 'credentials passwords',
     'site-rules': `${t('siteRules.headers')} headers user-agent connections proxy domain`, advanced: 'debug developer logs console',
   };
   const term = query.trim().toLocaleLowerCase();

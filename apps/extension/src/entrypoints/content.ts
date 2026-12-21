@@ -2,7 +2,8 @@ import { defineContentScript } from 'wxt/sandbox';
 import { VideoDetector } from '@/lib/video-detector';
 import { VideoOverlayManager } from '@/lib/video-overlay';
 import { resolveHlsVariants } from '@/lib/hls-parser';
-import { SocialOverlay, isSocialSite } from '@/lib/social-overlay';
+import { SocialOverlay } from '@/lib/social-overlay';
+import { isSocialPage } from '@/lib/social-links';
 import { showPageToast } from '@/lib/page-toast';
 import { matchesExclusion } from '@/lib/site-rules';
 import { onLanguageChange, startLanguage } from '@/lib/language';
@@ -342,8 +343,11 @@ export default defineContentScript({
 
     let social: SocialOverlay | null = null;
     function startMedia() {
+      const wanted = window === window.top && isSocialPage(location.href);
+      // Moving within a site can lead to a page of the other kind.
+      if (wanted ? detector : social) stopMedia();
       if (detector || social) return;
-      if (window === window.top && isSocialSite(location.hostname)) {
+      if (wanted) {
         social = new SocialOverlay(showPageToast, () => showButtonInFullscreen);
         return;
       }

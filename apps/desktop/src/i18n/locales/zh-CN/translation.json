@@ -180,7 +180,8 @@
     "view": "查看",
     "window": "窗口",
     "zoomIn": "放大",
-    "zoomOut": "缩小"
+    "zoomOut": "缩小",
+    "statistics": "统计"
   },
   "archivePasswords": {
     "add": "添加密码",
@@ -1565,7 +1566,12 @@
     "downloadsStopped_one": "已停止 {{count}} 个下载",
     "downloadsStopped_other": "已停止 {{count}} 个下载",
     "nothingToStop": "没有正在下载或分享的内容。",
-    "bulkRemovedRecycled": "已移除 {{n}} 个下载项，文件已移到{{bin}}"
+    "bulkRemovedRecycled": "已移除 {{n}} 个下载项，文件已移到{{bin}}",
+    "offline": "网络已断开，下载已暂停。",
+    "metered": "按流量计费的连接，下载已暂停。",
+    "online": "网络已连接，正在恢复下载。",
+    "adapterGone": "{{name}} 未连接，下载将等待其恢复。",
+    "adapterBack": "{{name}} 已重新连接，正在恢复下载。"
   },
   "toolbar": {
     "moveToQueue": "移动到队列",
@@ -1679,5 +1685,58 @@
     "headersHint": "每行一个，格式为“名称: 值”。只发送给该站点，不发送给它重定向到的站点。",
     "proxyApp": "与代理设置相同",
     "proxyAddress": "代理地址"
+  },
+  "networkAdapter": {
+    "title": "网络适配器",
+    "label": "仅通过此适配器下载",
+    "hint": "选择 VPN 的适配器后，一旦 VPN 断开，下载和种子任务就会停止。",
+    "any": "任意适配器",
+    "gone": "{{name}}（未连接）",
+    "limits": "网站域名仍由系统解析，应用和工具的更新可能使用任意适配器。"
+  },
+  "statistics": {
+    "title": "统计",
+    "desc": "仅保存在此计算机上。",
+    "range": "时间范围",
+    "lastDays": "{{days}} 天",
+    "year": "一年",
+    "all": "全部",
+    "perDay": "每日下载量",
+    "perMonth": "每月下载量",
+    "downloaded": "已下载",
+    "averageSpeed": "平均速度",
+    "perDownload": "单个下载",
+    "fastest": "最高速度",
+    "finished": "已完成",
+    "ofEnded": "{{completed}} / {{ended}}",
+    "site": "网站",
+    "empty": "此时间段内尚无下载。",
+    "emptyOff": "统计已关闭。",
+    "keep": "保存统计数据",
+    "clear": "清除…",
+    "clearTitle": "清除统计数据？",
+    "clearDesc": "所有统计数据将被永久删除，您的下载和文件会保留。"
+  },
+  "videos": {
+    "title": "下载视频",
+    "playlistTitle": "下载播放列表",
+    "reading": "正在查找可用画质…",
+    "readingPlaylist": "正在读取播放列表…",
+    "installing": "正在安装 {{tool}}…",
+    "installingPercent": "正在安装 {{tool}}… {{percent}}%",
+    "thisVideo": "此视频",
+    "wholePlaylist": "整个播放列表",
+    "quality": "画质",
+    "video": "视频",
+    "audioOnly": "仅音频",
+    "singleFile": "单个文件",
+    "original": "原始",
+    "best": "最佳可用",
+    "upTo": "最高 {{height}}p",
+    "playlistHint": "没有此画质的视频将以次一级画质下载。",
+    "selected": "已选择 {{selected}} / {{total}}",
+    "subtitles": "字幕",
+    "automatic": "自动生成",
+    "asFile": "将链接作为文件下载"
   }
 }

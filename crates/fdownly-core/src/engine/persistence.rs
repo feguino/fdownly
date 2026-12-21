@@ -185,6 +185,8 @@ impl DownloadDatabase {
             "ALTER TABLE settings ADD COLUMN keep_awake_on_battery INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE settings ADD COLUMN delete_permanently INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE settings ADD COLUMN site_rules TEXT",
+            "ALTER TABLE settings ADD COLUMN keep_statistics INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE settings ADD COLUMN network_adapter TEXT",
         ] {
             sqlx::query(statement)
                 .execute(pool)
@@ -279,10 +281,12 @@ impl DownloadDatabase {
         crate::engine::extraction_store::create_extraction_tables(pool).await?;
         // Migration: mirrors (issue #23).
         crate::engine::mirror_store::create_mirror_tables(pool).await?;
+        crate::statistics::create_statistics_table(pool).await?;
         for (column, migration) in [
             ("referrer", "ALTER TABLE downloads ADD COLUMN referrer TEXT"),
             ("social_audio", "ALTER TABLE downloads ADD COLUMN social_audio TEXT"),
             ("audio_convert", "ALTER TABLE downloads ADD COLUMN audio_convert TEXT"),
+            ("social_request", "ALTER TABLE downloads ADD COLUMN social_request TEXT"),
         ] {
             let exists = || sqlx::query_scalar::<_, i64>(
                 "SELECT count(*) FROM pragma_table_info('downloads') WHERE name = ?",
@@ -463,8 +467,8 @@ impl DownloadDatabase {
                 id, url, final_url, filename, destination, size, downloaded,
                 status, queue_id, category_id, color, error, speed_limit,
                 created_at, completed_at, retry_count, etag, last_modified, supports_range,
-                cookies, referrer, social_audio, audio_convert
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                cookies, referrer, social_audio, audio_convert, social_request
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 url = excluded.url,
                 final_url = excluded.final_url,
@@ -486,7 +490,8 @@ impl DownloadDatabase {
                 cookies = excluded.cookies,
                 referrer = excluded.referrer,
                 social_audio = excluded.social_audio,
-                audio_convert = excluded.audio_convert
+                audio_convert = excluded.audio_convert,
+                social_request = excluded.social_request
             "#,
         )
         .bind(download.id.to_string())
@@ -512,6 +517,7 @@ impl DownloadDatabase {
         .bind(download.referrer.as_ref())
         .bind(download.social_audio.as_ref())
         .bind(download.audio_convert.as_ref())
+        .bind(download.social_request.as_ref().and_then(|r| serde_json::to_string(r).ok()))
         .execute(&mut *tx)
         .await?;
         
@@ -809,6 +815,8 @@ impl DownloadDatabase {
                         .flatten()
                         .and_then(|s| serde_json::from_str(&s).ok())
                         .unwrap_or_default(),
+                    keep_statistics: row.try_get("keep_statistics").unwrap_or(true),
+                    network_adapter: row.try_get::<Option<String>, _>("network_adapter").unwrap_or(None),
                     torrent: row.try_get::<Option<String>, _>("torrent_settings")
                         .ok()
                         .flatten()
@@ -853,8 +861,8 @@ impl DownloadDatabase {
                 browser_integration_port, remember_last_path, max_retries, retry_delay_seconds,
                 proxy_settings, language, font, temp_storage, connection_limits, torrent_settings,
                 start_hidden, keep_awake, keep_awake_on_battery, auto_install_tools, check_tool_updates,
-                delete_permanently, site_rules
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                delete_permanently, site_rules, keep_statistics, network_adapter
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 default_download_path = excluded.default_download_path,
                 max_concurrent_downloads = excluded.max_concurrent_downloads,
@@ -880,7 +888,9 @@ impl DownloadDatabase {
                 auto_install_tools = excluded.auto_install_tools,
                 check_tool_updates = excluded.check_tool_updates,
                 delete_permanently = excluded.delete_permanently,
-                site_rules = excluded.site_rules
+                site_rules = excluded.site_rules,
+                keep_statistics = excluded.keep_statistics,
+                network_adapter = excluded.network_adapter
             "#,
         )
         .bind(settings.default_download_path.to_string_lossy().to_string())
@@ -908,6 +918,8 @@ impl DownloadDatabase {
         .bind(settings.check_tool_updates)
         .bind(settings.delete_permanently)
         .bind(site_rules_json)
+        .bind(settings.keep_statistics)
+        .bind(&settings.network_adapter)
         .execute(&self.pool)
         .await?;
         
@@ -1103,6 +1115,7 @@ fn row_to_download(row: sqlx::sqlite::SqliteRow, segments: Vec<Segment>) -> Resu
         cookies: row.get("cookies"),
         social_audio: row.get("social_audio"),
         audio_convert: row.get("audio_convert"),
+        social_request: row.get::<Option<String>, _>("social_request").and_then(|s| serde_json::from_str(&s).ok()),
         referrer: row.try_get("referrer").ok().flatten(),
         checksum: row
             .try_get::<Option<String>, _>("checksum")

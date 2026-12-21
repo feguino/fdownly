@@ -2,7 +2,7 @@
 use crate::{msix, state::AppState};
 use fdownly_core::{
     dependencies::{Manager, Status, Tool},
-    social::{id_needs_ffmpeg, site_of, Site},
+    social::{id_needs_ffmpeg, is_quality, site_of, Site},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -265,13 +265,16 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-// Only a split YouTube quality, MP3 or Opus requires FFmpeg. Public Facebook
-// pages use the built-in resolver. Never install from an arbitrary URL.
+// Only a split quality, MP3 or Opus requires FFmpeg, and a wish such as "1080"
+// may end in one. Public Facebook pages use the built-in resolver. Never
+// install from an arbitrary URL.
 fn required(page: &str, format: Option<&str>) -> Option<Tool> {
     let site = site_of(&page.parse().ok()?)?;
     match (site, format) {
-        (Site::YouTube | Site::TikTok, None) => Some(Tool::YtDlp),
-        (Site::YouTube, Some(id)) if id_needs_ffmpeg(id) => Some(Tool::Ffmpeg),
+        (Site::YouTube | Site::TikTok | Site::Other, None) => Some(Tool::YtDlp),
+        (Site::YouTube | Site::Other, Some(id)) if id_needs_ffmpeg(id) || (is_quality(id) && id != "m4a") => {
+            Some(Tool::Ffmpeg)
+        }
         _ => None,
     }
 }
@@ -324,6 +327,13 @@ mod tests {
         assert_eq!(required(yt, Some("yt-a140")), None);
         assert_eq!(required("https://youtube.com.invalid/", None), None);
         assert_eq!(required("https://facebook.com/watch/", None), None);
+        let vimeo = "https://vimeo.com/76979871";
+        assert_eq!(required(vimeo, None), Some(Tool::YtDlp));
+        assert_eq!(required(vimeo, Some("ot-j1080")), Some(Tool::Ffmpeg));
+        assert_eq!(required(vimeo, Some("ot-d720")), None);
+        assert_eq!(required(vimeo, Some("sub-en")), None);
+        assert_eq!(required(yt, Some("1080")), Some(Tool::Ffmpeg));
+        assert_eq!(required(yt, Some("m4a")), None);
         assert_eq!(
             required("https://tiktok.com/@creator/video/123", None),
             Some(Tool::YtDlp)

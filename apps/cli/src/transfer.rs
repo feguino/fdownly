@@ -166,6 +166,10 @@ impl Run<'_> {
 
 /// Start `target` and stay until it ends. The caller holds the [`lock`].
 pub async fn run(core: &FDownlyCore, target: Target) -> Result<Outcome> {
+    // It would wait for the adapter without a word.
+    if let Some(name) = core.missing_adapter() {
+        bail!("The network adapter \"{name}\" is not connected. Connect it, or choose another one in FDownly: Settings, Proxy.");
+    }
     // Before starting, so no event is missed.
     let mut events = core.subscribe();
     let stop = stop_signal();

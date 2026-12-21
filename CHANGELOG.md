@@ -7,6 +7,17 @@
 - Deleting a download with its file now moves the file to the Recycle Bin (Trash on macOS and Linux). When that is not possible, such as on a network drive, FDownly says so and leaves the file alone. To delete files for good instead, turn on Settings → Downloads → **Delete files permanently**.
 - The taskbar button (Windows), the Dock icon (macOS) and supporting Linux launchers show the overall progress of the running downloads.
 - Settings → Site Rules: choose the number of connections, User-Agent, extra headers and proxy for a site. The headers go to that site only, never to a server it redirects to, and exports leave them out.
+- View → **Statistics** shows how much you downloaded per day, how fast, from which sites and how many downloads finished. The numbers stay on your computer. You can clear them or turn them off.
+- Settings → Proxy → **Network adapter** keeps downloads and torrents on one network adapter. Choose your VPN's adapter and they stop when the VPN drops, and continue when it is back.
+- Paste the link of a video in New Download and choose its quality, sound and subtitles. Besides YouTube, Facebook and TikTok this works with Vimeo, Dailymotion, X, Instagram, Twitch, SoundCloud, Streamable, Rumble, Bilibili and TED, for public videos. These sites need yt-dlp, which FDownly can install. Copy-protected videos, as some on Vimeo, cannot be downloaded.
+- Paste the link of a playlist, choose the videos and one quality for all of them. FDownly adds them as a package.
+- The browser extension's video button also appears on video pages of Vimeo, X, Instagram, Twitch, Streamable, Rumble, Bilibili and TED. Its menu lists subtitles and, for a video opened from a YouTube playlist, **Whole playlist**.
+
+### 🐛 Bug Fixes
+
+- HLS streams made of fragmented MP4 can be downloaded. They used to be refused.
+- Messages about a lost or metered connection follow the app's language.
+- In right-to-left languages, a window's close button no longer covers its icon.
 
 ## [1.13.1] - 2026-12-20
 

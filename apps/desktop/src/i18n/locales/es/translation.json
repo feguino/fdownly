@@ -183,7 +183,8 @@
     "view": "Ver",
     "window": "Ventana",
     "zoomIn": "Acercar",
-    "zoomOut": "Alejar"
+    "zoomOut": "Alejar",
+    "statistics": "Estadísticas"
   },
   "archivePasswords": {
     "add": "Añadir contraseña",
@@ -1568,7 +1569,12 @@
     "downloadsStopped_one": "Se detuvo {{count}} descarga",
     "downloadsStopped_other": "Se detuvieron {{count}} descargas",
     "nothingToStop": "No hay nada descargándose ni compartiéndose.",
-    "bulkRemovedRecycled": "Se quitaron {{n}} descarga(s); los archivos están en la {{bin}}"
+    "bulkRemovedRecycled": "Se quitaron {{n}} descarga(s); los archivos están en la {{bin}}",
+    "offline": "No hay conexión. Las descargas están en pausa.",
+    "metered": "Conexión de uso medido. Las descargas están en pausa.",
+    "online": "Hay conexión. Se reanudan las descargas.",
+    "adapterGone": "{{name}} no está conectado. Las descargas esperan a que vuelva.",
+    "adapterBack": "{{name}} vuelve a estar conectado. Se reanudan las descargas."
   },
   "toolbar": {
     "moveToQueue": "Mover a la cola",
@@ -1682,5 +1688,58 @@
     "headersHint": "Una por línea, como Nombre: valor. Solo las recibe este sitio, no aquellos a los que redirige.",
     "proxyApp": "Según los ajustes de proxy",
     "proxyAddress": "Dirección del proxy"
+  },
+  "networkAdapter": {
+    "title": "Adaptador de red",
+    "label": "Descargar solo por",
+    "hint": "Elige el adaptador de tu VPN y las descargas y los torrents se detendrán cuando se corte la VPN.",
+    "any": "Cualquier adaptador",
+    "gone": "{{name}} (sin conexión)",
+    "limits": "El sistema sigue resolviendo los nombres de los sitios, y las actualizaciones de la aplicación y las herramientas pueden usar cualquier adaptador."
+  },
+  "statistics": {
+    "title": "Estadísticas",
+    "desc": "Se guardan solo en este equipo.",
+    "range": "Período",
+    "lastDays": "{{days}} días",
+    "year": "Año",
+    "all": "Todo",
+    "perDay": "Descargado por día",
+    "perMonth": "Descargado por mes",
+    "downloaded": "Descargado",
+    "averageSpeed": "Velocidad media",
+    "perDownload": "por descarga",
+    "fastest": "Máxima",
+    "finished": "Completadas",
+    "ofEnded": "{{completed}} de {{ended}}",
+    "site": "Sitio",
+    "empty": "Aún no se ha descargado nada en este período.",
+    "emptyOff": "Las estadísticas están desactivadas.",
+    "keep": "Guardar estadísticas",
+    "clear": "Borrar…",
+    "clearTitle": "¿Borrar las estadísticas?",
+    "clearDesc": "Se eliminan todas las estadísticas de forma definitiva. Tus descargas y archivos se conservan."
+  },
+  "videos": {
+    "title": "Descargar vídeo",
+    "playlistTitle": "Descargar lista de reproducción",
+    "reading": "Buscando las calidades disponibles…",
+    "readingPlaylist": "Leyendo la lista de reproducción…",
+    "installing": "Instalando {{tool}}…",
+    "installingPercent": "Instalando {{tool}}… {{percent}} %",
+    "thisVideo": "Este vídeo",
+    "wholePlaylist": "Toda la lista",
+    "quality": "Calidad",
+    "video": "Vídeo",
+    "audioOnly": "Solo audio",
+    "singleFile": "un solo archivo",
+    "original": "Original",
+    "best": "La mejor disponible",
+    "upTo": "Hasta {{height}}p",
+    "playlistHint": "Si un vídeo no tiene esta calidad, se descarga en la siguiente inferior.",
+    "selected": "{{selected}} de {{total}} seleccionados",
+    "subtitles": "Subtítulos",
+    "automatic": "automáticos",
+    "asFile": "Descargar el enlace como archivo"
   }
 }

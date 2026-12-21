@@ -6,6 +6,7 @@ members = [
     "crates/fdownly-core",
     "crates/fdownly-types",
 ]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "1.13.1"
@@ -58,6 +59,10 @@ tauri-build = "2.0"
 # Internal crates
 fdownly-core = { path = "crates/fdownly-core" }
 fdownly-types = { path = "crates/fdownly-types" }
+
+# Binds torrents to a network adapter on Windows; see its FDOWNLY.md.
+[patch.crates-io]
+librqbit-dualstack-sockets = { path = "vendor/librqbit-dualstack-sockets" }
 
 [profile.release]
 lto = true

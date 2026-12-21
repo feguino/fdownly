@@ -8,7 +8,9 @@
     "linksHint": "请在应用中选择要下载的链接",
     "videoSent": "视频已发送到 FDownly",
     "audioSent": "音频已发送到 FDownly",
-    "videoFailed": "FDownly 无法下载"
+    "videoFailed": "FDownly 无法下载",
+    "subtitlesSent": "字幕已发送到 FDownly",
+    "playlistSent": "播放列表已发送到 FDownly"
   },
   "button": {
     "video": "下载视频",
@@ -24,7 +26,10 @@
     "installingPercent": "正在安装 {{tool}} {{percent}}%…请保持此菜单打开以继续。",
     "all": "全部下载",
     "qualities_other": "{{count}} 种画质",
-    "audioOnly": "仅音频"
+    "audioOnly": "仅音频",
+    "subtitles": "字幕",
+    "automatic": "自动生成",
+    "playlist": "整个播放列表…"
   },
   "format": {
     "singleFile": "单个文件",
@@ -37,6 +42,7 @@
     "noVideo": "未找到可下载的视频。它可能是私密的、已删除或需要登录。",
     "live": "无法下载直播。",
     "qualityGone": "该画质已不可用。请重新打开菜单。",
-    "tooSlow": "网站响应超时。请重试。"
+    "tooSlow": "网站响应超时。请重试。",
+    "needsTool": "此网站需要 yt-dlp。请在 FDownly 中安装：设置 ▸ 依赖工具。"
   }
 }

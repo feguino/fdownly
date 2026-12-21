@@ -273,6 +273,8 @@ export function AppMenuBar() {
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
+          {item(t("appMenu.statistics"), () => ui.setShowStatisticsDialog(true))}
+          <DropdownMenuSeparator />
           {item(t("appMenu.fullscreen"), toggleFullscreen, "F11")}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={run(resetZoom)}>

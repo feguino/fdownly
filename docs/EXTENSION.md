@@ -135,6 +135,9 @@ The token is kept in `browser-pairing.json` in the app data folder and is never 
 | POST | `/api/show-dialog/batch` | Show the batch dialog for several links |
 | POST | `/api/torrent` | Open a magnet link in the Add Torrent window |
 | POST | `/api/media/download` | Download a detected media stream (direct/HLS/DASH) |
+| POST | `/api/social/resolve` | Look up the qualities and subtitles of a video page |
+| POST | `/api/social/download` | Download one of them to the default folder |
+| POST | `/api/social/open` | Show a video or playlist in the app's own window |
 | POST | `/api/downloads/:id/pause` | Pause a download |
 | POST | `/api/downloads/:id/resume` | Resume a download |
 | POST | `/api/downloads/:id/cancel` | Cancel a download |
@@ -315,15 +318,17 @@ downloads are sent without cookies.
 
 ## Public video downloads
 
-Pair the extension with FDownly and open a public YouTube video or Short, Facebook video or reel, or TikTok video. Select **Download this video** next to the player, then choose a quality. FDownly saves the file in the default download folder. Only download media you have permission to save.
+Pair the extension with FDownly and open a public YouTube video or Short, Facebook video or reel, TikTok video, or a video page on Vimeo, X, Instagram, Twitch (recordings and clips), Streamable, Rumble, Bilibili or TED. Select **Download this video** next to the player, then choose a quality or subtitles. FDownly saves the file in the default download folder. For a video opened from a YouTube playlist, **Whole playlist** opens the playlist in FDownly, where you choose its videos. Only download media you have permission to save.
 
 The extension sends the page URL and quality selection to the desktop app. It does not send browser cookies for this feature. Private and login-only videos are unsupported. An excluded site or disabled extension hides the button.
+
+For other sites FDownly supports, such as Dailymotion and SoundCloud, right-click a link and choose **Download with FDownly**, or paste it in New Download. `lib/social-links.ts` decides where the button appears; the app's list is in `crates/fdownly-core/src/social/other.rs`.
 
 ### Installing video tools
 
 In **Settings → Dependencies**, install a managed copy or use the tools already on your system. Installing, updating, rolling back and removing tools takes effect immediately. Click **Save Changes** to apply these two optional settings.
 
-- **Install missing tools automatically** downloads yt-dlp when you request YouTube or TikTok qualities and FFmpeg when you select a YouTube format with separate audio. Leave the quality menu open to continue after installation. Closing the menu stops waiting for the video but lets the desktop finish installing the tool.
+- **Install missing tools automatically** downloads yt-dlp when you request qualities of any site but Facebook, and FFmpeg when you select a format with separate audio. Leave the quality menu open to continue after installation. Closing the menu stops waiting for the video but lets the desktop finish installing the tool.
 - **Check for updates in the background** checks managed yt-dlp daily and FFmpeg every 30 days while the app runs. The desktop app announces available updates and lists them in Dependencies. Click Update to install.
 
 Automatic installation also covers FFmpeg when a desktop HLS or DASH download needs to merge separate tracks. Simultaneous requests for the same tool share one installation.

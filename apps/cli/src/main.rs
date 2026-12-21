@@ -307,5 +307,6 @@ async fn main() -> Result<ExitCode> {
         }
     }
 
+    core.save_statistics().await;
     Ok(ExitCode::from(code))
 }

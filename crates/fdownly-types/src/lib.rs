@@ -46,6 +46,10 @@ pub struct Download {
     /// What FFmpeg makes of the finished file: "mp3-320" or "opus".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio_convert: Option<String>,
+    /// The page a video comes from. While `url` is still that page, the
+    /// media links are looked up when the download starts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub social_request: Option<VideoRequest>,
     /// Expected hash and the result of checking it (DL-004). `None`: no
     /// hash was given, shown as "Not checked".
     #[serde(default)]
@@ -55,6 +59,15 @@ pub struct Download {
     /// folder for multi-file torrents) and `size` the selected files' total.
     #[serde(default)]
     pub torrent: Option<TorrentInfo>,
+}
+
+/// A video page and what to take from it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VideoRequest {
+    pub page: String,
+    /// "best", a height like "1080" (or the nearest below), "m4a", "mp3-320",
+    /// or the id of one of the page's formats.
+    pub quality: String,
 }
 
 /// A torrent download's details.
@@ -336,6 +349,7 @@ impl Download {
             referrer: None,
             social_audio: None,
             audio_convert: None,
+            social_request: None,
             checksum: None,
             torrent: None,
         }
@@ -949,6 +963,48 @@ pub struct Settings {
     /// What to do differently for some sites.
     #[serde(default)]
     pub site_rules: Vec<SiteRule>,
+    /// Count how much is downloaded, how fast and from which sites.
+    #[serde(default = "default_true")]
+    pub keep_statistics: bool,
+    /// The only network adapter downloads may use, by the name the system
+    /// shows. `None`: whatever the system picks.
+    #[serde(default)]
+    pub network_adapter: Option<String>,
+}
+
+/// A network adapter downloads can be kept to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NetworkAdapter {
+    pub name: String,
+    pub address: String,
+}
+
+/// What was downloaded, for the Statistics window.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Statistics {
+    /// Days with something downloaded, oldest first.
+    pub days: Vec<StatisticsDay>,
+    /// The site with the most bytes first.
+    pub sites: Vec<StatisticsSite>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatisticsDay {
+    /// `2026-12-20`, in local time.
+    pub day: String,
+    pub bytes: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatisticsSite {
+    pub site: String,
+    pub bytes: u64,
+    pub completed: u64,
+    pub failed: u64,
+    /// Time spent receiving, added up over the downloads.
+    pub busy_ms: u64,
+    /// Fastest moment of one download, in bytes per second.
+    pub peak_speed: u64,
 }
 
 /// How to download from one site (Settings > Site rules). What is not set
@@ -1132,6 +1188,8 @@ impl Default for Settings {
             torrent: TorrentSettings::default(),
             delete_permanently: false,
             site_rules: Vec::new(),
+            keep_statistics: true,
+            network_adapter: None,
             language: default_language(),
             font: None,
         }

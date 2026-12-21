@@ -9,7 +9,9 @@
     "linksHint": "Elige en la aplicación cuáles descargar",
     "videoSent": "Vídeo enviado a FDownly",
     "audioSent": "Audio enviado a FDownly",
-    "videoFailed": "FDownly no pudo descargarlo"
+    "videoFailed": "FDownly no pudo descargarlo",
+    "subtitlesSent": "Subtítulos enviados a FDownly",
+    "playlistSent": "Lista enviada a FDownly"
   },
   "button": {
     "video": "Descargar vídeo",
@@ -26,7 +28,10 @@
     "all": "Descargar todo",
     "qualities_one": "{{count}} calidad",
     "qualities_other": "{{count}} calidades",
-    "audioOnly": "Solo audio"
+    "audioOnly": "Solo audio",
+    "subtitles": "Subtítulos",
+    "automatic": "automáticos",
+    "playlist": "Toda la lista…"
   },
   "format": {
     "singleFile": "un solo archivo",
@@ -39,6 +44,7 @@
     "noVideo": "No se encontró ningún vídeo descargable. Puede ser privado, haberse eliminado o requerir iniciar sesión.",
     "live": "Las transmisiones en directo no se pueden descargar.",
     "qualityGone": "Esa calidad ya no está disponible. Vuelve a abrir el menú.",
-    "tooSlow": "El sitio tardó demasiado en responder. Inténtalo de nuevo."
+    "tooSlow": "El sitio tardó demasiado en responder. Inténtalo de nuevo.",
+    "needsTool": "Este sitio necesita yt-dlp. Instálalo en FDownly: Configuración ▸ Dependencias."
   }
 }

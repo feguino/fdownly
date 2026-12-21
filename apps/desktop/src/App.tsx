@@ -43,6 +43,8 @@ import { DocumentDialog } from "@/components/dialogs/DocumentDialog";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2 } from "@/components/ui/icons";
 import { AfterDownloadsDialog } from "@/components/dialogs/AfterDownloadsDialog";
 import { AddTorrentDialog } from "@/components/dialogs/AddTorrentDialog";
+import { StatisticsDialog } from "@/components/dialogs/StatisticsDialog";
+import { VideoDialog } from "@/components/dialogs/VideoDialog";
 import { openMagnetIn, startTorrentIntake } from "@/lib/torrent";
 import { initNotifications } from "@/lib/notifications";
 
@@ -275,10 +277,12 @@ function AppContent() {
       {/* Dialogs */}
       <NewDownloadDialog />
       <AddTorrentDialog />
+      <VideoDialog />
       <BatchImportDialog />
       <SettingsDialog />
       <SetupDialog />
       <QueueManagerDialog />
+      <StatisticsDialog />
       <AboutDialog />
       <DocumentDialog />
       <AfterDownloadsDialog />

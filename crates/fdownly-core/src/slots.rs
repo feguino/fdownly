@@ -27,9 +27,19 @@ pub(crate) struct Slots {
 /// stream may need the network to start.
 const START_PATIENCE: Duration = Duration::from_secs(10);
 
+/// Reasons to keep off the network, each lifted on its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Block {
+    /// Offline, or a metered connection with data saver on.
+    Policy,
+    /// The chosen network adapter is not connected.
+    Adapter,
+}
+
 #[derive(Default)]
 struct State {
-    blocked: bool,
+    /// Why nothing may run now, if anything.
+    blocks: HashSet<Block>,
     // Only transfers interrupted by the network policy are resumed.
     held: Vec<(Uuid, Uuid)>,
     /// Being started; not `Downloading` yet.
@@ -90,7 +100,7 @@ impl FDownlyCore {
 
     /// Whether one more may start (a limit of 0 means no limit).
     async fn has_free_slot(&self, state: &State) -> bool {
-        if state.blocked { return false; }
+        if !state.blocks.is_empty() { return false; }
         let max = self.settings.read().await.max_concurrent_downloads as usize;
         max == 0 || self.busy(state).await.len() < max
     }
@@ -217,11 +227,18 @@ impl FDownlyCore {
 
     /// Pause active work without changing schedules or consuming retry attempts.
     pub async fn set_network_blocked(&self, blocked: bool) -> Result<(), FDownlyError> {
+        self.set_blocked(Block::Policy, blocked).await
+    }
+
+    pub(crate) async fn set_blocked(&self, why: Block, blocked: bool) -> Result<(), FDownlyError> {
         let _change = self.slots.network_change.lock().await;
         {
             let mut state = self.slots.state.lock().await;
-            if !blocked && !state.blocked { return Ok(()); }
-            state.blocked = blocked;
+            if blocked {
+                state.blocks.insert(why);
+            } else if !state.blocks.remove(&why) || !state.blocks.is_empty() {
+                return Ok(());
+            }
         }
         if blocked {
             // Repeat on each blocked sample to catch starts already in flight.
@@ -271,7 +288,7 @@ impl FDownlyCore {
         let mut tried = HashSet::new();
         loop {
             let mut state = self.slots.state.lock().await;
-            if state.blocked || !self.queue_manager.is_running(queue_id).await {
+            if !state.blocks.is_empty() || !self.queue_manager.is_running(queue_id).await {
                 return Ok(());
             }
             let queue = self.queue_manager.get_queue(queue_id).await.ok_or(FDownlyError::NotFound(queue_id))?;

@@ -267,6 +267,13 @@ export async function initAppMenu(): Promise<void> {
             useUIStore.getState().toggleSidebar();
           },
         }),
+        await MenuItem.new({
+          id: 'statistics',
+          text: i18n.t('appMenu.statistics'),
+          action: () => {
+            useUIStore.getState().setShowStatisticsDialog(true);
+          },
+        }),
         await PredefinedMenuItem.new({ item: 'Separator' }),
         await PredefinedMenuItem.new({ item: 'Fullscreen' }),
       ],

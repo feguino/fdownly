@@ -463,6 +463,7 @@ impl BrowserServer {
             // YouTube / Facebook / TikTok — extension-only (see from_extension)
             .route("/api/social/resolve", post(handle_social_resolve))
             .route("/api/social/download", post(handle_social_download))
+            .route("/api/social/open", post(handle_social_open))
             // WebSocket for real-time events (optional)
             .route("/ws", get(handle_websocket))
             .with_state(shared_state);
@@ -1405,10 +1406,31 @@ async fn handle_social_resolve(
             return axum::Json(reply).into_response();
         }
     }
-    match fdownly_core::social::resolve_cached(&req.url).await {
+    match core.look_up_video(&req.url).await {
         Ok(v) => axum::Json(serde_json::json!({ "success": true, "video": v })).into_response(),
         Err(e) => social_error(axum::http::StatusCode::OK, e.to_string()),
     }
+}
+
+/// POST /api/social/open — show the video or playlist in the app's own dialog,
+/// where the user chooses.
+async fn handle_social_open(
+    State(state): axum::extract::State<SharedState>,
+    headers: axum::http::HeaderMap,
+    axum::Json(req): axum::Json<SocialRequest>,
+) -> axum::response::Response {
+    if !from_extension(&headers) {
+        return social_error(axum::http::StatusCode::FORBIDDEN, "extension only".into());
+    }
+    if fdownly_core::social::link_kind(&req.url).is_none() {
+        return social_error(axum::http::StatusCode::BAD_REQUEST, "not a video link".into());
+    }
+    let app = state.read().await.app_handle.clone();
+    if let Err(e) = app.emit("open-video", &req.url) {
+        return social_error(axum::http::StatusCode::OK, e.to_string());
+    }
+    request_attention(&app);
+    axum::Json(serde_json::json!({ "success": true })).into_response()
 }
 
 /// POST /api/social/download — download one quality into the default folder, now

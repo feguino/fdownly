@@ -2,6 +2,7 @@
 
 use crate::error::FDownlyError;
 use crate::export::strip_proxy_login;
+use crate::network::Route;
 use super::site_client::{SiteClient, SiteRequest};
 use fdownly_types::{ProxySettings, Settings};
 use reqwest::{redirect, Client, NoProxy, Proxy};
@@ -39,11 +40,12 @@ fn bypass(list: &str) -> Option<NoProxy> {
 /// Build the client. Manual mode uses exactly the proxies given: a kind of
 /// link without one connects directly, and the system proxy is not used.
 pub(super) fn build_client(
+    route: &Route,
     proxy: &ProxySettings,
     user_agent: Option<&str>,
     redirects: Option<redirect::Policy>,
 ) -> Result<Client, FDownlyError> {
-    let mut builder = Client::builder()
+    let mut builder = route.bind(Client::builder())?
         .user_agent(user_agent.unwrap_or(crate::USER_AGENT))
         .connect_timeout(Duration::from_secs(30))
         // Idle time, not total time: a large or speed-limited segment may
@@ -125,31 +127,39 @@ pub fn referrer_for(url: &str, referrer: &str) -> Option<String> {
     Some(from.to_string())
 }
 
-/// The client in use, replaced when the proxy or a site rule changes.
-/// Downloads that are running keep the one they started with.
+/// The client in use, replaced when the proxy, a site rule or the network
+/// adapter changes. Downloads that are running keep the one they started with.
 #[derive(Clone)]
-pub struct HttpClient(Arc<RwLock<Result<SiteClient, String>>>);
+pub struct HttpClient(Arc<RwLock<(Route, Result<SiteClient, String>)>>);
+
+fn reason(e: FDownlyError) -> String {
+    tracing::warn!("Downloads cannot connect: {e}");
+    match e {
+        FDownlyError::InvalidOperation(why) => why,
+        e => e.to_string(),
+    }
+}
 
 impl HttpClient {
-    /// With an unusable proxy or site rule every request fails with the reason: connecting
-    /// directly would show the user's address to the sites behind its back.
+    /// With an unusable proxy or site rule, or without the chosen adapter, every
+    /// request fails with the reason: connecting directly would show the user's
+    /// address to the sites behind its back.
     pub fn new(settings: &Settings) -> Self {
-        let client = SiteClient::new(settings).map_err(|e| {
-            tracing::warn!("The proxy or site rules cannot be used: {e}");
-            match e {
-                FDownlyError::InvalidOperation(why) => why,
-                e => e.to_string(),
-            }
-        });
-        Self(Arc::new(RwLock::new(client)))
+        let route = Route::find(settings.network_adapter.as_deref());
+        let client = SiteClient::new(settings, &route).map_err(reason);
+        Self(Arc::new(RwLock::new((route, client))))
     }
 
     pub fn get(&self) -> Result<SiteClient, FDownlyError> {
-        self.0.read().unwrap().clone().map_err(FDownlyError::InvalidOperation)
+        self.0.read().unwrap().1.clone().map_err(FDownlyError::InvalidOperation)
     }
 
-    pub fn replace(&self, client: SiteClient) {
-        *self.0.write().unwrap() = Ok(client);
+    pub fn route(&self) -> Route {
+        self.0.read().unwrap().0.clone()
+    }
+
+    pub fn replace(&self, route: Route, client: Result<SiteClient, FDownlyError>) {
+        *self.0.write().unwrap() = (route, client.map_err(reason));
     }
 }
 

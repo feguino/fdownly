@@ -33,9 +33,12 @@ pub mod ordering;
 pub mod packages;
 pub mod torrent;
 mod transfer_lock;
+mod videos;
 mod queue;
 mod scheduler;
 mod slots;
+mod statistics;
+pub mod network;
 mod recycle;
 mod renewal;
 mod storage;
@@ -120,6 +123,10 @@ pub struct FDownlyCore {
     pub(crate) secrets: Arc<dyn secrets::SecretStore>,
     /// BitTorrent downloads (librqbit, started on first use).
     pub torrents: Arc<torrent::TorrentManager>,
+    /// Held while the network adapter in use changes.
+    adapter_change: Arc<tokio::sync::Mutex<()>>,
+    /// To the task that keeps the statistics.
+    statistics: tokio::sync::mpsc::UnboundedSender<statistics::Request>,
 }
 
 impl FDownlyCore {
@@ -183,6 +190,7 @@ impl FDownlyCore {
         
         let download_manager_db_clone = download_manager.db().clone();
         let event_tx_clone = event_tx.clone();
+        let (statistics, statistics_requests) = tokio::sync::mpsc::unbounded_channel();
         let core = Self {
             ffmpeg_installer: Default::default(),
             download_manager,
@@ -202,7 +210,16 @@ impl FDownlyCore {
                 download_manager_db_clone,
                 event_tx_clone,
             )),
+            adapter_change: Default::default(),
+            statistics,
         };
+        core.start_statistics(statistics_requests);
+        // Before anything can start: a missing adapter holds everything back.
+        core.torrents.set_route(core.download_manager.route()).await;
+        if core.missing_adapter().is_some() {
+            core.set_blocked(slots::Block::Adapter, true).await?;
+        }
+        core.watch_adapter();
 
         // Move passwords saved by older versions out of the database.
         core.spawn_credential_migration();
@@ -451,12 +468,7 @@ impl FDownlyCore {
         Ok(download)
     }
 
-    /// A YouTube / Facebook / TikTok video as one finished file: the page is
-    /// looked up again only when the menu's answer is gone, and the chosen format
-    /// is queued like any download. YouTube above 360p comes as a video and an
-    /// audio track: both are downloaded, then joined with ffmpeg (`-c copy`) and
-    /// the list keeps one entry. MP3 and Opus are made from the audio track the
-    /// same way once it has arrived.
+    /// One format of a video page, started now ([`Self::add_video`]).
     pub async fn add_social_download(
         &self,
         page: &str,
@@ -464,30 +476,7 @@ impl FDownlyCore {
         destination: PathBuf,
         queue_id: Uuid,
     ) -> Result<Vec<Download>, FDownlyError> {
-        let (video, format) = social::take_format(page, format_id).await?;
-        let stem = crate::filename::sanitize_filename(&video.title).unwrap_or_else(|| "video".into());
-        let final_name = self.unique_filename(&destination, &format!("{stem}.{}", format.ext), None).await;
-
-        if format.needs_ffmpeg() && social::find_tool("ffmpeg").is_none() {
-            return Err(FDownlyError::Unknown("Install FFmpeg, or choose M4A or a single-file quality.".into()));
-        }
-        let mut d = Download::new(format.video_url.clone(), destination, queue_id);
-        d.social_audio = format.audio_url.clone();
-        d.audio_convert = format.convert.clone();
-        d.filename = final_name;
-        d.status = DownloadStatus::Queued;
-        d.cookies = video.cookies.clone();
-        d.referrer = video.referrer.clone();
-        self.download_manager.db().upsert_download(&d).await?;
-        self.emit(CoreEvent::DownloadAdded { download: d.clone() });
-        let core = self.clone();
-        let id = d.id;
-        tokio::spawn(async move {
-            if let Err(e) = core.resume_download(id).await {
-                tracing::warn!("Failed to start social download: {}", e);
-            }
-        });
-        Ok(vec![d])
+        self.add_video(page, &[format_id.to_string()], destination, queue_id, true).await
     }
 
     /// Convenience alias — adds a download without starting it.
@@ -567,7 +556,7 @@ impl FDownlyCore {
     /// Start or resume a download, whatever else is running. Use
     /// [`Self::start_download`], which keeps to the limits.
     async fn start_now(&self, id: Uuid, connections: Option<u32>) -> Result<(), FDownlyError> {
-        let download = self.get_download(id).await?;
+        let download = self.look_up_before_start(id).await?;
 
         if download.torrent.is_some() {
             return self.torrents.start(download).await;
@@ -681,6 +670,7 @@ impl FDownlyCore {
             self.download_manager.db().upsert_download(&download).await?;
             return self.start_download(id, None).await;
         }
+        Self::forget_media_links(&mut download);
         if is_streaming_url(&download.url) {
             info!("[retry] Routing streaming download to HLS pipeline");
             return self.start_download(id, None).await;
@@ -1075,11 +1065,18 @@ impl FDownlyCore {
             let current = self.settings.read().await;
             settings.proxy != current.proxy || settings.site_rules != current.site_rules
         };
-        let client = if client_changed { Some(engine::SiteClient::new(&settings)?) } else { None };
+        settings.network_adapter = settings.network_adapter.take().filter(|name| !name.is_empty());
+        if client_changed {
+            // Whatever the adapter is doing: settings can be saved without it.
+            engine::SiteClient::new(&settings, &network::Route::Any)?;
+        }
         // Save to SQLite database (single source of truth)
         self.download_manager.db().save_settings(&settings).await?;
-        if let Some(client) = client {
-            self.download_manager.set_client(client);
+        if client_changed {
+            let _one = self.adapter_change.lock().await;
+            let route = self.download_manager.route();
+            let client = engine::SiteClient::new(&settings, &route);
+            self.download_manager.set_client(route, client);
         }
         // Propagate the temp-storage policy so subsequent downloads honor it.
         self.download_manager.set_temp_storage(settings.temp_storage.clone()).await;
@@ -1090,6 +1087,7 @@ impl FDownlyCore {
         self.torrents.request_balance();
         // Update in-memory cache
         *self.settings.write().await = settings;
+        self.check_adapter().await?;
         self.settings_saved.send_replace(());
         self.apply_saved_limit(limit_changed).await;
         self.slots_changed();

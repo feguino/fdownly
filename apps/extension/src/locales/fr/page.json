@@ -9,7 +9,9 @@
     "linksHint": "Choisissez dans l’application ceux à télécharger",
     "videoSent": "Vidéo envoyée à FDownly",
     "audioSent": "Audio envoyé à FDownly",
-    "videoFailed": "FDownly n’a pas pu le télécharger"
+    "videoFailed": "FDownly n’a pas pu le télécharger",
+    "subtitlesSent": "Sous-titres envoyés à FDownly",
+    "playlistSent": "Playlist envoyée à FDownly"
   },
   "button": {
     "video": "Télécharger la vidéo",
@@ -26,7 +28,10 @@
     "all": "Tout télécharger",
     "qualities_one": "{{count}} qualité",
     "qualities_other": "{{count}} qualités",
-    "audioOnly": "Audio seul"
+    "audioOnly": "Audio seul",
+    "subtitles": "Sous-titres",
+    "automatic": "automatiques",
+    "playlist": "Toute la playlist…"
   },
   "format": {
     "singleFile": "fichier unique",
@@ -39,6 +44,7 @@
     "noVideo": "Aucune vidéo téléchargeable trouvée. Elle est peut-être privée, supprimée ou réservée aux utilisateurs connectés.",
     "live": "Les diffusions en direct ne peuvent pas être téléchargées.",
     "qualityGone": "Cette qualité n’est plus proposée. Rouvrez le menu.",
-    "tooSlow": "Le site a mis trop de temps à répondre. Réessayez."
+    "tooSlow": "Le site a mis trop de temps à répondre. Réessayez.",
+    "needsTool": "Ce site nécessite yt-dlp. Installez-le dans FDownly : Paramètres ▸ Dépendances."
   }
 }

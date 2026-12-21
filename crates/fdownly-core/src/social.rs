@@ -7,10 +7,16 @@
 //!   URL out of its inline JSON (yt-dlp's route). TikTok's file needs the
 //!   `tt_chain_token` cookie its page sets, plus a Referer.
 //!
+//! - Other sites, subtitles and playlists: yt-dlp (`social/other.rs`).
+//!
 //! Anonymous on purpose: the user's own cookies are never sent, so only public
 //! videos work. Every request stays on the site's own hosts.
 
+mod other;
+pub use other::{is_playlist, link_kind, playlist, LinkKind, PlaylistEntry, VideoPlaylist};
+
 use crate::error::FDownlyError;
+use crate::network::Route;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -18,7 +24,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 /// One downloadable choice for a video.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct SocialFormat {
     pub id: String,
     pub label: String,
@@ -34,17 +40,32 @@ pub struct SocialFormat {
     /// What FFmpeg makes of `video_url`'s file; see [`convert_args`].
     #[serde(skip)]
     pub convert: Option<String>,
+    /// `video_url` is a stream's playlist; take the picture of this height.
+    #[serde(skip)]
+    pub stream_height: Option<u64>,
 }
 
 impl SocialFormat {
     pub fn needs_ffmpeg(&self) -> bool {
         self.audio_url.is_some() || self.convert.is_some()
     }
+
+    pub fn is_subtitle(&self) -> bool {
+        self.id.starts_with("sub-")
+    }
+
+    fn is_audio(&self) -> bool {
+        self.label.starts_with("Audio only · ")
+    }
+
+    fn height(&self) -> Option<u64> {
+        self.label.split_once('p')?.0.parse().ok()
+    }
 }
 
 /// Whether a format id stands for a choice that FFmpeg has to finish.
 pub fn id_needs_ffmpeg(id: &str) -> bool {
-    ["yt-v", "yt-mp3-", "yt-opus"]
+    ["yt-v", "yt-mp3-", "yt-opus", "ot-j", "ot-mp3-"]
         .iter()
         .filter_map(|p| id.strip_prefix(p))
         .any(|n| n.parse::<u32>().is_ok())
@@ -65,11 +86,48 @@ pub struct SocialVideo {
     pub cookies: Option<String>,
 }
 
+impl SocialVideo {
+    /// The format for a wish that holds for any video: "best", a height (or the
+    /// nearest below, else the lowest), "m4a", "mp3-320", or a format's own id.
+    pub fn pick(&self, quality: &str) -> Option<&SocialFormat> {
+        let own = self.formats.iter().find(|f| f.id == quality);
+        let audio = || self.formats.iter().filter(|f| f.is_audio());
+        // From high to low.
+        let videos = || self.formats.iter().filter(|f| !f.is_audio() && !f.is_subtitle());
+        own.or_else(|| match quality {
+            "best" => videos().next().or_else(|| audio().next()),
+            "m4a" => audio()
+                .find(|f| f.ext == "m4a")
+                .or_else(|| audio().find(|f| f.convert.is_none()))
+                .or_else(|| audio().next()),
+            _ if quality.starts_with("mp3-") => {
+                audio().find(|f| f.convert.as_deref() == Some(quality)).or_else(|| audio().find(|f| f.ext == "mp3"))
+            }
+            _ => {
+                let limit: u64 = quality.parse().ok()?;
+                videos()
+                    .find(|f| f.height().is_some_and(|h| h <= limit))
+                    .or_else(|| videos().last())
+                    .or_else(|| audio().next())
+            }
+        })
+    }
+}
+
+/// Whether a wish for any video ([`SocialVideo::pick`]) is one FDownly knows.
+pub fn is_quality(quality: &str) -> bool {
+    matches!(quality, "best" | "m4a")
+        || quality.parse::<u32>().is_ok()
+        || quality.strip_prefix("mp3-").and_then(|k| k.parse().ok()).is_some_and(|k| MP3_KBPS.contains(&k))
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Site {
     YouTube,
     Facebook,
     TikTok,
+    /// Another site of a fixed list, looked up by yt-dlp.
+    Other,
 }
 
 const YT_HOSTS: &[&str] = &["youtube.com", "youtu.be", "youtube-nocookie.com"];
@@ -101,7 +159,7 @@ pub fn site_of(url: &url::Url) -> Option<Site> {
     } else if host_on(host, TT_HOSTS) {
         Some(Site::TikTok)
     } else {
-        None
+        other::name_of(host).map(|_| Site::Other)
     }
 }
 
@@ -110,6 +168,7 @@ fn site_hosts(site: Site) -> &'static [&'static str] {
         Site::YouTube => YT_HOSTS,
         Site::Facebook => FB_HOSTS,
         Site::TikTok => TT_HOSTS,
+        Site::Other => &[], // yt-dlp asks, not FDownly's client.
     }
 }
 
@@ -123,10 +182,14 @@ fn media_hosts(site: Site) -> &'static [&'static str] {
             "tiktokcdn-us.com",
             "tiktokv.com",
         ],
+        Site::Other => &[],
     }
 }
 
 fn media_ok(site: Site, u: &str) -> bool {
+    if site == Site::Other {
+        return other::public_https(u);
+    }
     url::Url::parse(u)
         .ok()
         .filter(|u| {
@@ -162,9 +225,20 @@ fn lookup_slot(page: &str) -> Slot {
     lookups.entry(key).or_default().clone()
 }
 
+/// Media links can be tied to the address that asked for them, which changed.
+pub(crate) fn forget_lookups() {
+    LOOKUPS.lock().unwrap_or_else(|e| e.into_inner()).clear();
+}
+
+/// Answer the next lookup of a page.
+#[cfg(test)]
+pub(crate) async fn remember(page: &str, video: SocialVideo) {
+    *lookup_slot(page).lock().await = Some((Instant::now(), video));
+}
+
 /// [`resolve`], remembering the answer so that choosing a quality does not
 /// look the same page up again.
-pub async fn resolve_cached(page: &str) -> Result<SocialVideo, FDownlyError> {
+pub async fn resolve_cached(page: &str, route: &Route) -> Result<SocialVideo, FDownlyError> {
     let slot = lookup_slot(page);
     let mut known = slot.lock().await;
     if let Some((at, video)) = known.as_ref() {
@@ -172,7 +246,7 @@ pub async fn resolve_cached(page: &str) -> Result<SocialVideo, FDownlyError> {
             return Ok(video.clone());
         }
     }
-    let video = resolve(page).await?;
+    let video = resolve(page, route).await?;
     *known = Some((Instant::now(), video.clone()));
     Ok(video)
 }
@@ -182,9 +256,10 @@ pub async fn resolve_cached(page: &str) -> Result<SocialVideo, FDownlyError> {
 pub async fn take_format(
     page: &str,
     format_id: &str,
+    route: &Route,
 ) -> Result<(SocialVideo, SocialFormat), FDownlyError> {
     let pick = |video: SocialVideo| {
-        let format = video.formats.iter().find(|f| f.id == format_id).cloned();
+        let format = video.pick(format_id).cloned();
         format.map(|f| (video, f))
     };
     let known = lookup_slot(page).lock().await.take();
@@ -195,15 +270,16 @@ pub async fn take_format(
             }
         }
     }
-    pick(resolve(page).await?)
+    pick(resolve(page, route).await?)
         .ok_or_else(|| err("That quality is no longer offered — open the menu again"))
 }
 
 /// The formats behind `page` (a YouTube / Facebook / TikTok link).
-pub async fn resolve(page: &str) -> Result<SocialVideo, FDownlyError> {
+pub async fn resolve(page: &str, route: &Route) -> Result<SocialVideo, FDownlyError> {
     let url = url::Url::parse(page).map_err(|_| FDownlyError::InvalidUrl(page.to_string()))?;
     let site = site_of(&url).ok_or_else(|| FDownlyError::InvalidUrl(page.to_string()))?;
-    let client = reqwest::Client::builder()
+    let client = route
+        .bind(reqwest::Client::builder())?
         .timeout(Duration::from_secs(20))
         // A redirect may only stay on the site (vm.tiktok.com → www.tiktok.com).
         .redirect(reqwest::redirect::Policy::custom(move |a| {
@@ -221,19 +297,33 @@ pub async fn resolve(page: &str) -> Result<SocialVideo, FDownlyError> {
         .build()
         .map_err(|e| FDownlyError::Unknown(e.to_string()))?;
     let mut v = match site {
-        Site::YouTube => youtube(&client, &url).await?,
+        Site::YouTube => youtube(&client, &url, route).await?,
         Site::Facebook => facebook(&client, &url).await?,
-        Site::TikTok => tiktok(&client, &url).await?,
+        Site::TikTok => tiktok(&client, &url, route).await?,
+        Site::Other => {
+            let name = url.host_str().and_then(other::name_of).unwrap_or_default();
+            let (link, extra) = other::lookup_link(name, &url);
+            let j = run_ytdlp(&ytdlp()?, &link, &[&["--no-playlist"], extra].concat(), route).await?;
+            let mut video = other::formats(name, &j)?;
+            video.formats.extend(other::subtitles(&j));
+            video
+        }
     };
     v.formats.retain(|f| {
-        media_ok(site, &f.video_url) && f.audio_url.as_deref().map_or(true, |a| media_ok(site, a))
+        // Subtitles were checked as they were read.
+        f.is_subtitle()
+            || media_ok(site, &f.video_url) && f.audio_url.as_deref().map_or(true, |a| media_ok(site, a))
     });
-    if v.formats.is_empty() {
+    if v.formats.iter().all(SocialFormat::is_subtitle) {
         return Err(FDownlyError::Unknown(
             "No downloadable video found (private, login-only or removed?)".into(),
         ));
     }
     Ok(v)
+}
+
+fn ytdlp() -> Result<std::path::PathBuf, FDownlyError> {
+    find_tool("yt-dlp").ok_or_else(|| err("yt-dlp is needed for this site. Install it in Settings → Dependencies."))
 }
 
 fn err(msg: impl Into<String>) -> FDownlyError {
@@ -287,12 +377,16 @@ const YT_CLIENTS: &[(&str, &str, &str, &str, &[(&str, &str)])] = &[
     ),
 ];
 
-async fn youtube(client: &reqwest::Client, url: &url::Url) -> Result<SocialVideo, FDownlyError> {
+async fn youtube(
+    client: &reqwest::Client,
+    url: &url::Url,
+    route: &Route,
+) -> Result<SocialVideo, FDownlyError> {
     let id = youtube_id(url).ok_or_else(|| err("Not a YouTube video link"))?;
     // yt-dlp first: YouTube now cuts the Android/iOS player URLs off after the first
     // MB on longer videos (no PO token), and yt-dlp solves the web player's JS check.
     if let Some(ytdlp) = find_tool("yt-dlp") {
-        return youtube_ytdlp(&ytdlp, &id).await;
+        return youtube_ytdlp(&ytdlp, &id, route).await;
     }
     // Without yt-dlp only short videos download fully (Tarteel's InnerTube route).
     let mut last = err("YouTube refused every client");
@@ -326,14 +420,25 @@ async fn youtube(client: &reqwest::Client, url: &url::Url) -> Result<SocialVideo
     Err(last)
 }
 
-async fn youtube_ytdlp(ytdlp: &std::path::Path, id: &str) -> Result<SocialVideo, FDownlyError> {
+async fn youtube_ytdlp(
+    ytdlp: &std::path::Path,
+    id: &str,
+    route: &Route,
+) -> Result<SocialVideo, FDownlyError> {
     // id is checked: [A-Za-z0-9_-]{11}
-    let j = run_ytdlp(ytdlp, &format!("https://www.youtube.com/watch?v={id}")).await?;
-    youtube_formats(&ytdlp_as_player(&j))
+    let j = run_ytdlp(ytdlp, &format!("https://www.youtube.com/watch?v={id}"), &["--no-playlist"], route).await?;
+    let mut video = youtube_formats(&ytdlp_as_player(&j))?;
+    video.formats.extend(other::subtitles(&j));
+    Ok(video)
 }
 
 /// `yt-dlp -J <url>`; `url` must already be a checked site link.
-async fn run_ytdlp(ytdlp: &std::path::Path, url: &str) -> Result<Value, FDownlyError> {
+async fn run_ytdlp(
+    ytdlp: &std::path::Path,
+    url: &str,
+    args: &[&str],
+    route: &Route,
+) -> Result<Value, FDownlyError> {
     // A GUI app's PATH lacks Homebrew's, where yt-dlp finds deno for the JS challenge.
     let path = std::env::join_paths(
         ["/opt/homebrew/bin", "/usr/local/bin"]
@@ -345,13 +450,11 @@ async fn run_ytdlp(ytdlp: &std::path::Path, url: &str) -> Result<Value, FDownlyE
     )
     .unwrap_or_default();
     let mut cmd = crate::dependencies::command(ytdlp);
-    cmd.args([
-        "-J",
-        "--no-warnings",
-        "--no-playlist",
-        "--ignore-config",
-        "--",
-    ])
+    cmd.args(["-J", "--no-warnings", "--ignore-config"]).args(args);
+    if let Some(adapter) = route.adapter()? {
+        cmd.args(["--source-address", &adapter.ip.to_string()]);
+    }
+    cmd.arg("--")
     .arg(url)
     .env("PATH", path)
     .stdin(std::process::Stdio::null());
@@ -377,7 +480,7 @@ async fn run_ytdlp(ytdlp: &std::path::Path, url: &str) -> Result<Value, FDownlyE
 }
 
 /// TikTok via yt-dlp: the plain H.264 files (play everywhere), best first, with the
-/// cookies + Referer the CDN wants. yt-dlp's cookie string is a Set-Cookie dump: keep name=value pairs.
+/// cookies + Referer the CDN wants.
 fn tiktok_from_ytdlp(j: &Value) -> Option<SocialVideo> {
     let mut fs: Vec<&Value> = j["formats"]
         .as_array()?
@@ -397,21 +500,6 @@ fn tiktok_from_ytdlp(j: &Value) -> Option<SocialVideo> {
         ))
     });
     let best = *fs.first()?;
-    let attrs = [
-        "domain", "path", "expires", "max-age", "secure", "httponly", "samesite",
-    ];
-    let cookies = best["cookies"]
-        .as_str()
-        .unwrap_or("")
-        .split(';')
-        .filter_map(|p| p.trim().split_once('='))
-        .filter(|(k, v)| {
-            !attrs.contains(&k.to_ascii_lowercase().as_str()) && !k.is_empty() && !v.is_empty()
-        })
-        // Set-Cookie quotes some values ("QVqx…=="); the CDN 403s on the quoted form.
-        .map(|(k, v)| format!("{}={}", k.trim(), v.trim().trim_matches('"')))
-        .collect::<Vec<_>>()
-        .join("; ");
     let title = j["title"]
         .as_str()
         .or(j["description"].as_str())
@@ -433,6 +521,7 @@ fn tiktok_from_ytdlp(j: &Value) -> Option<SocialVideo> {
             audio_url: None,
             ext: "mp4".into(),
             convert: None,
+            ..Default::default()
         }],
         referrer: Some(
             best["http_headers"]["Referer"]
@@ -440,7 +529,7 @@ fn tiktok_from_ytdlp(j: &Value) -> Option<SocialVideo> {
                 .unwrap_or("https://www.tiktok.com/")
                 .to_string(),
         ),
-        cookies: (!cookies.is_empty()).then_some(cookies),
+        cookies: other::cookies_of(best),
     })
 }
 
@@ -587,6 +676,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
                 audio_url: Some(a.url.to_string()),
                 ext: "mp4".into(),
                 convert: None,
+                ..Default::default()
             });
         }
     }
@@ -603,6 +693,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
             audio_url: None,
             ext: "mp4".into(),
             convert: None,
+            ..Default::default()
         });
     }
     let opus = adaptive
@@ -624,6 +715,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
                 audio_url: None,
                 ext: "mp3".into(),
                 convert: Some(format!("mp3-{kbps}")),
+                ..Default::default()
             });
         }
     }
@@ -636,6 +728,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
             audio_url: None,
             ext: "m4a".into(),
             convert: None,
+            ..Default::default()
         });
     }
     if let Some(o) = opus {
@@ -647,6 +740,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
             audio_url: None,
             ext: "opus".into(),
             convert: Some("opus".into()),
+            ..Default::default()
         });
     }
     if out.is_empty() {
@@ -797,6 +891,7 @@ async fn facebook(client: &reqwest::Client, url: &url::Url) -> Result<SocialVide
                     audio_url: None,
                     ext: "mp4".into(),
                     convert: None,
+                    ..Default::default()
                 });
             }
         }
@@ -814,11 +909,15 @@ async fn facebook(client: &reqwest::Client, url: &url::Url) -> Result<SocialVide
     Err(last)
 }
 
-async fn tiktok(client: &reqwest::Client, url: &url::Url) -> Result<SocialVideo, FDownlyError> {
+async fn tiktok(
+    client: &reqwest::Client,
+    url: &url::Url,
+    route: &Route,
+) -> Result<SocialVideo, FDownlyError> {
     // yt-dlp first (its TikTok API route is steady; the page sometimes comes back empty).
     if let Some(ytdlp) = find_tool("yt-dlp") {
         for _ in 0..2 {
-            match run_ytdlp(&ytdlp, url.as_str()).await {
+            match run_ytdlp(&ytdlp, url.as_str(), &["--no-playlist"], route).await {
                 Ok(j) => {
                     if let Some(v) = tiktok_from_ytdlp(&j) {
                         return Ok(v);
@@ -903,6 +1002,7 @@ async fn tiktok(client: &reqwest::Client, url: &url::Url) -> Result<SocialVideo,
             audio_url: None,
             ext: "mp4".into(),
             convert: None,
+            ..Default::default()
         }],
         referrer: Some("https://www.tiktok.com/".into()),
         cookies: token.map(|t| format!("tt_chain_token={t}")),
@@ -917,10 +1017,17 @@ fn universal_data(html: &str) -> Option<Value> {
 }
 
 /// `url` into `dest` in 10 MB ranges (googlevideo throttles one big request), each retried.
-pub async fn fetch_ranged(url: &str, dest: &std::path::Path) -> Result<(), String> {
+pub async fn fetch_ranged(
+    url: &str,
+    route: &Route,
+    referrer: Option<&str>,
+    dest: &std::path::Path,
+) -> Result<(), String> {
     use tokio::io::AsyncWriteExt;
     const CHUNK: u64 = 10 << 20;
-    let client = reqwest::Client::builder()
+    let client = route
+        .bind(reqwest::Client::builder())
+        .map_err(|e| e.to_string())?
         .user_agent(CHROME_UA)
         .timeout(Duration::from_secs(120))
         .build()
@@ -940,9 +1047,13 @@ pub async fn fetch_ranged(url: &str, dest: &std::path::Path) -> Result<(), Strin
         let body = loop {
             let r = client
                 .get(url)
-                .header("range", format!("bytes={}-{}", at, at + CHUNK - 1))
-                .send()
-                .await;
+                .header("range", format!("bytes={}-{}", at, at + CHUNK - 1));
+            let r = match referrer {
+                Some(from) => r.header("referer", from),
+                None => r,
+            }
+            .send()
+            .await;
             match r {
                 Ok(r) if r.status() == 416 && total.is_some() => break None, // past the end
                 // A fresh link: 403 for its first seconds (see probe_url); retried below.
@@ -964,6 +1075,20 @@ pub async fn fetch_ranged(url: &str, dest: &std::path::Path) -> Result<(), Strin
                         Err(e) if tries >= 3 => return Err(e.to_string()),
                         Err(_) => {}
                     }
+                }
+                // No ranges here: the whole track in one go.
+                Ok(mut r) if r.status().is_success() && at == 0 => {
+                    let expected = r.content_length();
+                    let mut got = 0;
+                    while let Some(part) = r.chunk().await.map_err(|e| e.to_string())? {
+                        file.write_all(&part).await.map_err(|e| e.to_string())?;
+                        got += part.len() as u64;
+                    }
+                    file.flush().await.map_err(|e| e.to_string())?;
+                    return match expected {
+                        Some(t) if t != got => Err(format!("audio cut off at {got} of {t} bytes")),
+                        _ => Ok(()),
+                    };
                 }
                 Ok(r) if r.status().is_success() => {
                     return Err(format!("server ignored the range (HTTP {})", r.status()))
@@ -989,7 +1114,7 @@ pub async fn fetch_ranged(url: &str, dest: &std::path::Path) -> Result<(), Strin
     match total {
         Some(t) if at == t => Ok(()),
         Some(t) => Err(format!(
-            "audio cut off at {at} of {t} bytes (YouTube refused the rest)"
+            "audio cut off at {at} of {t} bytes (the site refused the rest)"
         )),
         None => Err("no size from the server".into()),
     }
@@ -999,6 +1124,8 @@ pub use crate::dependencies::find_tool;
 
 pub(crate) async fn join_tracks(
     url: &str,
+    route: &Route,
+    referrer: Option<&str>,
     video: &std::path::Path,
     destination: &std::path::Path,
     stop: impl std::future::Future<Output = FDownlyError>,
@@ -1007,7 +1134,7 @@ pub(crate) async fn join_tracks(
     let audio = video.with_extension("audio.m4a");
     let output = video.with_extension("joined.mp4");
     let assemble = async {
-        fetch_ranged(url, &audio)
+        fetch_ranged(url, route, referrer, &audio)
             .await
             .map_err(FDownlyError::Unknown)?;
         let status = ffmpeg
@@ -1179,6 +1306,7 @@ mod tests {
                 audio_url: None,
                 ext: "mp4".into(),
                 convert: None,
+                ..Default::default()
             }],
             referrer: None,
             cookies: None,
@@ -1187,9 +1315,9 @@ mod tests {
         *lookup_slot(page).lock().await = Some((Instant::now(), video));
         // Every link to one video shares its lookup; another video does not.
         let short = "https://youtu.be/cacheTest01?t=3";
-        assert_eq!(resolve_cached(short).await.unwrap().title, "T");
+        assert_eq!(resolve_cached(short, &Route::Any).await.unwrap().title, "T");
         assert!(lookup_slot("https://youtu.be/cacheTest02").lock().await.is_none());
-        let (_, format) = take_format(page, "yt-m18").await.unwrap();
+        let (_, format) = take_format(page, "yt-m18", &Route::Any).await.unwrap();
         assert_eq!(format.video_url, "https://rr1.googlevideo.com/v");
         assert!(lookup_slot(page).lock().await.is_none());
     }

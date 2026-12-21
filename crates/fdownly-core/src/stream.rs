@@ -342,12 +342,17 @@ impl StreamFetch {
 }
 
 impl FDownlyCore {
-    /// The name for the finished `file` of a stream. HLS
-    /// becomes .mp4 when ffmpeg is there, and that name may be taken.
+    /// The name for the finished `file` of a stream. HLS becomes .mp4 when
+    /// ffmpeg is there and stays .ts without it; that name may be taken.
     pub(crate) async fn stream_filename(&self, download: &Download, file: &Path) -> String {
-        match download.filename.strip_suffix(".ts") {
-            Some(stem) if file.extension().is_some_and(|e| e == "mp4") => {
+        let is = file.extension().and_then(|e| e.to_str()).unwrap_or_default();
+        match download.filename.rsplit_once('.') {
+            // An .m4a is an MP4 file with sound only.
+            Some((stem, "ts")) if is == "mp4" => {
                 self.unique_filename(&download.destination, &format!("{stem}.mp4"), Some(download.id)).await
+            }
+            Some((stem, "mp4" | "m4a")) if is == "ts" => {
+                self.unique_filename(&download.destination, &format!("{stem}.ts"), Some(download.id)).await
             }
             _ => download.filename.clone(),
         }

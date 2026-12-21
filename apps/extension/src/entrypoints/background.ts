@@ -1047,7 +1047,8 @@ export default defineBackground(() => {
 
       case 'social-resolve':
       case 'social-download':
-        // YouTube / Facebook / TikTok button → FDownly desktop resolves + downloads.
+      case 'social-open':
+        // The video button (lib/social-overlay.ts) → FDownly desktop resolves + downloads.
         // Only the page link is sent; never the user's cookies.
         (async () => {
           try {
@@ -1058,7 +1059,7 @@ export default defineBackground(() => {
             }
             const client = getFDownlyClient({ port: currentSettings?.port || 7899 });
             sendResponse(await client.social(
-              msg.type === 'social-resolve' ? 'resolve' : 'download',
+              msg.type === 'social-resolve' ? 'resolve' : msg.type === 'social-open' ? 'open' : 'download',
               { url: msg.url || '', format_id: msg.format_id, prefetch: msg.prefetch },
             ));
           } catch (error) {

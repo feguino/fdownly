@@ -309,6 +309,50 @@ export interface Settings {
   delete_permanently?: boolean;
   /** Settings ▸ Site rules. */
   site_rules?: SiteRule[];
+  /** Count what is downloaded, for the Statistics window. */
+  keep_statistics?: boolean;
+  /** The only network adapter downloads may use; null: any. */
+  network_adapter?: string | null;
+}
+
+export interface NetworkAdapter {
+  name: string;
+  address: string;
+}
+
+export interface Statistics {
+  /** Days with something downloaded, oldest first. */
+  days: { day: string; bytes: number }[];
+  sites: SiteStatistics[];
+}
+
+export interface SiteStatistics {
+  site: string;
+  bytes: number;
+  completed: number;
+  failed: number;
+  /** Time spent receiving, added up over the downloads. */
+  busy_ms: number;
+  peak_speed: number;
+}
+
+/** A video's quality, audio track or (id "sub-…") subtitles. */
+export interface VideoFormat {
+  id: string;
+  label: string;
+  size: number | null;
+}
+
+export interface PlaylistEntry {
+  page: string;
+  title: string;
+  duration: number | null;
+}
+
+export interface VideoPlaylist {
+  site: string;
+  title: string;
+  entries: PlaylistEntry[];
 }
 
 export interface SiteHeader {

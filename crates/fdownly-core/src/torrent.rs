@@ -16,11 +16,12 @@
 
 use crate::engine::DownloadDatabase;
 use crate::error::FDownlyError;
+use crate::network::{Relay, Route};
 use crate::recycle::{recycle, FileRemoval};
 use fdownly_types::{CoreEvent, Download, DownloadStatus, TorrentFile, TorrentInfo, TorrentPreview, TorrentSettings};
 use librqbit::{
     api::TorrentIdOrHash, dht::DhtPersistenceConfig, AddTorrent, AddTorrentOptions, AddTorrentResponse,
-    DhtSessionConfig, ListenerOptions, ManagedTorrent, Session, SessionOptions,
+    ConnectionOptions, DhtSessionConfig, ListenerOptions, ManagedTorrent, Session, SessionOptions,
 };
 use std::collections::{HashMap, HashSet};
 use std::net::{Ipv4Addr, SocketAddr};
@@ -28,7 +29,7 @@ use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{broadcast, Mutex, OnceCell};
+use tokio::sync::{broadcast, Mutex};
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 use uuid::Uuid;
@@ -141,6 +142,12 @@ struct Running {
     monitor: tokio::task::JoinHandle<()>,
 }
 
+struct RunningSession {
+    session: Arc<Session>,
+    /// Kept for as long as the session connects through it.
+    _relay: Option<Relay>,
+}
+
 pub struct TorrentManager {
     dir: PathBuf,
     config: TorrentConfig,
@@ -148,7 +155,10 @@ pub struct TorrentManager {
     /// The settings the session was started with (port, DHT and UPnP need
     /// a restart to change).
     started_with: std::sync::Mutex<Option<TorrentSettings>>,
-    session: OnceCell<Arc<Session>>,
+    /// Started on first use; a change of network adapter ends it.
+    session: std::sync::Mutex<Option<RunningSession>>,
+    session_change: Mutex<()>,
+    route: std::sync::RwLock<Route>,
     running: Mutex<HashMap<Uuid, Running>>,
     /// Finished torrents holding a sharing slot (running and uploading).
     sharing: std::sync::Mutex<HashSet<Uuid>>,
@@ -203,7 +213,9 @@ impl TorrentManager {
             config,
             settings: std::sync::RwLock::new(TorrentSettings::default()),
             started_with: std::sync::Mutex::new(None),
-            session: OnceCell::new(),
+            session: Default::default(),
+            session_change: Mutex::new(()),
+            route: Default::default(),
             running: Mutex::new(HashMap::new()),
             sharing: std::sync::Mutex::new(HashSet::new()),
             rebalance: tokio::sync::Notify::new(),
@@ -213,43 +225,81 @@ impl TorrentManager {
         }
     }
 
+    fn started_session(&self) -> Option<Arc<Session>> {
+        self.session.lock().unwrap().as_ref().map(|s| s.session.clone())
+    }
+
     async fn session(&self) -> Result<Arc<Session>, FDownlyError> {
-        self.session
-            .get_or_try_init(|| async {
-                tokio::fs::create_dir_all(&self.dir).await?;
-                let settings = self.settings();
-                let mut listen_addr = self.config.listen_addr;
-                if settings.listen_port != 0 {
-                    listen_addr.set_port(settings.listen_port);
-                }
-                let opts = SessionOptions {
-                    dht: (self.config.dht && settings.dht).then(|| DhtSessionConfig {
-                        persistence: Some(DhtPersistenceConfig {
-                            dump_interval: None,
-                            config_filename: Some(self.dir.join("dht.json")),
-                        }),
-                        ..Default::default()
-                    }),
-                    disable_trackers: !self.config.trackers,
-                    disable_local_service_discovery: !self.config.local_discovery,
-                    listen: Some(ListenerOptions {
-                        listen_addr,
-                        enable_upnp_port_forwarding: settings.upnp,
-                        ..Default::default()
-                    }),
-                    ratelimits: librqbit::limits::LimitsConfig {
-                        upload_bps: upload_bps(settings.upload_limit),
-                        download_bps: None,
-                    },
-                    ..Default::default()
-                };
-                let session = Session::new_with_opts(self.dir.join("incoming"), opts).await.map_err(err)?;
-                *self.started_with.lock().unwrap() = Some(settings);
-                info!("Torrent session started, listening on {:?}", session.listen_addr());
-                Ok::<_, FDownlyError>(session)
-            })
-            .await
-            .cloned()
+        let _one = self.session_change.lock().await;
+        if let Some(session) = self.started_session() {
+            return Ok(session);
+        }
+        tokio::fs::create_dir_all(&self.dir).await?;
+        let settings = self.settings();
+        let route = self.route.read().unwrap().clone();
+        let adapter = route.adapter()?;
+        let mut listen_addr = self.config.listen_addr;
+        if let Some(adapter) = adapter {
+            // Not on the others: a peer there would be answered.
+            listen_addr.set_ip(adapter.ip);
+        }
+        if settings.listen_port != 0 {
+            listen_addr.set_port(settings.listen_port);
+        }
+        let relay = match adapter {
+            Some(adapter) if cfg!(windows) => Some(Relay::start(adapter.ip).await?),
+            _ => None,
+        };
+        let opts = SessionOptions {
+            dht: (self.config.dht && settings.dht).then(|| DhtSessionConfig {
+                persistence: Some(DhtPersistenceConfig {
+                    dump_interval: None,
+                    config_filename: Some(self.dir.join("dht.json")),
+                }),
+                ..Default::default()
+            }),
+            bind_device_name: adapter.map(|a| a.name.clone()),
+            ipv4_only: adapter.is_some_and(|a| a.ip.is_ipv4()),
+            connect: relay
+                .as_ref()
+                .map(|r| ConnectionOptions { proxy_url: Some(r.url.clone()), ..Default::default() }),
+            disable_trackers: !self.config.trackers,
+            disable_local_service_discovery: !self.config.local_discovery,
+            listen: Some(ListenerOptions {
+                listen_addr,
+                enable_upnp_port_forwarding: settings.upnp,
+                ..Default::default()
+            }),
+            ratelimits: librqbit::limits::LimitsConfig {
+                upload_bps: upload_bps(settings.upload_limit),
+                download_bps: None,
+            },
+            ..Default::default()
+        };
+        // With the cause: "error creating bind device" alone says nothing.
+        let session = Session::new_with_opts(self.dir.join("incoming"), opts).await.map_err(|e| err(format!("{e:#}")))?;
+        *self.started_with.lock().unwrap() = Some(settings);
+        info!("Torrent session started, listening on {:?}", session.listen_addr());
+        *self.session.lock().unwrap() = Some(RunningSession { session: session.clone(), _relay: relay });
+        Ok(session)
+    }
+
+    /// Use this network adapter. A session on another one ends, with every
+    /// torrent in it; those that share are started again by the caller.
+    pub(crate) async fn set_route(&self, route: Route) {
+        // Torrents saved as sharing stay so.
+        self.shutdown().await;
+        let _one = self.session_change.lock().await;
+        *self.route.write().unwrap() = route;
+        let old = self.session.lock().unwrap().take();
+        if let Some(old) = old {
+            old.session.stop().await;
+            // One that got in after the others were stopped.
+            for (_, running) in self.running.lock().await.drain() {
+                running.stop.cancel();
+            }
+            *self.started_with.lock().unwrap() = None;
+        }
     }
 
     pub fn settings(&self) -> TorrentSettings {
@@ -261,7 +311,7 @@ impl TorrentManager {
     /// DHT or UPnP choice (they apply after the app restarts).
     pub fn apply_settings(&self, new: &TorrentSettings) -> bool {
         *self.settings.write().unwrap() = new.clone();
-        if let Some(session) = self.session.get() {
+        if let Some(session) = self.started_session() {
             session.ratelimits.set_upload_bps(upload_bps(new.upload_limit));
         }
         self.restart_needed()
@@ -362,7 +412,7 @@ impl TorrentManager {
 
     /// The address the session accepts peers on, once it has started.
     pub fn listen_addr(&self) -> Option<SocketAddr> {
-        self.session.get().and_then(|s| s.listen_addr())
+        self.started_session().and_then(|s| s.listen_addr())
     }
 
     pub async fn running_ids(&self) -> Vec<Uuid> {
@@ -898,6 +948,18 @@ mod tests {
     /// FDownly reads the .torrent, picks one file, downloads and checks it.
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn downloads_a_selected_file_from_a_local_seeder() {
+        transfer(None).await;
+    }
+
+    /// The same with every connection bound, on Windows through the relay.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn transfers_through_one_adapter_and_stops_without_it() {
+        if cfg!(any(windows, target_os = "macos")) {
+            transfer(Some(crate::network::loopback())).await;
+        } // Linux may ask for more rights to bind to an adapter.
+    }
+
+    async fn transfer(adapter: Option<String>) {
         let root = std::env::temp_dir().join(format!("fdownly-torrent-{}", Uuid::new_v4()));
         let content = root.join("seed").join("Pack");
         std::fs::create_dir_all(&content).unwrap();
@@ -935,6 +997,10 @@ mod tests {
         )
         .await
         .unwrap();
+        if adapter.is_some() {
+            let settings = fdownly_types::Settings { network_adapter: adapter.clone(), ..core.get_settings().await };
+            core.update_settings(settings).await.unwrap();
+        }
         let mut events = core.subscribe();
 
         let preview = core.inspect_torrent(TorrentSource::File(torrent_bytes)).await.unwrap();
@@ -981,6 +1047,25 @@ mod tests {
         let details = core.torrent_details(added.id).await.unwrap();
         assert!(details.running);
         assert!(details.trackers.is_empty(), "made without trackers");
+
+        if adapter.is_some() {
+            // Unplugged: nothing shares or listens, and nothing is forgotten.
+            let choose = |name: Option<String>| {
+                let core = core.clone();
+                async move {
+                    let settings = fdownly_types::Settings { network_adapter: name, ..core.get_settings().await };
+                    core.update_settings(settings).await.unwrap();
+                }
+            };
+            choose(Some("Unplugged".into())).await;
+            assert!(!core.torrents.is_running(added.id).await);
+            assert!(core.torrents.listen_addr().is_none());
+            assert!(core.get_download(added.id).await.unwrap().torrent.unwrap().seeding);
+            assert!(core.torrents.session().await.is_err());
+            choose(adapter).await;
+            assert!(wait_for(20, || core.torrents.is_running(added.id)).await, "sharing goes on");
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+        }
 
         // A second peer that only knows FDownly takes b.bin from it: FDownly
         // uploads 200 kB of 200 kB, reaches ratio 1.0 and stops seeding.

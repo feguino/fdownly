@@ -89,9 +89,14 @@ impl DownloadManager {
         self.client.get()
     }
 
+    /// How connections leave this computer now.
+    pub(crate) fn route(&self) -> crate::network::Route {
+        self.client.route()
+    }
+
     /// Use this client for everything that starts from now on.
-    pub(crate) fn set_client(&self, client: super::SiteClient) {
-        self.client.replace(client);
+    pub(crate) fn set_client(&self, route: crate::network::Route, client: Result<super::SiteClient, FDownlyError>) {
+        self.client.replace(route, client);
     }
 
     /// Change the connection caps; running downloads follow on their next

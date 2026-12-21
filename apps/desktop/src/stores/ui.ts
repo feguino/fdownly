@@ -23,6 +23,11 @@ interface UIState {
   showCategoryDialog: boolean;
   showSettingsDialog: boolean;
   showAboutDialog: boolean;
+  showStatisticsDialog: boolean;
+  /** A video or playlist link to show in VideoDialog; null = closed. */
+  videoRequest: VideoRequest | null;
+  /** A video link the user wants to download as an ordinary file instead. */
+  plainUrl: string | null;
   /** A magnet link or .torrent file to show in AddTorrentDialog; null = closed. */
   torrentRequest: TorrentRequest | null;
   /** More requests, shown one after another as the dialog closes. */
@@ -59,6 +64,10 @@ interface UIState {
   setShowCategoryDialog: (open: boolean) => void;
   setShowSettingsDialog: (open: boolean) => void;
   setShowAboutDialog: (open: boolean) => void;
+  setShowStatisticsDialog: (open: boolean) => void;
+  openVideo: (request: Omit<VideoRequest, "nonce">) => void;
+  closeVideo: () => void;
+  setPlainUrl: (url: string | null) => void;
   openTorrent: (source: { magnet?: string; filePath?: string }) => void;
   closeTorrent: () => void;
   setDocumentView: (view: DocumentView | null) => void;
@@ -80,6 +89,16 @@ interface UIState {
   setConsoleLogLimits: (limits: Partial<ConsoleLogLimits>) => void;
   addConsoleLog: (log: Omit<ConsoleLog, "id" | "timestamp">) => void;
   clearConsoleLogs: () => void;
+}
+
+export interface VideoRequest {
+  page: string;
+  /** The link names a playlist (it can name a video as well). */
+  playlist: boolean;
+  /** Show the playlist first, even if the link names a video too. */
+  whole?: boolean;
+  /** Changes on every request, so the dialog reloads even for the same link. */
+  nonce: number;
 }
 
 export interface TorrentRequest {
@@ -117,6 +136,9 @@ export const useUIStore = create<UIState>((set) => ({
   showCategoryDialog: false,
   showSettingsDialog: false,
   showAboutDialog: false,
+  showStatisticsDialog: false,
+  videoRequest: null,
+  plainUrl: null,
   torrentRequest: null,
   torrentQueue: [],
   documentView: null,
@@ -143,6 +165,11 @@ export const useUIStore = create<UIState>((set) => ({
   setShowCategoryDialog: (open) => set({ showCategoryDialog: open }),
   setShowSettingsDialog: (open) => set({ showSettingsDialog: open }),
   setShowAboutDialog: (open) => set({ showAboutDialog: open }),
+  setShowStatisticsDialog: (open) => set({ showStatisticsDialog: open }),
+  openVideo: (request) =>
+    set({ videoRequest: { ...request, nonce: Date.now() }, showNewDownloadDialog: false }),
+  closeVideo: () => set({ videoRequest: null }),
+  setPlainUrl: (plainUrl) => set({ plainUrl }),
   openTorrent: (source) =>
     set((state) =>
       state.torrentRequest

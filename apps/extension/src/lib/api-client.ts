@@ -501,7 +501,7 @@ export class FDownlyClient {
     }
   }
 
-  social(action: 'resolve' | 'download', body: { url: string; format_id?: string; prefetch?: boolean }) {
+  social(action: 'resolve' | 'download' | 'open', body: { url: string; format_id?: string; prefetch?: boolean }) {
     return this.httpRequest('POST', '/api/social/' + action, body, 120_000);
   }
 

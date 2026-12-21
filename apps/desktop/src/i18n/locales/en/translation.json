@@ -183,7 +183,8 @@
     "view": "View",
     "window": "Window",
     "zoomIn": "Zoom In",
-    "zoomOut": "Zoom Out"
+    "zoomOut": "Zoom Out",
+    "statistics": "Statistics"
   },
   "archivePasswords": {
     "add": "Add password",
@@ -1568,7 +1569,12 @@
     "updateDestinationFailed": "Failed to update destination: {{error}}",
     "urlCopied": "URL copied to clipboard",
     "usingQueueSpeedLimit": "Using queue speed limit",
-    "bulkRemovedRecycled": "Removed {{n}} download(s), files moved to the {{bin}}"
+    "bulkRemovedRecycled": "Removed {{n}} download(s), files moved to the {{bin}}",
+    "offline": "You are offline. Downloads are paused.",
+    "metered": "Metered connection. Downloads are paused.",
+    "online": "Connection available. Resuming downloads.",
+    "adapterGone": "{{name}} is not connected. Downloads wait until it is back.",
+    "adapterBack": "{{name}} is connected again. Resuming downloads."
   },
   "toolbar": {
     "moveToQueue": "Move to Queue",
@@ -1682,5 +1688,58 @@
     "headersHint": "One per line, as Name: value. Only this site gets them, not where it redirects to.",
     "proxyApp": "As in the Proxy settings",
     "proxyAddress": "Proxy address"
+  },
+  "networkAdapter": {
+    "title": "Network adapter",
+    "label": "Download only through",
+    "hint": "Choose your VPN’s adapter and downloads and torrents stop whenever the VPN drops.",
+    "any": "Any adapter",
+    "gone": "{{name}} (not connected)",
+    "limits": "Site names are still looked up by your system, and app and tool updates can use any adapter."
+  },
+  "statistics": {
+    "title": "Statistics",
+    "desc": "Kept on this computer only.",
+    "range": "Period",
+    "lastDays": "{{days}} days",
+    "year": "Year",
+    "all": "All",
+    "perDay": "Downloaded per day",
+    "perMonth": "Downloaded per month",
+    "downloaded": "Downloaded",
+    "averageSpeed": "Average speed",
+    "perDownload": "per download",
+    "fastest": "Fastest",
+    "finished": "Finished",
+    "ofEnded": "{{completed}} of {{ended}}",
+    "site": "Site",
+    "empty": "Nothing downloaded in this period yet.",
+    "emptyOff": "Statistics are turned off.",
+    "keep": "Keep statistics",
+    "clear": "Clear…",
+    "clearTitle": "Clear statistics?",
+    "clearDesc": "All statistics are deleted for good. Your downloads and files stay."
+  },
+  "videos": {
+    "title": "Download video",
+    "playlistTitle": "Download playlist",
+    "reading": "Looking up the available qualities…",
+    "readingPlaylist": "Reading the playlist…",
+    "installing": "Installing {{tool}}…",
+    "installingPercent": "Installing {{tool}}… {{percent}}%",
+    "thisVideo": "This video",
+    "wholePlaylist": "Whole playlist",
+    "quality": "Quality",
+    "video": "Video",
+    "audioOnly": "Audio only",
+    "singleFile": "single file",
+    "original": "Original",
+    "best": "Best available",
+    "upTo": "Up to {{height}}p",
+    "playlistHint": "A video without this quality is downloaded in the next lower one.",
+    "selected": "{{selected}} of {{total}} selected",
+    "subtitles": "Subtitles",
+    "automatic": "automatic",
+    "asFile": "Download the link as a file"
   }
 }

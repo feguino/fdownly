@@ -9,7 +9,9 @@
     "linksHint": "Pick the ones to download in the app",
     "videoSent": "Video sent to FDownly",
     "audioSent": "Audio sent to FDownly",
-    "videoFailed": "FDownly could not download it"
+    "videoFailed": "FDownly could not download it",
+    "subtitlesSent": "Subtitles sent to FDownly",
+    "playlistSent": "Playlist sent to FDownly"
   },
   "button": {
     "video": "Download video",
@@ -26,7 +28,10 @@
     "all": "Download all",
     "qualities_one": "{{count}} quality",
     "qualities_other": "{{count}} qualities",
-    "audioOnly": "Audio only"
+    "audioOnly": "Audio only",
+    "subtitles": "Subtitles",
+    "automatic": "automatic",
+    "playlist": "Whole playlist…"
   },
   "format": {
     "singleFile": "single file",
@@ -39,6 +44,7 @@
     "noVideo": "No downloadable video found. It may be private, removed or need a sign-in.",
     "live": "Live streams can’t be downloaded.",
     "qualityGone": "That quality is no longer offered. Open the menu again.",
-    "tooSlow": "The site took too long to answer. Try again."
+    "tooSlow": "The site took too long to answer. Try again.",
+    "needsTool": "This site needs yt-dlp. Install it in FDownly: Settings ▸ Dependencies."
   }
 }

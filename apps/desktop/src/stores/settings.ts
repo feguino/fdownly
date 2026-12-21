@@ -70,6 +70,8 @@ const defaultSettings: Settings = {
   torrent: { ...DEFAULT_TORRENT_SETTINGS },
   delete_permanently: false,
   site_rules: [],
+  keep_statistics: true,
+  network_adapter: null,
 };
 
 export const useSettingsStore = create<SettingsState>()(

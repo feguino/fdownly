@@ -51,6 +51,8 @@ trash = { version = "5", default-features = false, features = ["coinit_apartment
 
 # BitTorrent engine (magnet links and .torrent files), Apache-2.0
 librqbit = "9.1"
+# The computer's network adapters and their addresses (MIT/Apache-2.0)
+network-interface = "2"
 
 # Checksum verification (DL-004), RustCrypto (MIT/Apache-2.0)
 sha2 = "0.10"
@@ -89,6 +91,8 @@ keyring = { version = "3", features = ["apple-native"] }
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 
 [dev-dependencies]
+# To check that torrents' sockets keep to an adapter.
+librqbit-dualstack-sockets = "0.7"
 tokio-test = "0.4"
 # Tests build fixture archives.
 zip = { version = "9.9", default-features = false, features = ["aes-crypto", "deflate-flate2-zlib-rs"] }

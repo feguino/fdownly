@@ -9,6 +9,13 @@ FDownly can download these programs separately on request. The upstream releases
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp#licensing)
 - [FFmpeg and FFprobe](https://ffmpeg.org/legal.html), using [FFmpeg-Builds LGPL packages](https://github.com/FFmpeg-Builds/FFmpeg-Builds)
 
+## librqbit-dualstack-sockets (changed)
+
+Part of the torrent engine, https://github.com/ikatson/librqbit-dualstack-sockets,
+under the Apache License 2.0. FDownly uses a changed copy that can bind to a network
+adapter on Windows. The licence and a note of the change are in
+[vendor/librqbit-dualstack-sockets](vendor/librqbit-dualstack-sockets/FDOWNLY.md).
+
 ## Hugeicons, Stroke Rounded free set
 
 The app's icons. Package `@hugeicons/core-free-icons`, https://hugeicons.com

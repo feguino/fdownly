@@ -790,6 +790,17 @@ pub async fn get_queue_schedules(state: State<'_, AppState>) -> Result<Vec<Queue
 // Settings Commands
 // ============================================================================
 
+/// The last `days` days, or everything.
+#[tauri::command]
+pub async fn get_statistics(state: State<'_, AppState>, days: Option<u32>) -> Result<fdownly_types::Statistics, String> {
+    state.with_core_async(|core| async move { core.get_statistics(days).await }).await
+}
+
+#[tauri::command]
+pub async fn clear_statistics(state: State<'_, AppState>) -> Result<(), String> {
+    state.with_core_async(|core| async move { core.clear_statistics().await }).await
+}
+
 #[tauri::command]
 pub async fn get_settings(state: State<'_, AppState>) -> Result<Settings, String> {
     let portable = state.portable;

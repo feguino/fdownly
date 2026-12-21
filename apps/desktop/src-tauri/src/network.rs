@@ -10,6 +10,18 @@ pub async fn set_network_blocked(
         .await
 }
 
+#[tauri::command]
+pub async fn network_adapters() -> Vec<fdownly_types::NetworkAdapter> {
+    // The system can take a moment to list them.
+    tauri::async_runtime::spawn_blocking(fdownly_core::network::adapters).await.unwrap_or_default()
+}
+
+/// The chosen adapter while it is not connected and downloads wait for it.
+#[tauri::command]
+pub async fn missing_network_adapter(state: tauri::State<'_, AppState>) -> Result<Option<String>, String> {
+    state.with_core_async(|core| async move { Ok(core.missing_adapter()) }).await
+}
+
 /// Some platforms have no system cost signal. Leave the WebView's own
 /// connection hints in effect there instead of guessing from Wi-Fi names.
 #[tauri::command]

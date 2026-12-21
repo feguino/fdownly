@@ -1292,7 +1292,7 @@ impl DownloadTask {
         }
         if let Some(audio) = &self.download.social_audio {
             let stop = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone());
-            crate::social::join_tracks(audio, &merge_path, &final_path, stop).await?;
+            crate::social::join_tracks(audio, self.client.route(), self.download.referrer.as_deref(), &merge_path, &final_path, stop).await?;
         } else if let Some(kind) = &self.download.audio_convert {
             let stop = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone());
             crate::social::convert_audio(kind, &merge_path, &final_path, stop).await?;

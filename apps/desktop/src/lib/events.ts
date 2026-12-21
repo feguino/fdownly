@@ -428,6 +428,12 @@ export function setupEventListeners(): () => void {
     }
   ));
 
+  // "Whole playlist" in the browser extension's video menu.
+  registerListener(listen<string>("open-video", (event) => {
+    if (isCleanedUp) return;
+    useUIStore.getState().openVideo({ page: event.payload, playlist: true, whole: true });
+  }));
+
   // Clipboard watching (DL-011): file links copied anywhere go to the Link Collector.
   void syncClipboardWatch(useLinkCollector.getState().watchClipboard);
   registerListener(listen<string[]>("clipboard-links", (event) => {

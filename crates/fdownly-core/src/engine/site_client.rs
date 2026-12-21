@@ -50,11 +50,12 @@ pub struct SiteClient {
     rules: Arc<Vec<Rule>>,
     /// The rule of the site a download is from, for the servers it leads to.
     from: Option<usize>,
+    route: crate::network::Route,
 }
 
 impl From<Client> for SiteClient {
     fn from(base: Client) -> Self {
-        Self { base, rules: Default::default(), from: None }
+        Self { base, rules: Default::default(), from: None, route: Default::default() }
     }
 }
 
@@ -100,8 +101,8 @@ pub fn normalize_rules(rules: &mut [SiteRule]) -> Result<(), FDownlyError> {
 
 impl SiteClient {
     /// Every rule is checked, also those switched off.
-    pub fn new(settings: &fdownly_types::Settings) -> Result<Self, FDownlyError> {
-        let base = build_client(&settings.proxy, None, None)?;
+    pub fn new(settings: &fdownly_types::Settings, route: &crate::network::Route) -> Result<Self, FDownlyError> {
+        let base = build_client(route, &settings.proxy, None, None)?;
         let mut rules = Vec::new();
         for rule in &settings.site_rules {
             let agent = rule.user_agent.as_deref();
@@ -120,7 +121,7 @@ impl SiteClient {
             let client = if agent.is_none() && rule.proxy.is_none() {
                 base.clone()
             } else {
-                build_client(proxy, agent, None)?
+                build_client(route, proxy, agent, None)?
             };
             let headers = headers_of(rule)?;
             let on_site = if headers.is_empty() {
@@ -136,14 +137,19 @@ impl SiteClient {
                         attempt.follow()
                     }
                 });
-                Some((build_client(proxy, agent, Some(policy))?, headers))
+                Some((build_client(route, proxy, agent, Some(policy))?, headers))
             };
             if rule.enabled {
                 rules.push(Rule { site: rule.site.clone(), client, on_site, connections: rule.connections });
             }
         }
         rules.sort_by_key(|r| std::cmp::Reverse(site_specificity(&r.site)));
-        Ok(Self { base, rules: Arc::new(rules), from: None })
+        Ok(Self { base, rules: Arc::new(rules), from: None, route: route.clone() })
+    }
+
+    /// For what connects without this client.
+    pub(crate) fn route(&self) -> &crate::network::Route {
+        &self.route
     }
 
     fn rule_of(&self, url: &str) -> Option<usize> {

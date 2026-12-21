@@ -4,7 +4,7 @@ use fdownly_core::{social, FDownlyCore};
 #[tokio::main]
 async fn main() {
     let link = std::env::args().nth(1).unwrap();
-    let v = social::resolve(&link).await.unwrap();
+    let v = social::resolve(&link, &fdownly_core::network::Route::Any).await.unwrap();
     println!(
         "RESOLVED {} {:?}",
         v.title,

@@ -137,6 +137,32 @@ export function NewDownloadDialog() {
     }
   }, [showNewDownloadDialog, url, openTorrent]);
 
+  // A video or playlist link goes to the video dialog, unless that dialog sent
+  // it here. A pasted link goes at once, a typed one when typing stops.
+  const openVideo = useUIStore((s) => s.openVideo);
+  const plainUrl = useUIStore((s) => s.plainUrl);
+  const lastUrlRef = useRef('');
+  useEffect(() => {
+    const link = url.trim();
+    const typed = Math.abs(url.length - lastUrlRef.current.length) <= 1;
+    lastUrlRef.current = url;
+    if (!showNewDownloadDialog || !link || mediaMeta || link === plainUrl || !isTauri()) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      invoke<'video' | 'playlist' | null>('video_link_kind', { url: link })
+        .then((kind) => {
+          if (cancelled || !kind) return;
+          openVideo({ page: link, playlist: kind === 'playlist' });
+          setUrl('');
+        })
+        .catch(() => undefined);
+    }, typed ? 600 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [showNewDownloadDialog, url, mediaMeta, plainUrl, openVideo]);
+
   // Tracks which intake we've already processed. Keyed on the intake nonce so
   // the effect runs once per open AND once per new drop/paste while open, but
   // not on unrelated re-renders (which would clobber consume-once pending reads

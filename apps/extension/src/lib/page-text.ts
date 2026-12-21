@@ -15,6 +15,7 @@ const KNOWN_ERRORS: Array<[RegExp, Parameters<typeof t>[0]]> = [
   [/live streams can't be downloaded/i, 'error.live'],
   [/quality is no longer offered/i, 'error.qualityGone'],
   [/yt-dlp took too long/i, 'error.tooSlow'],
+  [/yt-dlp is needed/i, 'error.needsTool'],
 ];
 
 /** An error for the user. Technical ones, such as "HTTP 403", stay as they are. */

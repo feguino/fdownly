@@ -57,6 +57,13 @@ FDownly is a **free, open-source download manager** with a Rust engine and a lig
 - Streaming video (HLS and DASH) through the browser extension (videos with separate sound, such as most DASH ones, need `ffmpeg` installed)
 - Speed limits per download, per queue and for the whole app
 - HTTP proxy support, from the system or set by hand (not for torrents)
+- Rules per site: connections, User-Agent, headers and proxy
+- Keep downloads and torrents on one network adapter, such as a VPN's; they stop when it drops
+- Local statistics: how much, how fast, from which sites and how reliably
+
+### 🎬 Video
+- Paste a video link and choose quality, sound only or subtitles: YouTube, Facebook, TikTok, Vimeo, Dailymotion, X, Instagram, Twitch, SoundCloud, Streamable, Rumble, Bilibili and TED (public videos; most need `yt-dlp`, which FDownly can install)
+- Whole playlists, with the videos you choose
 
 ### 🧲 Torrents
 - Magnet links and `.torrent` files; choose which files to download
