@@ -429,7 +429,7 @@ fn source_of(mpd: &Node, url: &Url, variant: &MediaVariant) -> Result<StreamSour
             }
         }
     }
-    Ok(StreamSource { tracks, extension })
+    Ok(StreamSource::finished(tracks, extension))
 }
 
 // ── ProtocolHandler impl ─────────────────────────────────────────────────

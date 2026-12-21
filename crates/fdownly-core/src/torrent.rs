@@ -406,6 +406,13 @@ impl TorrentManager {
         TorrentDetails { trackers, peers, running: handle.is_some() }
     }
 
+    /// Read a file of a running torrent. The pieces read next come first.
+    pub(crate) async fn read_file(&self, id: Uuid, index: usize) -> Result<impl tokio::io::AsyncRead + tokio::io::AsyncSeek + Send + Unpin + 'static, FDownlyError> {
+        let handle = self.running.lock().await.get(&id).map(|r| r.handle.clone());
+        let handle = handle.ok_or_else(|| FDownlyError::InvalidOperation("Resume the torrent to play it".into()))?;
+        handle.stream(index).await.map_err(|e| FDownlyError::InvalidOperation(e.to_string()))
+    }
+
     pub async fn is_running(&self, id: Uuid) -> bool {
         self.running.lock().await.contains_key(&id)
     }
@@ -949,6 +956,54 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn downloads_a_selected_file_from_a_local_seeder() {
         transfer(None).await;
+    }
+
+    /// A player asks for the middle of a file that has just started.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn plays_a_part_that_is_not_there_yet() {
+        use crate::playback::MediaPart;
+        use futures::TryStreamExt;
+        const SIZE: usize = 16 << 20;
+        let root = std::env::temp_dir().join(format!("fdownly-torrent-{}", Uuid::new_v4()));
+        let content = root.join("seed").join("film.mp4");
+        std::fs::create_dir_all(root.join("seed")).unwrap();
+        let film: Vec<u8> = (0..SIZE as u32).map(|i| (i % 251) as u8).collect();
+        std::fs::write(&content, &film).unwrap();
+        let options = SessionOptions {
+            dht: None,
+            disable_trackers: true,
+            disable_local_service_discovery: true,
+            listen: Some(ListenerOptions { listen_addr: (Ipv4Addr::LOCALHOST, 0).into(), ..Default::default() }),
+            ratelimits: librqbit::limits::LimitsConfig { upload_bps: upload_bps(Some(1 << 20)), download_bps: None },
+            ..Default::default()
+        };
+        let seeder = Session::new_with_opts(root.join("seed"), options).await.unwrap();
+        let options = librqbit::CreateTorrentOptions { name: None, trackers: vec![], piece_length: Some(1 << 17) };
+        let (created, _handle) = seeder.create_and_serve_torrent(&content, options).await.unwrap();
+        let config = TorrentConfig {
+            dht: false,
+            trackers: false,
+            local_discovery: false,
+            listen_addr: (Ipv4Addr::LOCALHOST, 0).into(),
+            initial_peers: vec![seeder.listen_addr().unwrap()],
+        };
+        let store = Arc::new(crate::secrets::MemoryStore::new());
+        let core = crate::FDownlyCore::with_options(root.join("data"), store, config).await.unwrap();
+        let preview = core.inspect_torrent(TorrentSource::File(created.as_bytes().unwrap().to_vec())).await.unwrap();
+        let added = core.add_torrent(&preview, &[], None, root.join("dl"), Uuid::nil(), None, true).await.unwrap();
+        assert!(wait_for(20, || core.torrents.is_running(added.id)).await);
+        tokio::time::sleep(Duration::from_secs(1)).await;
+
+        // Not the end: that is fetched early anyway.
+        let from = SIZE / 2;
+        let part = core.read_media(added.id, MediaPart::File, from as u64, from as u64 + 99_999).await.unwrap();
+        let read = tokio::time::timeout(Duration::from_secs(30), part.try_collect::<Vec<_>>()).await;
+        let read = read.expect("the part comes").unwrap().concat();
+        assert!(read == film[from..from + 100_000], "the right part");
+        assert!(core.get_download(added.id).await.unwrap().status != DownloadStatus::Completed, "it came first");
+        core.torrents.shutdown().await;
+        seeder.stop().await;
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// The same with every connection bound, on Windows through the relay.

@@ -12,7 +12,7 @@ export const t = translator<typeof en>({ en, es, fa, fr, ru, 'zh-CN': zhCN });
 /** Errors the app words in English (crates/fdownly-core/src/social.rs), and ours. */
 const KNOWN_ERRORS: Array<[RegExp, Parameters<typeof t>[0]]> = [
   [/no downloadable video found|no video in the page/i, 'error.noVideo'],
-  [/live streams can't be downloaded/i, 'error.live'],
+  [/live stream has not started yet/i, 'error.notStarted'],
   [/quality is no longer offered/i, 'error.qualityGone'],
   [/yt-dlp took too long/i, 'error.tooSlow'],
   [/yt-dlp is needed/i, 'error.needsTool'],

@@ -42,7 +42,7 @@
     "unknown": "Error desconocido",
     "notRunning": "FDownly no está en ejecución",
     "noVideo": "No se encontró ningún vídeo descargable. Puede ser privado, haberse eliminado o requerir iniciar sesión.",
-    "live": "Las transmisiones en directo no se pueden descargar.",
+    "notStarted": "Esta transmisión en directo aún no ha empezado.",
     "qualityGone": "Esa calidad ya no está disponible. Vuelve a abrir el menú.",
     "tooSlow": "El sitio tardó demasiado en responder. Inténtalo de nuevo.",
     "needsTool": "Este sitio necesita yt-dlp. Instálalo en FDownly: Configuración ▸ Dependencias."

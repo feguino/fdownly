@@ -16,6 +16,13 @@ under the Apache License 2.0. FDownly uses a changed copy that can bind to a net
 adapter on Windows. The licence and a note of the change are in
 [vendor/librqbit-dualstack-sockets](vendor/librqbit-dualstack-sockets/FDOWNLY.md).
 
+## hls.js
+
+Plays streams in the app's player, https://github.com/video-dev/hls.js,
+Copyright (c) 2017 Dailymotion (http://www.dailymotion.com). Parts are derived from the
+HLS library for video.js, Copyright (c) 2013-2015 Brightcove. Both are under the Apache
+License 2.0; [its text](vendor/librqbit-dualstack-sockets/LICENSE) is the same as above.
+
 ## Hugeicons, Stroke Rounded free set
 
 The app's icons. Package `@hugeicons/core-free-icons`, https://hugeicons.com

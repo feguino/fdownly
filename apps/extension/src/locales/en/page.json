@@ -42,7 +42,7 @@
     "unknown": "Unknown error",
     "notRunning": "FDownly is not running",
     "noVideo": "No downloadable video found. It may be private, removed or need a sign-in.",
-    "live": "Live streams can’t be downloaded.",
+    "notStarted": "This live stream has not started yet.",
     "qualityGone": "That quality is no longer offered. Open the menu again.",
     "tooSlow": "The site took too long to answer. Try again.",
     "needsTool": "This site needs yt-dlp. Install it in FDownly: Settings ▸ Dependencies."

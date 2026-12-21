@@ -1,6 +1,8 @@
 import { AlertCircle as FailedIcon, CheckCircle2 as DoneIcon, Clock as WaitingIcon } from "@/components/ui/icons";
-import { canRenew, renewLink } from "@/lib/download-actions";
+import { canFinishRecording, canRenew, finishRecording, isRecording, renewLink } from "@/lib/download-actions";
 import { removeDownload } from "@/lib/download-actions";
+import { canPlay } from "@/lib/playback";
+import { useUIStore } from "@/stores/ui";
 import { appColor } from "@/lib/app-colors";
 import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -8,6 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import {
+  Film,
   Pause,
   Play,
   MoreVertical,
@@ -255,6 +258,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
   const primaryDetailsAction = (): DetailsAction | null => {
     const action = (icon: AppIcon, label: string, run: () => void): DetailsAction => ({ icon, label, onClick: run });
     if (wantsToShare(download)) return action(Stop, t('torrent.stopSeeding'), () => void stopSeeding(download));
+    if (isRecording(download) && canFinishRecording(download)) return action(Stop, t('live.finish'), () => void finishRecording(download));
     switch (download.status) {
       case "downloading":
         return action(Pause, t('common.pause'), () => void handlePause());
@@ -337,6 +341,20 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
             </MenuItem>
             <MenuSeparator />
           </>
+        )}
+
+        {canPlay(download) && (
+          <MenuItem onClick={() => useUIStore.getState().setPlaying(download.id)}>
+            <Film className="me-2 h-4 w-4" />
+            {t('player.play')}
+          </MenuItem>
+        )}
+
+        {canFinishRecording(download) && (
+          <MenuItem onClick={() => void finishRecording(download)}>
+            <Stop className="me-2 h-4 w-4" />
+            {t('live.finish')}
+          </MenuItem>
         )}
 
         {download.status === "downloading" && (

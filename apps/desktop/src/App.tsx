@@ -45,6 +45,8 @@ import { AfterDownloadsDialog } from "@/components/dialogs/AfterDownloadsDialog"
 import { AddTorrentDialog } from "@/components/dialogs/AddTorrentDialog";
 import { StatisticsDialog } from "@/components/dialogs/StatisticsDialog";
 import { VideoDialog } from "@/components/dialogs/VideoDialog";
+import { FolderDialog } from "@/components/dialogs/FolderDialog";
+import { PlayerDialog } from "@/components/dialogs/PlayerDialog";
 import { openMagnetIn, startTorrentIntake } from "@/lib/torrent";
 import { initNotifications } from "@/lib/notifications";
 
@@ -278,6 +280,8 @@ function AppContent() {
       <NewDownloadDialog />
       <AddTorrentDialog />
       <VideoDialog />
+      <FolderDialog />
+      <PlayerDialog />
       <BatchImportDialog />
       <SettingsDialog />
       <SetupDialog />

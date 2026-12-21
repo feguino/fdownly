@@ -10,17 +10,18 @@
 //! - EXT-X-STREAM-INF attributes (BANDWIDTH, RESOLUTION, CODECS)
 //! - Sound in a playlist of its own (EXT-X-MEDIA:TYPE=AUDIO)
 //! - Fragmented MP4 with one initialization section (EXT-X-MAP)
+//! - Live streams, read again and again while they are recorded
 //!
 //! Does NOT support (yet), and refuses with [`FDownlyError::UnsupportedStream`]
 //! rather than saving a file that does not play:
 //! - Encrypted segments (EXT-X-KEY)
 //! - Byte-range requests (EXT-X-BYTERANGE)
-//! - Live streams (only VOD)
 
 use crate::engine::SiteClient;
 use crate::error::FDownlyError;
 use crate::media::{ProtocolHandler, StreamSource};
 use fdownly_types::{MediaProtocol, MediaVariant};
+use std::time::Duration;
 use url::Url;
 
 /// What a media playlist lists.
@@ -28,6 +29,34 @@ struct Segments {
     urls: Vec<String>,
     /// Fragmented MP4 rather than a transport stream.
     mp4: bool,
+    /// Nothing will be added to it.
+    finished: bool,
+    /// Where it was read.
+    playlist: String,
+}
+
+/// A segment of a stream that is still going on.
+#[derive(Debug, Clone)]
+pub struct LiveSegment {
+    pub sequence: u64,
+    pub url: String,
+    pub duration: Duration,
+    /// Its clock does not go on from the one before.
+    pub discontinuity: bool,
+    /// The server says that it does not have it.
+    pub missing: bool,
+}
+
+/// What the playlist of a live stream lists at the moment.
+#[derive(Debug)]
+pub struct LivePage {
+    pub map: Option<String>,
+    pub segments: Vec<LiveSegment>,
+    /// About how long until there is more.
+    pub target: Duration,
+    /// It lists everything since the stream began.
+    pub from_start: bool,
+    pub ended: bool,
 }
 
 /// Handler for HLS (m3u8) streams.
@@ -151,7 +180,7 @@ impl HlsHandler {
     /// Parse a media playlist into segment URLs, with the initialization
     /// section of fragmented MP4 as the first.
     fn parse_media_playlist(content: &str, base_url: &Url) -> Result<Segments, FDownlyError> {
-        Self::check_supported(content)?;
+        let finished = Self::check_supported(content)?;
         let map = content.lines().find_map(|l| l.trim().strip_prefix("#EXT-X-MAP:"));
         let map = map.and_then(|attrs| Self::parse_attribute(attrs, "URI"));
         let mut segments: Vec<String> = map.iter().map(|uri| Self::resolve_url(base_url, uri)).collect();
@@ -166,11 +195,64 @@ impl HlsHandler {
             segments.push(Self::resolve_url(base_url, line));
         }
 
-        Ok(Segments { urls: segments, mp4: map.is_some() })
+        Ok(Segments { urls: segments, mp4: map.is_some(), finished, playlist: base_url.to_string() })
     }
 
-    /// Joining the segments of these playlists would not give a playable file.
-    fn check_supported(content: &str) -> Result<(), FDownlyError> {
+    /// What a live playlist lists now, to be read again later.
+    pub async fn live_page(&self, url: &str, headers: &[(String, String)]) -> Result<LivePage, FDownlyError> {
+        let content = self.fetch_playlist(url, headers).await?;
+        let base = Url::parse(url).map_err(|e| FDownlyError::InvalidUrl(e.to_string()))?;
+        Self::parse_live_page(&content, &base)
+    }
+
+    fn parse_live_page(content: &str, base: &Url) -> Result<LivePage, FDownlyError> {
+        let seconds = |s: &str| s.trim().parse().ok().and_then(|s| Duration::try_from_secs_f64(s).ok());
+        let mut page = LivePage {
+            map: None,
+            segments: Vec::new(),
+            target: Duration::from_secs(4),
+            from_start: false,
+            ended: false,
+        };
+        let mut sequence = 0;
+        let (mut duration, mut discontinuity, mut missing) = (Duration::ZERO, false, false);
+        for line in content.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            if let Some(attrs) = line.strip_prefix("#EXT-X-KEY:") {
+                if Self::parse_attribute(attrs, "METHOD").as_deref() != Some("NONE") {
+                    return Err(FDownlyError::UnsupportedStream("it is encrypted"));
+                }
+            } else if line.starts_with("#EXT-X-BYTERANGE:") {
+                return Err(FDownlyError::UnsupportedStream("its video format is not supported yet"));
+            } else if let Some(attrs) = line.strip_prefix("#EXT-X-MAP:") {
+                let uri = Self::parse_attribute(attrs, "URI").map(|uri| Self::resolve_url(base, &uri));
+                page.map = page.map.or(uri);
+            } else if let Some(n) = line.strip_prefix("#EXT-X-MEDIA-SEQUENCE:") {
+                sequence = n.trim().parse().unwrap_or(0);
+            } else if let Some(n) = line.strip_prefix("#EXT-X-TARGETDURATION:") {
+                page.target = seconds(n).unwrap_or(page.target);
+            } else if let Some(info) = line.strip_prefix("#EXTINF:") {
+                duration = seconds(info.split(',').next().unwrap_or("")).unwrap_or_default();
+            } else if line == "#EXT-X-DISCONTINUITY" {
+                discontinuity = true;
+            } else if line == "#EXT-X-GAP" {
+                missing = true;
+            } else if line == "#EXT-X-PLAYLIST-TYPE:EVENT" {
+                page.from_start = true;
+            } else if line == "#EXT-X-ENDLIST" {
+                page.ended = true;
+            } else if !line.starts_with('#') {
+                let url = Self::resolve_url(base, line);
+                page.segments.push(LiveSegment { sequence, url, duration, discontinuity, missing });
+                (discontinuity, missing) = (false, false);
+                sequence += 1;
+            }
+        }
+        Ok(page)
+    }
+
+    /// Joining the segments of the playlists refused here would not give a
+    /// playable file. Returns whether all segments are listed already.
+    fn check_supported(content: &str) -> Result<bool, FDownlyError> {
         const FORMAT: FDownlyError = FDownlyError::UnsupportedStream("its video format is not supported yet");
         let mut finished = false;
         let mut map = None;
@@ -195,11 +277,7 @@ impl HlsHandler {
                 segments += 1;
             }
         }
-        if finished {
-            Ok(())
-        } else {
-            Err(FDownlyError::UnsupportedStream("it is live, or has not ended yet"))
-        }
+        Ok(finished)
     }
 
     /// Resolve a potentially relative URL against a base URL.
@@ -327,7 +405,12 @@ impl ProtocolHandler for HlsHandler {
             tracks.push(self.segments(audio, headers).await?);
         }
         let extension = if tracks.iter().any(|t| t.mp4) { "mp4" } else { "ts" };
-        Ok(StreamSource { tracks: tracks.into_iter().map(|t| t.urls).collect(), extension })
+        Ok(StreamSource {
+            live: tracks.iter().any(|t| !t.finished),
+            playlists: tracks.iter().map(|t| t.playlist.clone()).collect(),
+            tracks: tracks.into_iter().map(|t| t.urls).collect(),
+            extension,
+        })
     }
 }
 
@@ -404,7 +487,7 @@ segment003.ts
     #[test]
     fn test_parse_media_playlist() {
         let base = Url::parse("https://example.com/stream/720p.m3u8").unwrap();
-        let Segments { urls: segments, mp4 } = HlsHandler::parse_media_playlist(MEDIA_PLAYLIST, &base).unwrap();
+        let Segments { urls: segments, mp4, .. } = HlsHandler::parse_media_playlist(MEDIA_PLAYLIST, &base).unwrap();
 
         assert!(!mp4);
         assert_eq!(segments.len(), 3);
@@ -463,11 +546,27 @@ segment003.ts
         let late = MEDIA_PLAYLIST.replace("segment002.ts", "segment002.ts\n#EXT-X-MAP:URI=\"b.mp4\"");
         assert!(reason(&late).contains("format"));
         assert!(reason(&with("#EXT-X-BYTERANGE:1000@0")).contains("format"));
-        assert!(reason(&MEDIA_PLAYLIST.replace("#EXT-X-ENDLIST", "")).contains("live"));
 
-        assert!(HlsHandler::check_supported(&with("#EXT-X-KEY:METHOD=NONE")).is_ok());
+        assert!(HlsHandler::check_supported(&with("#EXT-X-KEY:METHOD=NONE")).unwrap());
+        assert!(!HlsHandler::check_supported(&MEDIA_PLAYLIST.replace("#EXT-X-ENDLIST", "")).unwrap(), "it is live");
         let vod = MEDIA_PLAYLIST.replace("#EXT-X-ENDLIST", "#EXT-X-PLAYLIST-TYPE:VOD");
-        assert!(HlsHandler::check_supported(&vod).is_ok());
+        assert!(HlsHandler::check_supported(&vod).unwrap());
+    }
+
+    #[test]
+    fn a_live_playlist_numbers_its_segments() {
+        let base = Url::parse("https://a.test/v/x.m3u8").unwrap();
+        let content = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:41\n#EXT-X-MAP:URI=\"i.mp4\"\n\
+            #EXTINF:5.5,live\na.m4s\n#EXT-X-GAP\n#EXTINF:5,\nb.m4s\n#EXT-X-DISCONTINUITY\n#EXTINF:4,\nc.m4s\n\
+            #EXT-X-PART:DURATION=1,URI=\"d.0.m4s\"\n";
+        let page = HlsHandler::parse_live_page(content, &base).unwrap();
+        assert_eq!(page.map.as_deref(), Some("https://a.test/v/i.mp4"));
+        let found: Vec<_> = page.segments.iter().filter(|s| !s.missing).map(|s| (s.sequence, s.url.as_str(), s.discontinuity)).collect();
+        assert_eq!(found, [(41, "https://a.test/v/a.m4s", false), (43, "https://a.test/v/c.m4s", true)]);
+        assert_eq!((page.target, page.segments[0].duration.as_millis()), (Duration::from_secs(6), 5500));
+        assert!(!page.ended && !page.from_start);
+        let encrypted = content.replace("#EXTINF:5,", "#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:5,");
+        assert!(HlsHandler::parse_live_page(&encrypted, &base).is_err());
     }
 
     #[test]

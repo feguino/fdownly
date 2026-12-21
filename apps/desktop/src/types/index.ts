@@ -23,6 +23,8 @@ export interface Download {
   /** Set for BitTorrent downloads; `url` is then the magnet link and
    *  `filename` the torrent's name (a folder for multi-file torrents). */
   torrent?: TorrentInfo | null;
+  /** A live stream: recorded until it ends or is finished by hand. */
+  live?: boolean;
 }
 
 export interface TorrentFile {
@@ -353,6 +355,28 @@ export interface VideoPlaylist {
   site: string;
   title: string;
   entries: PlaylistEntry[];
+}
+
+/** One of the files behind a link (folders.rs in the core). */
+export interface FolderFile {
+  url: string;
+  /** Below the folder, with "/" between names. */
+  path: string;
+  size: number | null;
+  /** The page the size was read from rounds it. */
+  rounded: boolean;
+  checksum: string | null;
+}
+
+export interface FolderListing {
+  title: string;
+  files: FolderFile[];
+  /** It has folders that were not looked into. */
+  subfolders: boolean;
+  /** There are more files than listed. */
+  more: boolean;
+  /** Usually wanted one at a time, like the files of a release. */
+  alternatives: boolean;
 }
 
 export interface SiteHeader {

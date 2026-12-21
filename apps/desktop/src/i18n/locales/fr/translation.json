@@ -1741,5 +1741,32 @@
     "subtitles": "Sous-titres",
     "automatic": "automatiques",
     "asFile": "Télécharger le lien comme fichier"
+  },
+  "folders": {
+    "title": "Télécharger des fichiers",
+    "reading": "Lecture de la liste des fichiers…",
+    "deep": "Inclure les dossiers qu’il contient",
+    "filter": "Filtrer par nom",
+    "noMatch": "Aucun fichier ne correspond",
+    "empty": "Il n’y a aucun fichier ici",
+    "more": "Seuls les {{n}} premiers fichiers sont affichés."
+  },
+  "live": {
+    "recording": "Enregistrement",
+    "finish": "Terminer l’enregistrement",
+    "finishing": "Sauvegarde de l’enregistrement…",
+    "finishFailed": "Impossible de sauvegarder l’enregistrement",
+    "detail": "{{size}} enregistrés",
+    "detailActive": "{{size}} enregistrés · {{speed}}",
+    "hint": "En direct. L’enregistrement dure jusqu’à la fin ou jusqu’à ce que vous choisissiez « Terminer l’enregistrement »."
+  },
+  "player": {
+    "play": "Lire",
+    "loading": "Chargement",
+    "hint": "Téléchargement en cours. Les parties manquantes peuvent prendre un moment.",
+    "elsewhere": "Ouvrir dans un autre lecteur",
+    "elsewhereFailed": "Impossible d’ouvrir un autre lecteur",
+    "unknownFormat": "Ce format ne peut pas être lu ici. Essayez un autre lecteur.",
+    "failed": "La vidéo a cessé de se charger. Réessayez ou utilisez un autre lecteur."
   }
 }

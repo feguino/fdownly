@@ -79,6 +79,8 @@ pub struct SocialVideo {
     pub site: String,
     pub title: String,
     pub formats: Vec<SocialFormat>,
+    /// It is recorded, until it ends or is stopped.
+    pub live: bool,
     /// Headers the media server wants back (TikTok).
     #[serde(skip)]
     pub referrer: Option<String>,
@@ -427,6 +429,9 @@ async fn youtube_ytdlp(
 ) -> Result<SocialVideo, FDownlyError> {
     // id is checked: [A-Za-z0-9_-]{11}
     let j = run_ytdlp(ytdlp, &format!("https://www.youtube.com/watch?v={id}"), &["--no-playlist"], route).await?;
+    if other::is_live(&j) {
+        return other::formats("YouTube", &j);
+    }
     let mut video = youtube_formats(&ytdlp_as_player(&j))?;
     video.formats.extend(other::subtitles(&j));
     Ok(video)
@@ -530,6 +535,7 @@ fn tiktok_from_ytdlp(j: &Value) -> Option<SocialVideo> {
                 .to_string(),
         ),
         cookies: other::cookies_of(best),
+        live: false,
     })
 }
 
@@ -626,7 +632,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
         )));
     }
     if j["videoDetails"]["isLive"] == Value::Bool(true) {
-        return Err(err("YouTube: live streams can't be downloaded"));
+        return Err(err("yt-dlp is needed to record live streams. Install it in Settings → Dependencies."));
     }
     let title = j["videoDetails"]["title"]
         .as_str()
@@ -752,6 +758,7 @@ pub fn youtube_formats(j: &Value) -> Result<SocialVideo, FDownlyError> {
         formats: out,
         referrer: None,
         cookies: None,
+        live: false,
     })
 }
 
@@ -903,6 +910,7 @@ async fn facebook(client: &reqwest::Client, url: &url::Url) -> Result<SocialVide
                 formats,
                 referrer: None,
                 cookies: None,
+                live: false,
             });
         }
     }
@@ -1006,6 +1014,7 @@ async fn tiktok(
         }],
         referrer: Some("https://www.tiktok.com/".into()),
         cookies: token.map(|t| format!("tt_chain_token={t}")),
+        live: false,
     })
 }
 
@@ -1310,6 +1319,7 @@ mod tests {
             }],
             referrer: None,
             cookies: None,
+            live: false,
         };
         let page = "https://www.youtube.com/watch?v=cacheTest01";
         *lookup_slot(page).lock().await = Some((Instant::now(), video));

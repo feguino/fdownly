@@ -20,10 +20,11 @@ This data is kept in FDownly's data folder, or in the `data` folder next to the 
 - **The sites you download from**, and any mirrors you add, to fetch your files.
 - **Other people's computers, for torrents.** See the next section.
 - **Optional video tools** use GitHub release metadata and downloads when you install or update them. Automatic installation and background checks are off by default. You can change both under Settings → Dependencies. Tools such as yt-dlp contact the video site when you request formats, subtitles or a playlist. FDownly gives yt-dlp the link of the page, for the video sites it supports, and no cookies.
+- **The site behind a link you paste** in New Download, to see whether it is a file or a page that lists files. For GitHub releases and Hugging Face pages, their public programming interfaces are asked for the list.
 - **GitHub**, when FDownly checks for a new version. GitHub sees your IP address, as with any website. You can turn off automatic update checks in Settings.
 - **Help links** open in your web browser.
 
-FDownly sends nothing else over the internet.
+FDownly sends nothing else over the internet. While you play an unfinished download, FDownly passes it to the player through an address that only programs on your computer can reach.
 
 ## Torrents
 

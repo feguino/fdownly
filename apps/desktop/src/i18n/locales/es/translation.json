@@ -1741,5 +1741,32 @@
     "subtitles": "Subtítulos",
     "automatic": "automáticos",
     "asFile": "Descargar el enlace como archivo"
+  },
+  "folders": {
+    "title": "Descargar archivos",
+    "reading": "Leyendo la lista de archivos…",
+    "deep": "Incluir las carpetas que contiene",
+    "filter": "Filtrar por nombre",
+    "noMatch": "Ningún archivo coincide",
+    "empty": "Aquí no hay archivos",
+    "more": "Solo se muestran los primeros {{n}} archivos."
+  },
+  "live": {
+    "recording": "Grabando",
+    "finish": "Terminar grabación",
+    "finishing": "Guardando la grabación…",
+    "finishFailed": "No se pudo guardar la grabación",
+    "detail": "{{size}} grabados",
+    "detailActive": "{{size}} grabados · {{speed}}",
+    "hint": "Está en directo. Se graba hasta que termine o elijas «Terminar grabación»."
+  },
+  "player": {
+    "play": "Reproducir",
+    "loading": "Cargando",
+    "hint": "Aún se está descargando. Las partes que faltan pueden tardar un momento.",
+    "elsewhere": "Abrir en otro reproductor",
+    "elsewhereFailed": "No se pudo abrir otro reproductor",
+    "unknownFormat": "Este formato no se puede reproducir aquí. Prueba con otro reproductor.",
+    "failed": "El vídeo dejó de cargarse. Inténtalo de nuevo o usa otro reproductor."
   }
 }

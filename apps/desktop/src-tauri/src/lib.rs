@@ -7,6 +7,7 @@ mod clipboard_watch;
 mod commands;
 mod extensions;
 mod file_actions;
+mod folders;
 mod integration;
 mod keep_awake;
 mod taskbar;
@@ -14,6 +15,7 @@ mod log_forward;
 mod msix;
 mod network;
 mod pairing;
+mod player;
 mod power;
 mod storage_mode;
 mod startup;
@@ -231,6 +233,7 @@ pub fn run() {
             commands::set_mirror_strategy,
             commands::test_mirrors,
             commands::retry_download,
+            commands::finish_recording,
             commands::cancel_download,
             commands::delete_download,
             commands::update_download,
@@ -268,6 +271,11 @@ pub fn run() {
             network::missing_network_adapter,
             commands::get_statistics,
             commands::clear_statistics,
+            folders::is_folder_link,
+            folders::look_up_folder,
+            folders::add_folder,
+            player::play_download,
+            player::play_elsewhere,
             videos::video_link_kind,
             videos::look_up_video,
             videos::add_video,

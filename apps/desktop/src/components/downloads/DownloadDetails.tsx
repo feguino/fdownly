@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   ChevronDown,
   ClipboardCopy,
+  Film,
   FolderOpen,
   FolderSearch,
   Globe,
@@ -18,6 +19,8 @@ import { Input } from "@/components/ui/input";
 import { fileKind } from "./FileTypeTile";
 import { useDownloadStore } from "@/stores/downloads";
 import { useQueueStore, translateQueueName } from "@/stores/queues";
+import { canPlay } from "@/lib/playback";
+import { useUIStore } from "@/stores/ui";
 import { copyFilePath } from "@/lib/download-actions";
 import { cn, formatBytes, formatDuration, formatSpeed } from "@/lib/utils";
 import type { Download } from "@/types";
@@ -98,7 +101,7 @@ export function DownloadDetails({ download: d, primary, onOpenFolder, onShowInFo
   const done = d.status === "completed";
   const kind = t(`downloadItem.details.kinds.${fileKind(d.filename, !!d.torrent)}`);
   const queueName = queue ? translateQueueName(queue.name) : t("downloadItem.unknown");
-  const progressText = t("downloadItem.details.downloadedOf", {
+  const progressText = d.live && !d.size ? formatBytes(d.downloaded) : t("downloadItem.details.downloadedOf", {
     done: formatBytes(d.downloaded),
     total: d.size ? formatBytes(d.size) : "?",
   });
@@ -201,6 +204,7 @@ export function DownloadDetails({ download: d, primary, onOpenFolder, onShowInFo
       {/* Quick actions, and the advanced fold */}
       <div className="flex flex-wrap items-center gap-2">
         {primary && quick(primary.icon, primary.label, primary.onClick, true)}
+        {canPlay(d) && quick(Film, t("player.play"), () => useUIStore.getState().setPlaying(d.id))}
         {done && quick(FolderSearch, t("downloadItem.showInFolder"), onShowInFolder)}
         {!done && d.status !== "failed" && quick(FolderOpen, t("categories.openFolder"), onOpenFolder)}
         {quick(Link, t("downloadItem.details.copyLink"), onCopyUrl)}

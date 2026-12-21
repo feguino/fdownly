@@ -101,8 +101,8 @@ it('translates what the app words in English, and leaves technical text alone', 
   const { page } = await openPage('es');
   expect(page.formatLabel('360p · single file')).toBe('360p · un solo archivo');
   expect(page.formatLabel('1080p · H.264')).toBe('1080p · H.264');
-  expect(page.errorText("Unknown error: YouTube: live streams can't be downloaded")).toBe(
-    'Las transmisiones en directo no se pueden descargar.',
+  expect(page.errorText("Unknown error: YouTube: this live stream has not started yet")).toBe(
+    'Esta transmisión en directo aún no ha empezado.',
   );
   expect(page.errorText('HTTP 403')).toBe('HTTP 403');
 });

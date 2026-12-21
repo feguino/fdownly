@@ -1741,5 +1741,32 @@
     "subtitles": "Subtitles",
     "automatic": "automatic",
     "asFile": "Download the link as a file"
+  },
+  "folders": {
+    "title": "Download files",
+    "reading": "Reading the list of files…",
+    "deep": "Include the folders inside",
+    "filter": "Filter by name",
+    "noMatch": "No file matches",
+    "empty": "There are no files here",
+    "more": "Only the first {{n}} files are listed."
+  },
+  "live": {
+    "recording": "Recording",
+    "finish": "Finish recording",
+    "finishing": "Saving the recording…",
+    "finishFailed": "Couldn’t save the recording",
+    "detail": "{{size}} recorded",
+    "detailActive": "{{size}} recorded · {{speed}}",
+    "hint": "This is live. It is recorded until it ends or you choose “Finish recording”."
+  },
+  "player": {
+    "play": "Play",
+    "loading": "Loading",
+    "hint": "Still downloading. Parts that are not here yet can take a moment.",
+    "elsewhere": "Open in another player",
+    "elsewhereFailed": "Couldn’t open another player",
+    "unknownFormat": "This format can’t be played here. Try another player.",
+    "failed": "The video stopped loading. Try again, or use another player."
   }
 }

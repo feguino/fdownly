@@ -287,6 +287,7 @@ impl DownloadDatabase {
             ("social_audio", "ALTER TABLE downloads ADD COLUMN social_audio TEXT"),
             ("audio_convert", "ALTER TABLE downloads ADD COLUMN audio_convert TEXT"),
             ("social_request", "ALTER TABLE downloads ADD COLUMN social_request TEXT"),
+            ("live", "ALTER TABLE downloads ADD COLUMN live INTEGER NOT NULL DEFAULT 0"),
         ] {
             let exists = || sqlx::query_scalar::<_, i64>(
                 "SELECT count(*) FROM pragma_table_info('downloads') WHERE name = ?",
@@ -467,8 +468,8 @@ impl DownloadDatabase {
                 id, url, final_url, filename, destination, size, downloaded,
                 status, queue_id, category_id, color, error, speed_limit,
                 created_at, completed_at, retry_count, etag, last_modified, supports_range,
-                cookies, referrer, social_audio, audio_convert, social_request
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                cookies, referrer, social_audio, audio_convert, social_request, live
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 url = excluded.url,
                 final_url = excluded.final_url,
@@ -491,7 +492,8 @@ impl DownloadDatabase {
                 referrer = excluded.referrer,
                 social_audio = excluded.social_audio,
                 audio_convert = excluded.audio_convert,
-                social_request = excluded.social_request
+                social_request = excluded.social_request,
+                live = excluded.live
             "#,
         )
         .bind(download.id.to_string())
@@ -518,6 +520,7 @@ impl DownloadDatabase {
         .bind(download.social_audio.as_ref())
         .bind(download.audio_convert.as_ref())
         .bind(download.social_request.as_ref().and_then(|r| serde_json::to_string(r).ok()))
+        .bind(download.live)
         .execute(&mut *tx)
         .await?;
         
@@ -1116,6 +1119,7 @@ fn row_to_download(row: sqlx::sqlite::SqliteRow, segments: Vec<Segment>) -> Resu
         social_audio: row.get("social_audio"),
         audio_convert: row.get("audio_convert"),
         social_request: row.get::<Option<String>, _>("social_request").and_then(|s| serde_json::from_str(&s).ok()),
+        live: row.get("live"),
         referrer: row.try_get("referrer").ok().flatten(),
         checksum: row
             .try_get::<Option<String>, _>("checksum")

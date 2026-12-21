@@ -51,6 +51,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "framer-motion": "^11.11.17",
+    "hls.js": "^1.7.5",
     "i18next": "^26.3.2",
     "react": "19.1.5",
     "react-dom": "19.1.5",

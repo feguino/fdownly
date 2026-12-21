@@ -36,6 +36,16 @@ pub struct StreamSource {
     pub tracks: Vec<Vec<String>>,
     /// What the finished file is, without the dot.
     pub extension: &'static str,
+    /// The (HLS) playlist of each track.
+    pub playlists: Vec<String>,
+    /// More segments are still to come: it can only be recorded.
+    pub live: bool,
+}
+
+impl StreamSource {
+    pub fn finished(tracks: Vec<Vec<String>>, extension: &'static str) -> Self {
+        Self { tracks, extension, playlists: Vec::new(), live: false }
+    }
 }
 
 /// Trait for protocol-specific media handlers.
@@ -133,7 +143,7 @@ impl MediaResolver {
 
         match media.protocol {
             MediaProtocol::Direct => {
-                Ok(StreamSource { tracks: vec![vec![variant.url.clone()]], extension: "mp4" })
+                Ok(StreamSource::finished(vec![vec![variant.url.clone()]], "mp4"))
             }
             MediaProtocol::Hls => {
                 let handler = hls::HlsHandler::new(self.http_client.clone());
@@ -147,7 +157,7 @@ impl MediaResolver {
     }
 
     /// Build HTTP headers from media metadata (cookies, referrer).
-    fn build_headers(&self, media: &DetectedMedia) -> Vec<(String, String)> {
+    pub(crate) fn build_headers(&self, media: &DetectedMedia) -> Vec<(String, String)> {
         let mut headers = Vec::new();
         if let Some(ref cookies) = media.cookies {
             headers.push(("Cookie".to_string(), cookies.clone()));

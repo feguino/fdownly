@@ -1,5 +1,8 @@
 import { FolderOpen, Pause, Play, RefreshCw, Stop, type AppIcon } from "@/components/ui/icons";
 import {
+  canFinishRecording,
+  finishRecording,
+  isRecording,
   wantsToShare,
   openDownloadFolder,
   pauseDownload,
@@ -19,6 +22,7 @@ export interface PrimaryAction {
 /** The one action a row or card offers for its state (pause, resume, retry, open, stop sharing). */
 export function primaryActionOf(d: Download): PrimaryAction | null {
   if (wantsToShare(d)) return { Icon: Stop, labelKey: "torrent.stopSeeding", run: () => void stopSeeding(d) };
+  if (isRecording(d) && canFinishRecording(d)) return { Icon: Stop, labelKey: "live.finish", run: () => void finishRecording(d) };
   switch (primaryActionFor(d)) {
     case "pause":
       return { Icon: Pause, labelKey: "common.pause", run: () => void pauseDownload(d) };

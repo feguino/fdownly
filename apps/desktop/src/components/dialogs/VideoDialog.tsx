@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { open as openFolder } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import { Film, Folder, Loader2, XCircle } from "@/components/ui/icons";
+import { Film, Loader2, Radio, XCircle } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { DEFAULT_QUEUE_ID, PlaceFields } from "@/components/dialogs/PlaceFields";
 import { getDefaultBasePath } from "@/lib/download-path";
 import { ingestPastedUrls } from "@/lib/url-intake";
 import { formatBytes } from "@/lib/utils";
@@ -26,16 +25,16 @@ import {
   type Installing,
 } from "@/lib/videos";
 import { useDownloadStore } from "@/stores/downloads";
-import { translateQueueName, useQueuesArray, useQueueStore } from "@/stores/queues";
+import { useQueueStore } from "@/stores/queues";
 import { useUIStore } from "@/stores/ui";
 import type { VideoFormat, VideoPlaylist } from "@/types";
-
-const DEFAULT_QUEUE_ID = "00000000-0000-0000-0000-000000000000";
 
 interface Video {
   site: string;
   title: string;
   formats: VideoFormat[];
+  /** On air now: it is recorded. */
+  live: boolean;
 }
 
 /**
@@ -47,7 +46,6 @@ export function VideoDialog() {
   const { t, i18n } = useTranslation();
   const request = useUIStore((s) => s.videoRequest);
   const closeVideo = useUIStore((s) => s.closeVideo);
-  const queues = useQueuesArray();
   const selectedQueueId = useQueueStore((s) => s.selectedQueueId);
   const setFilter = useDownloadStore((s) => s.setFilter);
 
@@ -133,15 +131,6 @@ export function VideoDialog() {
       else next.delete(id);
       return next;
     });
-
-  const browse = async () => {
-    try {
-      const dir = await openFolder({ directory: true, multiple: false, defaultPath: destination || undefined });
-      if (typeof dir === "string") setDestination(dir);
-    } catch {
-      toast.error(t("toasts.dirPickerFailed"));
-    }
-  };
 
   const ready = !!destination && !!quality && !adding && (playlist ? selected.size > 0 : !!video);
 
@@ -248,6 +237,12 @@ export function VideoDialog() {
 
           {(video || playlist) && (
             <>
+              {video?.live && (
+                <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <Radio className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                  {t("live.hint")}
+                </p>
+              )}
               <div className="space-y-1.5">
                 <Label id="video-quality" className="text-xs font-medium text-muted-foreground">{t("videos.quality")}</Label>
                 <Select dir={i18n.dir()} value={quality} onValueChange={setQuality} disabled={adding}>
@@ -329,30 +324,7 @@ export function VideoDialog() {
                 </fieldset>
               )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="video-destination" className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <Folder className="h-3.5 w-3.5" />
-                  {t("newDownload.saveTo")}
-                </Label>
-                <div className="flex gap-2">
-                  <Input id="video-destination" value={destination} onChange={(e) => setDestination(e.target.value)} />
-                  <Button variant="outline" onClick={() => void browse()}>{t("newDownload.browse")}</Button>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label id="video-queue" className="text-xs font-medium text-muted-foreground">{t("newDownload.queue")}</Label>
-                <Select dir={i18n.dir()} value={queueId} onValueChange={setQueueId}>
-                  <SelectTrigger aria-labelledby="video-queue">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {queues.map((q) => (
-                      <SelectItem key={q.id} value={q.id}>{translateQueueName(q.name)}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <PlaceFields id="video" destination={destination} onDestination={setDestination} queueId={queueId} onQueue={setQueueId} />
             </>
           )}
         </div>

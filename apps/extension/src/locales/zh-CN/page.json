@@ -40,7 +40,7 @@
     "unknown": "未知错误",
     "notRunning": "FDownly 未运行",
     "noVideo": "未找到可下载的视频。它可能是私密的、已删除或需要登录。",
-    "live": "无法下载直播。",
+    "notStarted": "此直播尚未开始。",
     "qualityGone": "该画质已不可用。请重新打开菜单。",
     "tooSlow": "网站响应超时。请重试。",
     "needsTool": "此网站需要 yt-dlp。请在 FDownly 中安装：设置 ▸ 依赖工具。"

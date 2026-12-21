@@ -6,7 +6,7 @@
 import type { TFunction } from "i18next";
 import type { Download } from "@/types";
 import { formatBytes, formatDuration, formatSpeed } from "@/lib/utils";
-import { isSeeding, isWaitingToShare } from "@/lib/download-actions";
+import { isRecording, isSeeding, isWaitingToShare } from "@/lib/download-actions";
 
 type Live = Download & { speed?: number; eta?: number | null };
 
@@ -46,6 +46,7 @@ export function statusTone(d: Download): string {
 export function statusText(d: Download, t: TFunction, seedRatio: number): string {
   if (isSeeding(d)) return t("workspace.seedingTo", { ratio: seedRatio.toFixed(1) });
   if (isWaitingToShare(d)) return t("workspace.waitingToShare");
+  if (isRecording(d)) return t("live.recording");
   return t(`status.${d.status}`);
 }
 
@@ -63,6 +64,11 @@ export function detailSentence(d: Live, t: TFunction, seedRatio: number): string
   if (d.status === "failed") return d.error ?? t("status.failed");
   if (d.status === "completed") return t("workspace.detailSaved", { size: formatBytes(total), path: folderName(d.destination) });
   const done = formatBytes(d.downloaded);
+  if (d.live) {
+    return d.status === "downloading" && d.speed
+      ? t("live.detailActive", { size: done, speed: formatSpeed(d.speed) })
+      : t("live.detail", { size: done });
+  }
   const totalText = d.size ? formatBytes(d.size) : "?";
   if (d.status === "downloading" && d.speed && d.eta) {
     return t("workspace.detailActive", { done, total: totalText, speed: formatSpeed(d.speed), eta: formatDuration(d.eta) });

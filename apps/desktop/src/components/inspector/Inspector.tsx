@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useTranslation } from "react-i18next";
-import { Pin, Copy, ExternalLink, Folder, FolderOpen, FolderPlus, FolderInput, PanelRight, X } from "@/components/ui/icons";
+import { Pin, Copy, ExternalLink, Film, Folder, FolderOpen, FolderPlus, FolderInput, PanelRight, X } from "@/components/ui/icons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useDownloadStore } from "@/stores/downloads";
@@ -19,9 +19,11 @@ import { MirrorsTab } from "./MirrorsTab";
 import { TorrentTab } from "./TorrentTab";
 import { ActivityTab } from "./ActivityTab";
 import { useExtractionStore } from "@/stores/extraction";
-import { copyDownloadUrl, openDownloadFolder, openDownloadedFile } from "@/lib/download-actions";
+import { copyDownloadUrl, isRecording, openDownloadFolder, openDownloadedFile } from "@/lib/download-actions";
 import { folderName, statusText, statusTone, detailSentence, progressPct } from "@/lib/download-view";
 import { progressTone } from "@/lib/progress-tone";
+import { canPlay } from "@/lib/playback";
+import { useUIStore } from "@/stores/ui";
 import { cn, formatBytes } from "@/lib/utils";
 import type { DetailedDownload } from "@/components/downloads/detailed/DetailedCells";
 import { DEFAULT_TORRENT_SETTINGS, type Package } from "@/types";
@@ -116,8 +118,12 @@ function DownloadHeader({ download: d }: { download: DetailedDownload }) {
       <div>
         <div className="h-1.5 overflow-hidden rounded-full bg-track">
           <div
-            className={cn("h-full rounded-full transition-[width] duration-300", progressTone(d.status))}
-            style={{ width: `${pct ?? (d.status === "completed" ? 100 : 0)}%` }}
+            className={cn(
+              "h-full rounded-full",
+              progressTone(d.status),
+              isRecording(d) ? "animate-[indeterminate_1.5s_ease-in-out_infinite]" : "transition-[width] duration-300"
+            )}
+            style={{ width: `${pct ?? 0}%` }}
           />
         </div>
         {(d.status !== "completed" || d.torrent) && <p
@@ -139,6 +145,12 @@ function DownloadHeader({ download: d }: { download: DetailedDownload }) {
           <Button size="sm" variant={d.status === "completed" ? "outline" : "default"} className="h-8" onClick={primary.run}>
             <primary.Icon className="me-1.5 h-3.5 w-3.5" />
             {t(primary.labelKey)}
+          </Button>
+        )}
+        {canPlay(d) && (
+          <Button size="sm" variant="outline" className="h-8" onClick={() => useUIStore.getState().setPlaying(d.id)}>
+            <Film className="me-1.5 h-3.5 w-3.5" />
+            {t("player.play")}
           </Button>
         )}
         <Button

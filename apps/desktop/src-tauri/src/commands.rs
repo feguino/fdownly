@@ -306,6 +306,15 @@ pub async fn retry_download(state: State<'_, AppState>, id: String) -> Result<()
         .await
 }
 
+/// Stop recording a live stream and keep the file.
+#[tauri::command]
+pub async fn finish_recording(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let uuid = Uuid::parse_str(&id).map_err(|e| e.to_string())?;
+    state
+        .with_core_async(|core| async move { core.finish_recording(uuid).await })
+        .await
+}
+
 #[tauri::command]
 pub async fn cancel_download(state: State<'_, AppState>, id: String) -> Result<(), String> {
     let uuid = Uuid::parse_str(&id).map_err(|e| e.to_string())?;

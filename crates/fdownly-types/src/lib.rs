@@ -50,6 +50,9 @@ pub struct Download {
     /// media links are looked up when the download starts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub social_request: Option<VideoRequest>,
+    /// A live stream, recorded until it ends or is stopped.
+    #[serde(default)]
+    pub live: bool,
     /// Expected hash and the result of checking it (DL-004). `None`: no
     /// hash was given, shown as "Not checked".
     #[serde(default)]
@@ -350,6 +353,7 @@ impl Download {
             social_audio: None,
             audio_convert: None,
             social_request: None,
+            live: false,
             checksum: None,
             torrent: None,
         }

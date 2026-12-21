@@ -42,7 +42,7 @@
     "unknown": "Erreur inconnue",
     "notRunning": "FDownly n’est pas lancé",
     "noVideo": "Aucune vidéo téléchargeable trouvée. Elle est peut-être privée, supprimée ou réservée aux utilisateurs connectés.",
-    "live": "Les diffusions en direct ne peuvent pas être téléchargées.",
+    "notStarted": "Cette diffusion en direct n’a pas encore commencé.",
     "qualityGone": "Cette qualité n’est plus proposée. Rouvrez le menu.",
     "tooSlow": "Le site a mis trop de temps à répondre. Réessayez.",
     "needsTool": "Ce site nécessite yt-dlp. Installez-le dans FDownly : Paramètres ▸ Dépendances."

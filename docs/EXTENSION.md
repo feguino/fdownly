@@ -318,7 +318,7 @@ downloads are sent without cookies.
 
 ## Public video downloads
 
-Pair the extension with FDownly and open a public YouTube video or Short, Facebook video or reel, TikTok video, or a video page on Vimeo, X, Instagram, Twitch (recordings and clips), Streamable, Rumble, Bilibili or TED. Select **Download this video** next to the player, then choose a quality or subtitles. FDownly saves the file in the default download folder. For a video opened from a YouTube playlist, **Whole playlist** opens the playlist in FDownly, where you choose its videos. Only download media you have permission to save.
+Pair the extension with FDownly and open a public YouTube video or Short, Facebook video or reel, TikTok video, or a video page on Vimeo, X, Instagram, Twitch (channels that are live, recordings and clips), Streamable, Rumble, Bilibili or TED. Select **Download this video** next to the player, then choose a quality or subtitles. FDownly saves the file in the default download folder. For a video opened from a YouTube playlist, **Whole playlist** opens the playlist in FDownly, where you choose its videos. Only download media you have permission to save.
 
 The extension sends the page URL and quality selection to the desktop app. It does not send browser cookies for this feature. Private and login-only videos are unsupported. An excluded site or disabled extension hides the button.
 

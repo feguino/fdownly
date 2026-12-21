@@ -8,6 +8,7 @@ import { DetailedCell, type DetailedDownload } from "./DetailedCells";
 import { DetailedRowMenu } from "./DetailedRowMenu";
 import { MENU_COLUMN_WIDTH } from "./DetailedHeader";
 import type { Download } from "@/types";
+import { isRecording } from "@/lib/download-actions";
 import { MoreVertical } from "@/components/ui/icons";
 import { openRowMenu, primaryActionOf } from "@/components/downloads/primary-action";
 
@@ -82,7 +83,7 @@ export const DetailedRow = memo(function DetailedRow({
   // One concise label for screen readers: name, status, progress (design.md §15).
   const pct =
     download.status === "completed" ? 100 : download.size ? Math.floor((download.downloaded / download.size) * 100) : null;
-  const rowLabel = [download.filename, t(`status.${download.status}`), pct === null ? null : `${pct}%`]
+  const rowLabel = [download.filename, t(isRecording(download) ? "live.recording" : `status.${download.status}`), pct === null ? null : `${pct}%`]
     .filter(Boolean)
     .join(", ");
   return (

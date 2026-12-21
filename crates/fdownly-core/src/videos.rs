@@ -130,13 +130,13 @@ impl FDownlyCore {
         Ok(added)
     }
 
-    fn start_soon(&self, ids: Vec<Uuid>) {
+    pub(crate) fn start_soon(&self, ids: Vec<Uuid>) {
         let core = self.clone();
         tokio::spawn(async move {
             for id in ids {
                 // One after another: those without a free slot wait in this order.
                 if let Err(e) = core.resume_download(id).await {
-                    tracing::warn!("Failed to start video {id}: {e}");
+                    tracing::warn!("Failed to start download {id}: {e}");
                     // Nobody waits for this answer: show it on the download.
                     let _ = core.update_download_status(id, DownloadStatus::Failed, Some(e.to_string())).await;
                 }
@@ -188,7 +188,7 @@ impl FDownlyCore {
         download.size = None;
     }
 
-    async fn save_video(&self, d: &Download, stream: Option<StreamChoice>) -> Result<(), FDownlyError> {
+    pub(crate) async fn save_video(&self, d: &Download, stream: Option<StreamChoice>) -> Result<(), FDownlyError> {
         let db = self.download_manager.db();
         db.upsert_download(d).await?;
         if let Some(choice) = stream {
@@ -197,22 +197,8 @@ impl FDownlyCore {
         Ok(())
     }
 
-    /// Point the download at the chosen format. Returns the quality to take
-    /// when that is a stream.
-    async fn use_format(
-        &self,
-        d: &mut Download,
-        video: &SocialVideo,
-        format: &SocialFormat,
-    ) -> Result<Option<StreamChoice>, FDownlyError> {
-        d.url = format.video_url.clone();
-        d.social_audio = format.audio_url.clone();
-        d.audio_convert = format.convert.clone();
-        d.referrer = video.referrer.clone();
-        // Subtitles are public files; what the video's server set is not for theirs.
-        d.cookies = video.cookies.clone().filter(|_| !format.is_subtitle());
-        let Some(height) = format.stream_height else { return Ok(None) };
-        let media = DetectedMedia {
+    pub(crate) fn stream_of(d: &Download) -> DetectedMedia {
+        DetectedMedia {
             id: d.id.to_string(),
             page_url: String::new(),
             page_title: None,
@@ -225,7 +211,26 @@ impl FDownlyCore {
             thumbnail: None,
             cookies: d.cookies.clone(),
             referrer: d.referrer.clone(),
-        };
+        }
+    }
+
+    /// Point the download at the chosen format. Returns the quality to take
+    /// when that is a stream.
+    pub(crate) async fn use_format(
+        &self,
+        d: &mut Download,
+        video: &SocialVideo,
+        format: &SocialFormat,
+    ) -> Result<Option<StreamChoice>, FDownlyError> {
+        d.url = format.video_url.clone();
+        d.social_audio = format.audio_url.clone();
+        d.audio_convert = format.convert.clone();
+        d.referrer = video.referrer.clone();
+        d.live = video.live && format.stream_height.is_some();
+        // Subtitles are public files; what the video's server set is not for theirs.
+        d.cookies = video.cookies.clone().filter(|_| !format.is_subtitle());
+        let Some(height) = format.stream_height else { return Ok(None) };
+        let media = Self::stream_of(d);
         let client = self.download_manager.client()?.for_site(&d.url);
         let variants = crate::media::MediaResolver::new(client).resolve(&media).await?;
         let variant = nearest(&variants, height)
@@ -279,6 +284,7 @@ mod tests {
             ],
             referrer: None,
             cookies: Some("a=b".into()),
+            live: false,
         }
     }
 

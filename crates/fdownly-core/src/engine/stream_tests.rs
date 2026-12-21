@@ -47,15 +47,21 @@ fn page(path: &str) -> Option<String> {
     })
 }
 
+type Requests = Arc<Mutex<Vec<(String, bool)>>>;
+
 /// Address of the site, and whether each request carried the page as Referer.
-async fn site() -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+async fn site() -> (String, Requests) {
+    serve(page).await
+}
+
+async fn serve(page: impl Fn(&str) -> Option<String> + Clone + Send + 'static) -> (String, Requests) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
-    let log: Arc<Mutex<Vec<(String, bool)>>> = Default::default();
+    let log: Requests = Default::default();
     let requests = log.clone();
     tokio::spawn(async move {
         while let Ok((mut stream, _)) = listener.accept().await {
-            let log = log.clone();
+            let (log, page) = (log.clone(), page.clone());
             tokio::spawn(async move {
                 let mut head = Vec::new();
                 while !head.ends_with(b"\r\n\r\n") {
@@ -341,4 +347,120 @@ async fn converted_video_does_not_overwrite() {
     std::fs::write(d.destination.join("clip.mp4"), "mine").unwrap();
     assert_eq!(name("out.mp4").await, "clip (1).mp4");
     assert_eq!(name("track_0.ts").await, "clip.ts");
+}
+
+/// A live stream of which every reading shows one more segment. It lists the
+/// last five, and ends after `length` of them.
+#[derive(Clone)]
+struct Live {
+    shown: Arc<std::sync::atomic::AtomicUsize>,
+    length: usize,
+    gone: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Live {
+    fn new(length: usize) -> Self {
+        // Adding it reads the playlist twice before the recording does.
+        Self { shown: Arc::new(2.into()), length, gone: Default::default() }
+    }
+
+    async fn site(&self) -> String {
+        let live = self.clone();
+        serve(move |path| {
+            use std::sync::atomic::Ordering::Relaxed;
+            if path != "/live.m3u8" {
+                return path.strip_prefix("/s")?.strip_suffix(".ts").map(|n| format!("[{n}]"));
+            }
+            if live.gone.load(Relaxed) {
+                return None;
+            }
+            let shown = (live.shown.fetch_add(1, Relaxed) + 1).min(live.length);
+            let first = shown.saturating_sub(5);
+            let list: String = (first..shown).map(|i| format!("#EXTINF:0.1,\ns{i}.ts\n")).collect();
+            let end = if shown == live.length { "#EXT-X-ENDLIST\n" } else { "" };
+            Some(format!("#EXTM3U\n#EXT-X-TARGETDURATION:0\n#EXT-X-MEDIA-SEQUENCE:{first}\n{list}{end}"))
+        })
+        .await
+        .0 + "/live.m3u8"
+    }
+}
+
+fn segments(range: std::ops::Range<usize>) -> String {
+    range.map(|i| format!("[{i}]")).collect()
+}
+
+fn recorded(d: &Download) -> String {
+    let dir = d.destination.join(format!(".dlman_hls_{}", d.id));
+    std::fs::read_to_string(dir.join("rec_0.ts")).unwrap_or_default()
+}
+
+async fn until(what: impl Fn() -> bool) {
+    for _ in 0..400 {
+        if what() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("did not happen");
+}
+
+#[tokio::test]
+async fn a_live_stream_is_recorded_until_it_ends() {
+    let url = Live::new(9).site().await;
+    let t = TestCore::new().await;
+    let d = t.start(url, None).await.unwrap();
+    assert!(d.live);
+    until(|| recorded(&d).contains("[5]")).await;
+    // Paused, but not for so long that something is missing.
+    t.core.pause_download(d.id).await.unwrap();
+    assert!(t.core.get_download(d.id).await.unwrap().live);
+    t.core.resume_download(d.id).await.unwrap();
+    assert_eq!(t.finished(d.id).await, segments(0..9));
+}
+
+#[tokio::test]
+async fn a_recording_is_stopped_and_kept() {
+    let url = Live::new(1000).site().await;
+    let t = TestCore::new().await;
+    let d = t.start(url, None).await.unwrap();
+    until(|| recorded(&d).contains("[6]")).await;
+    t.core.finish_recording(d.id).await.unwrap();
+    let file = t.finished(d.id).await;
+    assert!(file.starts_with(&segments(0..7)), "{file}");
+    assert_eq!(std::fs::read_dir(&d.destination).unwrap().count(), 1, "left files behind");
+    assert!(t.core.finish_recording(d.id).await.is_err());
+}
+
+/// Also when it is not running: kept by the user, or because the stream was
+/// over when it was to go on.
+#[tokio::test]
+async fn a_paused_recording_is_kept() {
+    let live = Live::new(1000);
+    let url = live.site().await;
+    let t = TestCore::new().await;
+    let mut both = Vec::new();
+    for _ in 0..2 {
+        let d = t.start(url.clone(), None).await.unwrap();
+        until(|| !recorded(&d).is_empty()).await;
+        t.core.pause_download(d.id).await.unwrap();
+        both.push(d);
+    }
+    live.gone.store(true, std::sync::atomic::Ordering::Relaxed);
+    t.core.finish_recording(both[0].id).await.unwrap();
+    t.core.resume_download(both[1].id).await.unwrap();
+    for d in both {
+        assert!(t.finished(d.id).await.starts_with('['));
+    }
+}
+
+/// A stream that just stops, without saying so.
+#[tokio::test]
+async fn a_stream_that_vanishes_is_kept() {
+    let live = Live::new(1000);
+    let url = live.site().await;
+    let t = TestCore::new().await;
+    let d = t.start(url, None).await.unwrap();
+    until(|| recorded(&d).contains("[5]")).await;
+    live.gone.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(t.finished(d.id).await.starts_with(&segments(0..6)));
 }

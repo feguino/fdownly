@@ -26,7 +26,11 @@ interface UIState {
   showStatisticsDialog: boolean;
   /** A video or playlist link to show in VideoDialog; null = closed. */
   videoRequest: VideoRequest | null;
-  /** A video link the user wants to download as an ordinary file instead. */
+  /** A page of files to show in FolderDialog; null = closed. */
+  folderRequest: { url: string; nonce: number } | null;
+  /** The download shown in PlayerDialog; null = closed. */
+  playing: string | null;
+  /** A video or folder link the user wants to download as an ordinary file instead. */
   plainUrl: string | null;
   /** A magnet link or .torrent file to show in AddTorrentDialog; null = closed. */
   torrentRequest: TorrentRequest | null;
@@ -67,6 +71,9 @@ interface UIState {
   setShowStatisticsDialog: (open: boolean) => void;
   openVideo: (request: Omit<VideoRequest, "nonce">) => void;
   closeVideo: () => void;
+  openFolder: (url: string) => void;
+  closeFolder: () => void;
+  setPlaying: (id: string | null) => void;
   setPlainUrl: (url: string | null) => void;
   openTorrent: (source: { magnet?: string; filePath?: string }) => void;
   closeTorrent: () => void;
@@ -138,6 +145,8 @@ export const useUIStore = create<UIState>((set) => ({
   showAboutDialog: false,
   showStatisticsDialog: false,
   videoRequest: null,
+  folderRequest: null,
+  playing: null,
   plainUrl: null,
   torrentRequest: null,
   torrentQueue: [],
@@ -169,6 +178,9 @@ export const useUIStore = create<UIState>((set) => ({
   openVideo: (request) =>
     set({ videoRequest: { ...request, nonce: Date.now() }, showNewDownloadDialog: false }),
   closeVideo: () => set({ videoRequest: null }),
+  openFolder: (url) => set({ folderRequest: { url, nonce: Date.now() }, showNewDownloadDialog: false }),
+  closeFolder: () => set({ folderRequest: null }),
+  setPlaying: (playing) => set({ playing }),
   setPlainUrl: (plainUrl) => set({ plainUrl }),
   openTorrent: (source) =>
     set((state) =>

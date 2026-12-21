@@ -12,6 +12,7 @@ import { forwardRef } from "react";
 import { HugeiconsIcon, type HugeiconsProps, type IconSvgElement } from "@hugeicons/react";
 import {
   PinIcon,
+  LiveStreaming01Icon,
   Activity01Icon,
   Add01Icon,
   AddSquareIcon,
@@ -309,6 +310,7 @@ export const FileType = make(File01Icon, "FileType");
 export const FileUp = make(FileUploadIcon, "FileUp");
 export const FileVideo = make(Video01Icon, "FileVideo");
 export const FileZip = make(FileZipIcon, "FileZip");
+export const Radio = make(LiveStreaming01Icon, "Radio");
 export const Film = make(Video01Icon, "Film");
 export const FolderMinus = make(FolderRemoveIcon, "FolderMinus");
 export const FolderSearch = make(FolderSearchIcon, "FolderSearch");

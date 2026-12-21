@@ -15,6 +15,11 @@ const PAGES: Array<[host: RegExp, path: RegExp]> = [
   [/(^|\.)instagram\.com$/i, /^\/(?:[\w.]+\/)?(?:reels?|p|tv)\/[\w-]+/],
   [/(^|\.)clips\.twitch\.tv$/i, /^\/[\w-]+/],
   [/(^|\.)twitch\.tv$/i, /^\/(?:videos\/\d+|[^/]+\/(?:clip\/[\w-]+|videos?\/\d+))/],
+  // A channel's page shows its live stream.
+  [
+    /(^|\.)twitch\.tv$/i,
+    /^\/(?!(?:directory|downloads|drops|inventory|jobs|login|search|settings|store|subscriptions)\/?$)\w{3,}(?=\/?$)/i,
+  ],
   [/(^|\.)streamable\.com$/i, /^\/\w{5,}\/?$/],
   [/(^|\.)rumble\.com$/i, /^\/v[^/]+\.html$/],
   [/(^|\.)bilibili\.com$/i, /^\/video\/\w+/],
@@ -23,8 +28,9 @@ const PAGES: Array<[host: RegExp, path: RegExp]> = [
 
 /** The page link of a video, without tracking parts; null for any other page. */
 function pageLink({ hostname, pathname, origin, searchParams }: URL): string | null {
-  const page = PAGES.find(([host]) => host.test(hostname));
-  const path = page && pathname.match(page[1])?.[0];
+  const path = PAGES.filter(([host]) => host.test(hostname))
+    .map(([, page]) => pathname.match(page)?.[0])
+    .find(Boolean);
   if (!path) return null;
   // One link can hold several parts on Bilibili.
   const part = /bilibili/i.test(hostname) && searchParams.get('p');

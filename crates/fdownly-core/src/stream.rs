@@ -7,7 +7,7 @@
 
 use crate::media::StreamSource;
 use crate::{engine, is_streaming_url, FDownlyCore, FDownlyError, DownloadTarget};
-use fdownly_types::{CoreEvent, Download};
+use fdownly_types::{CoreEvent, Download, DownloadStatus};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
+use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 use uuid::Uuid;
 
@@ -57,11 +58,31 @@ pub(crate) async fn check_tools(source: &StreamSource) -> Result<(), FDownlyErro
     ))
 }
 
-/// Copy the tracks into one file of the kind `output` is named after.
-async fn remux(tracks: &[PathBuf], output: &Path) -> Result<(), String> {
+/// How the clocks of a recording's two tracks relate.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Clock {
+    /// Both files carry the clock of the stream.
+    Shared,
+    /// The sound has none in its file (a list of files for ffmpeg): it starts
+    /// at this moment, in seconds, of the other's.
+    SoundAt(f64),
+    /// Nothing is known: both start at the same moment.
+    Unknown,
+}
+
+/// Copy the tracks into one file of the kind `output` is named after. `live`
+/// is for recordings.
+async fn remux(tracks: &[PathBuf], output: &Path, live: Option<Clock>) -> Result<(), String> {
     let mut command = ffmpeg().ok_or("FFmpeg is missing")?;
     command.arg("-y");
-    for track in tracks {
+    if tracks.len() == 2 && matches!(live, Some(Clock::Shared | Clock::SoundAt(_))) {
+        // They need not start at the same moment: keep to their common clock.
+        command.arg("-copyts");
+    }
+    for (n, track) in tracks.iter().enumerate() {
+        if let (1, Some(Clock::SoundAt(start))) = (n, live) {
+            command.args(["-itsoffset", &format!("{start:.6}"), "-f", "concat", "-safe", "0"]);
+        }
         command.arg("-i").arg(track);
     }
     if tracks.len() == 2 {
@@ -69,6 +90,10 @@ async fn remux(tracks: &[PathBuf], output: &Path) -> Result<(), String> {
         command.args(["-map", "0:v:0", "-map", "1:a:0"]);
     }
     command.args(["-c", "copy"]);
+    if live.is_some() {
+        // The clock of a live stream started long before the recording.
+        command.args(["-avoid_negative_ts", "make_zero"]);
+    }
     if output.extension().is_some_and(|e| e == "mp4") {
         command.args(["-movflags", "+faststart"]);
     }
@@ -79,19 +104,48 @@ async fn remux(tracks: &[PathBuf], output: &Path) -> Result<(), String> {
     }
 }
 
+/// Make one playable file of the tracks in `dir`.
+pub(crate) async fn join(mut tracks: Vec<PathBuf>, dir: &Path, live: Option<Clock>) -> Result<PathBuf, FDownlyError> {
+    let extension = tracks[0].extension().and_then(|e| e.to_str()).unwrap_or("mp4").to_string();
+    // Segments of fragmented MP4 make a good file as they are, but for a live
+    // stream's clock.
+    if tracks.len() == 1 && extension != "ts" && live.is_none() {
+        return Ok(tracks.remove(0));
+    }
+    let output = dir.join(format!("out.{}", if extension == "ts" { "mp4" } else { extension.as_str() }));
+    match remux(&tracks, &output, live).await {
+        Ok(()) => Ok(output),
+        // Plays as it is, only less widely.
+        Err(e) if tracks.len() == 1 => {
+            debug!("{e}; keeping the .{extension} file");
+            Ok(tracks.remove(0))
+        }
+        Err(e) => Err(FDownlyError::InvalidOperation(format!("Could not join video and sound: {e}"))),
+    }
+}
+
+/// A stream being fetched.
+pub(crate) struct StreamTask {
+    pub abort: tokio::task::AbortHandle,
+    /// Ends a recording, keeping what there is.
+    pub stop: CancellationToken,
+}
+
 /// What the segments of one download share.
 pub(crate) struct StreamFetch {
-    core: FDownlyCore,
-    id: Uuid,
-    client: engine::SiteClient,
+    pub(crate) core: FDownlyCore,
+    pub(crate) id: Uuid,
+    pub(crate) client: engine::SiteClient,
     /// Browser cookies and the URL they were read for: sent only to
     /// segments on that same origin, never to other CDN hosts.
     cookies: Option<(String, String)>,
     referrer: Option<String>,
-    progress: Progress,
+    pub(crate) progress: Progress,
 }
 
-struct Progress {
+pub(crate) struct Progress {
+    /// A live stream has no size to expect.
+    live: bool,
     start: Instant,
     /// Bytes on disk, those from before this start included.
     bytes: AtomicU64,
@@ -105,7 +159,7 @@ struct Progress {
 
 impl Progress {
     /// A segment that was already there.
-    fn have(&self, segment: usize, bytes: u64) {
+    pub(crate) fn have(&self, segment: usize, bytes: u64) {
         self.bytes.fetch_add(bytes, Ordering::Relaxed);
         self.sizes.lock().insert(segment, bytes);
     }
@@ -118,8 +172,10 @@ impl StreamFetch {
         client: engine::SiteClient,
         cookies: Option<(String, String)>,
         referrer: Option<String>,
+        live: bool,
     ) -> Self {
         let progress = Progress {
+            live,
             start: Instant::now(),
             bytes: AtomicU64::new(0),
             received: AtomicU64::new(0),
@@ -133,22 +189,8 @@ impl StreamFetch {
     /// Download `source` into `dir`. Returns the finished file in there.
     pub async fn run(self, source: &StreamSource, dir: &Path) -> Result<PathBuf, FDownlyError> {
         tokio::fs::create_dir_all(dir).await?;
-        let mut tracks = Arc::new(self).fetch_tracks(source, dir).await?;
-
-        let is_ts = source.extension == "ts";
-        if tracks.len() == 1 && !is_ts {
-            return Ok(tracks.remove(0));
-        }
-        let output = dir.join(format!("out.{}", if is_ts { "mp4" } else { source.extension }));
-        match remux(&tracks, &output).await {
-            Ok(()) => Ok(output),
-            // Plays as it is, only less widely.
-            Err(e) if tracks.len() == 1 => {
-                debug!("{e}; keeping the .ts file");
-                Ok(tracks.remove(0))
-            }
-            Err(e) => Err(FDownlyError::InvalidOperation(format!("Could not join video and sound: {e}"))),
-        }
+        let tracks = Arc::new(self).fetch_tracks(source, dir).await?;
+        join(tracks, dir, None).await
     }
 
     /// Segments to fetch at once: a site rule can say how many.
@@ -228,7 +270,7 @@ impl StreamFetch {
     }
 
     /// Fetch one segment, with retries.
-    async fn segment(&self, i: usize, url: &str, path: &Path, keep_partial: bool) -> Result<(), FDownlyError> {
+    pub(crate) async fn segment(&self, i: usize, url: &str, path: &Path, keep_partial: bool) -> Result<(), FDownlyError> {
         let partial = path.with_extension("part");
         let mut attempt = 0;
         loop {
@@ -326,22 +368,87 @@ impl StreamFetch {
         }
         let downloaded = p.bytes.load(Ordering::Relaxed);
         let speed = (p.received.load(Ordering::Relaxed) as f64 / p.start.elapsed().as_secs_f64().max(0.01)) as u64;
-        let total = {
+        let total = if p.live {
+            None
+        } else {
             let sizes = p.sizes.lock();
             let average = sizes.values().sum::<u64>() / (sizes.len() as u64).max(1);
-            (average * p.segments.load(Ordering::Relaxed)).max(downloaded)
+            Some((average * p.segments.load(Ordering::Relaxed)).max(downloaded))
         };
         self.core.emit(CoreEvent::DownloadProgress {
             id: self.id,
             downloaded,
-            total: Some(total),
+            total,
             speed,
-            eta: (total - downloaded).checked_div(speed),
+            eta: total.and_then(|t| (t - downloaded).checked_div(speed)),
         });
     }
 }
 
 impl FDownlyCore {
+    /// Run `work`, which makes the finished file in `dir`, as the task of a
+    /// stream. Nothing happens when it has one already.
+    pub(crate) async fn run_stream(
+        &self,
+        started: Download,
+        dir: PathBuf,
+        stop: CancellationToken,
+        work: impl std::future::Future<Output = Result<PathBuf, FDownlyError>> + Send + 'static,
+    ) {
+        let id = started.id;
+        let core = self.clone();
+        // The lock is held until the task is registered, so it cannot finish first.
+        let mut tasks = self.hls_tasks.write().await;
+        if tasks.contains_key(&id) {
+            return; // resumed twice
+        }
+        let task = tokio::spawn(async move {
+            let result = work.await;
+            // Already taken out: it was paused, cancelled or deleted just now.
+            if core.hls_tasks.write().await.remove(&id).is_some() {
+                core.stream_done(started, &dir, result).await;
+            }
+        });
+        tasks.insert(id, StreamTask { abort: task.abort_handle(), stop });
+    }
+
+    /// Give the finished file its place and name, and say how it went.
+    async fn stream_done(&self, started: Download, dir: &Path, result: Result<PathBuf, FDownlyError>) {
+        let id = started.id;
+        let placed = async {
+            let file = result?;
+            let name = self.stream_filename(&started, &file).await;
+            let bytes = tokio::fs::metadata(&file).await.map_or(0, |m| m.len());
+            tokio::fs::rename(&file, started.destination.join(&name)).await?;
+            let _ = tokio::fs::remove_dir_all(dir).await;
+            Ok::<_, FDownlyError>((name, bytes))
+        };
+        let db = self.download_manager.db();
+        let (status, error) = match placed.await {
+            Ok((name, bytes)) => {
+                info!("Stream complete: {name} ({bytes} bytes)");
+                let done = Download { size: Some(bytes), downloaded: bytes, ..started };
+                let saved = async {
+                    db.set_filename(id, &name).await?;
+                    db.save_transfer(&done).await
+                };
+                if let Err(e) = saved.await {
+                    tracing::error!("Could not save finished stream {id}: {e}");
+                }
+                self.emit(CoreEvent::DownloadProgress { id, downloaded: bytes, total: Some(bytes), speed: 0, eta: Some(0) });
+                (DownloadStatus::Completed, None)
+            }
+            Err(e) => {
+                tracing::error!("Stream download failed: {e}");
+                (DownloadStatus::Failed, Some(e.to_string()))
+            }
+        };
+        if let Err(e) = db.update_download_status(id, status, error.clone()).await {
+            tracing::error!("Could not save the status of stream {id}: {e}");
+        }
+        self.emit(CoreEvent::DownloadStatusChanged { id, status, error });
+    }
+
     /// The name for the finished `file` of a stream. HLS becomes .mp4 when
     /// ffmpeg is there and stays .ts without it; that name may be taken.
     pub(crate) async fn stream_filename(&self, download: &Download, file: &Path) -> String {
@@ -362,8 +469,8 @@ impl FDownlyCore {
     /// not running.
     pub(crate) async fn stop_stream(&self, id: Uuid) -> bool {
         let Some(task) = self.hls_tasks.write().await.remove(&id) else { return false };
-        task.abort();
-        while !task.is_finished() {
+        task.abort.abort();
+        while !task.abort.is_finished() {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         true

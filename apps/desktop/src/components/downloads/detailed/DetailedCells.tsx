@@ -85,6 +85,8 @@ function ProgressCell({ download }: { download: DetailedDownload }) {
 }
 
 function SizeCell({ download }: { download: DetailedDownload }) {
+  // How much there will be of a recording is not known by anyone.
+  if (download.live && download.size == null) return <>{download.downloaded > 0 ? formatBytes(download.downloaded) : "—"}</>;
   if (download.size == null) {
     return <>{download.downloaded > 0 ? `${formatBytes(download.downloaded)} / ?` : "—"}</>;
   }

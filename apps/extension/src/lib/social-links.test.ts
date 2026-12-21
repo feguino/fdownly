@@ -12,6 +12,7 @@ test('video pages give their link without tracking parts', () => {
     ['https://www.instagram.com/reel/Cabc_-1/?igsh=1', 'https://www.instagram.com/reel/Cabc_-1'],
     ['https://www.twitch.tv/videos/99?t=1s', 'https://www.twitch.tv/videos/99'],
     ['https://www.twitch.tv/someone/clip/Funny-One_1', 'https://www.twitch.tv/someone/clip/Funny-One_1'],
+    ['https://www.twitch.tv/someone', 'https://www.twitch.tv/someone'],
     ['https://clips.twitch.tv/Funny-One_1', 'https://clips.twitch.tv/Funny-One_1'],
     ['https://streamable.com/moo12', 'https://streamable.com/moo12'],
     ['https://rumble.com/v1abc-some-title.html?e9s=1', 'https://rumble.com/v1abc-some-title.html'],
@@ -26,7 +27,7 @@ test('video pages give their link without tracking parts', () => {
 
 test('other pages of these sites keep the generic detector', () => {
   for (const href of [
-    'https://vimeo.com/features', 'https://x.com/home', 'https://www.instagram.com/nasa/', 'https://www.twitch.tv/someone',
+    'https://vimeo.com/features', 'https://x.com/home', 'https://www.instagram.com/nasa/', 'https://www.twitch.tv/directory',
     'https://streamable.com/', 'https://rumble.com/c/someone', 'https://www.ted.com/talks', 'https://example.com/status/1',
     'https://notx.com/a/status/12', 'https://x.com.evil.test/a/status/12',
   ]) {

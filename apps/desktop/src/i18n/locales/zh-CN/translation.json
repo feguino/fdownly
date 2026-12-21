@@ -1738,5 +1738,32 @@
     "subtitles": "字幕",
     "automatic": "自动生成",
     "asFile": "将链接作为文件下载"
+  },
+  "folders": {
+    "title": "下载文件",
+    "reading": "正在读取文件列表…",
+    "deep": "包含其中的文件夹",
+    "filter": "按名称筛选",
+    "noMatch": "没有匹配的文件",
+    "empty": "这里没有文件",
+    "more": "仅列出前 {{n}} 个文件。"
+  },
+  "live": {
+    "recording": "正在录制",
+    "finish": "结束录制",
+    "finishing": "正在保存录制内容…",
+    "finishFailed": "无法保存录制内容",
+    "detail": "已录制 {{size}}",
+    "detailActive": "已录制 {{size}} · {{speed}}",
+    "hint": "这是直播。录制会持续到直播结束，或您选择“结束录制”。"
+  },
+  "player": {
+    "play": "播放",
+    "loading": "正在加载",
+    "hint": "仍在下载。尚未下载的部分可能需要稍等片刻。",
+    "elsewhere": "在其他播放器中打开",
+    "elsewhereFailed": "无法打开其他播放器",
+    "unknownFormat": "此格式无法在这里播放，请尝试其他播放器。",
+    "failed": "视频停止加载。请重试或使用其他播放器。"
   }
 }

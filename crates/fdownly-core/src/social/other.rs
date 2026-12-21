@@ -82,6 +82,10 @@ fn format(id: String, label: String, url: &str, ext: &str) -> SocialFormat {
     SocialFormat { id, label, ext: ext.into(), video_url: url.into(), ..Default::default() }
 }
 
+pub(super) fn is_live(j: &Value) -> bool {
+    j["is_live"] == Value::Bool(true) || text(j, "live_status") == "is_live"
+}
+
 /// The choices in what `yt-dlp -J` says about a page: per height one file with
 /// sound, else a video and an audio track to join, else a stream; then audio.
 pub(super) fn formats(site: &str, j: &Value) -> Result<SocialVideo, FDownlyError> {
@@ -93,13 +97,15 @@ pub(super) fn formats(site: &str, j: &Value) -> Result<SocialVideo, FDownlyError
             .ok_or_else(|| err("No downloadable video found (private, login-only or removed?)"))?,
         None => j,
     };
-    if j["is_live"] == Value::Bool(true) || matches!(text(j, "live_status"), "is_live" | "is_upcoming") {
-        return Err(err(format!("{site}: live streams can't be downloaded")));
+    if text(j, "live_status") == "is_upcoming" {
+        return Err(err(format!("{site}: this live stream has not started yet")));
     }
+    let live = is_live(j);
     let all: Vec<&Value> = j["formats"].as_array().into_iter().flatten().collect();
     let usable = || all.iter().copied().filter(|f| f["has_drm"] != Value::Bool(true) && f["url"].is_string());
     let has = |f: &Value, codec: &str| f[codec] != "none";
-    let file = |f: &Value| text(f, "protocol") == "https";
+    // Of a live stream only its playlist grows with it.
+    let file = |f: &Value| text(f, "protocol") == "https" && !live;
     let height = |f: &Value| f["height"].as_u64().filter(|h| *h > 0);
     // Dubs come with a lower preference than the original sound.
     let preference = |f: &Value| (f["language_preference"].as_i64().unwrap_or(-1), rate(f));
@@ -195,6 +201,7 @@ pub(super) fn formats(site: &str, j: &Value) -> Result<SocialVideo, FDownlyError
         formats: out,
         referrer: first.and_then(|f| f["http_headers"]["Referer"].as_str()).map(Into::into),
         cookies: all.iter().find_map(|f| cookies_of(f)),
+        live,
     })
 }
 
@@ -274,6 +281,14 @@ pub enum LinkKind {
     Playlist,
 }
 
+/// A channel's page shows its live stream.
+fn is_twitch_channel(parts: &[&str]) -> bool {
+    const PAGES: [&str; 11] = [
+        "directory", "downloads", "drops", "inventory", "jobs", "login", "p", "search", "settings", "store", "subscriptions",
+    ];
+    matches!(parts, [name] if name.len() >= 3 && !PAGES.contains(name))
+}
+
 /// Whether this is the page of a video or playlist, by its address: not any
 /// page of the site.
 pub fn link_kind(link: &str) -> Option<LinkKind> {
@@ -301,7 +316,7 @@ pub fn link_kind(link: &str) -> Option<LinkKind> {
             "Dailymotion" => after(&["video"]) || on(&["dai.ly"]) && !parts.is_empty(),
             "X" => after(&["status"]),
             "Instagram" => after(&["reel", "reels", "p", "tv"]),
-            "Twitch" => after(&["videos", "clip"]) || on(&["clips.twitch.tv"]) && !parts.is_empty(),
+            "Twitch" => after(&["videos", "clip"]) || is_twitch_channel(&parts) || on(&["clips.twitch.tv"]) && !parts.is_empty(),
             "SoundCloud" => parts.len() == 2 && !["discover", "you", "search", "charts"].contains(&parts[0]),
             "Streamable" => parts.len() == 1 && parts[0].len() >= 5,
             "Rumble" => parts.len() == 1 && parts[0].starts_with('v') && parts[0].ends_with(".html"),
@@ -433,8 +448,15 @@ mod tests {
         assert_eq!((v.title.as_str(), v.formats[0].label.as_str()), ("First", "Original"));
         // MP3 out of the video, as there is no sound on its own.
         assert_eq!(v.formats[1].video_url, "https://c.test/v.mp4");
-        let live = json!({"is_live": true, "formats": []});
-        assert!(formats("Twitch", &live).unwrap_err().to_string().contains("live streams can't be downloaded"));
+        let soon = json!({"live_status": "is_upcoming", "formats": []});
+        assert!(formats("YouTube", &soon).unwrap_err().to_string().contains("not started yet"));
+        let live = json!({"is_live": true, "formats": [
+            {"protocol": "m3u8_native", "url": "https://c.test/720.m3u8", "height": 720, "vcodec": "avc1", "acodec": "mp4a"},
+            {"protocol": "https", "url": "https://c.test/now.mp4", "ext": "mp4", "height": 720, "vcodec": "avc1", "acodec": "mp4a"}
+        ]});
+        let v = formats("Twitch", &live).unwrap();
+        assert!(v.live);
+        assert_eq!(ids(&v), ["ot-h720"], "only what grows with the stream");
     }
 
     #[test]
@@ -508,6 +530,7 @@ mod tests {
             "https://www.instagram.com/reel/abc/",
             "https://www.twitch.tv/videos/1",
             "https://clips.twitch.tv/Abc",
+            "https://www.twitch.tv/somebody",
             "https://soundcloud.com/artist/song",
             "https://rumble.com/v1abc-title.html",
             "https://www.ted.com/talks/a_b",
@@ -517,7 +540,7 @@ mod tests {
         for other in [
             "https://www.youtube.com/@channel",
             "https://x.com/home",
-            "https://www.twitch.tv/somebody",
+            "https://www.twitch.tv/directory",
             "https://soundcloud.com/discover",
             "https://vimeo.com/",
             "https://example.com/video/1",

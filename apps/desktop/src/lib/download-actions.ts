@@ -50,6 +50,28 @@ export async function stopSeeding(d: Download) {
   }
 }
 
+/** A live stream being recorded right now. */
+export function isRecording(d: Download): boolean {
+  return !!d.live && d.status === "downloading";
+}
+
+/** There is a recording that can be made into its file, running or not. */
+export function canFinishRecording(d: Download): boolean {
+  return !!d.live && d.downloaded > 0 && ["downloading", "queued", "pending", "paused", "failed"].includes(d.status);
+}
+
+/** Stop recording and keep what there is. */
+export async function finishRecording(d: Download) {
+  if (!isTauri()) return;
+  try {
+    toast.info(t("live.finishing"));
+    await invoke("finish_recording", { id: d.id });
+  } catch (err) {
+    console.error("Failed to finish the recording:", err);
+    toast.error(t("live.finishFailed"), { description: String(err) });
+  }
+}
+
 /** Can the toolbar's Stop act on this download? */
 export function isStoppable(d: Download): boolean {
   return d.status === "downloading" || wantsToShare(d);

@@ -18,6 +18,9 @@ CLI both use it.
 | Mirrors and Metalink | `mirrors.rs`, `metalink.rs`, `engine/mirror_*.rs` |
 | Streaming manifests (HLS, DASH) | `media/` |
 | Video sites, subtitles, playlists | `social.rs`, `social/other.rs`, `videos.rs` |
+| Live streams | `recording.rs` |
+| Playing unfinished downloads | `playback.rs` |
+| Index pages, GitHub releases, Hugging Face | `folders.rs` |
 | Network adapter | `network.rs` |
 | Statistics | `statistics.rs` |
 | Checksums | `checksum.rs` |
@@ -78,11 +81,36 @@ meanwhile is replaced and the download continues. These links cannot be mirrors.
 
 Folder links (except Dropbox's) and files with a password are not supported.
 
-Encrypted, live and byte-range streams are refused when they are added, and so
+Encrypted and byte-range streams and live DASH streams are refused when they are added, and so
 are HLS playlists with several fragmented MP4 headers (`EXT-X-MAP`) and DASH manifests with several
 periods. DASH usually keeps video and sound apart, and HLS sometimes does
 (`EXT-X-MEDIA`): both are downloaded and joined with `ffmpeg`, which must be
 installed for that. Other HLS streams work without it, as `.ts`.
+
+### Live streams
+
+A live HLS stream (`Download.live`) is recorded by `recording.rs`: it reads the playlist
+again and again and adds each new segment to one growing file per track,
+`rec_N.ts` or `.mp4`, in the download's temporary folder. `rec_N.index` has a line per
+whole segment, so a recording goes on after a pause or a crash. It starts at most a minute
+in the past, or at the beginning if the playlist still has it.
+
+A recording ends when the playlist does, when nothing new is listed for 90 seconds, or with
+`finish_recording`, which also makes the file of one that is paused or failed. A site's
+stream whose address expired is looked up again. Bare AAC sound has no clock of its own;
+its ID3 tags put it in step with the video.
+
+### Playing unfinished downloads
+
+`playable` says how to play a download, `read_media` gives any part of it: from the part
+files, else straight from the server, which is not saved a second time. HLS streams come as
+playlists of their own (`media_playlist`), and torrents are read through the torrent
+engine, which then fetches that part first.
+
+### Many files behind one link
+
+`is_folder_link` and `look_up_folder` read an "Index of" page, a GitHub release or a
+Hugging Face repository, up to 2000 files. `add_folder` adds the chosen ones as a package.
 
 ### Segments
 

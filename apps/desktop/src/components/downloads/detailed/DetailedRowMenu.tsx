@@ -1,10 +1,13 @@
-import { canRenew, renewLink } from "@/lib/download-actions";
+import { canFinishRecording, canRenew, finishRecording, renewLink } from "@/lib/download-actions";
+import { canPlay } from "@/lib/playback";
 import { appColor } from "@/lib/app-colors";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  Film,
   Pause,
   Play,
+  Stop,
   RefreshCw,
   Square,
   FolderOpen,
@@ -153,6 +156,18 @@ export function DetailedRowMenu({ download, onShowInfo }: DetailedRowMenuProps) 
 
   return (
     <ContextMenuContent className="w-56">
+      {single && canPlay(single) && (
+        <ContextMenuItem onClick={() => useUIStore.getState().setPlaying(single.id)}>
+          <Film className="me-2 h-4 w-4" />
+          {t("player.play")}
+        </ContextMenuItem>
+      )}
+      {single && canFinishRecording(single) && (
+        <ContextMenuItem onClick={() => void finishRecording(single)}>
+          <Stop className="me-2 h-4 w-4" />
+          {t("live.finish")}
+        </ContextMenuItem>
+      )}
       {pausable.length > 0 && (
         <ContextMenuItem onClick={() => pausable.forEach(pauseDownload)}>
           <Pause className="me-2 h-4 w-4" />

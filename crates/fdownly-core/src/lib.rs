@@ -27,6 +27,7 @@ pub use engine::http_client::referrer_for;
 mod error;
 mod export;
 pub mod filename;
+pub mod folders;
 pub mod media;
 pub mod social;
 pub mod ordering;
@@ -39,6 +40,8 @@ mod scheduler;
 mod slots;
 mod statistics;
 pub mod network;
+pub mod playback;
+mod recording;
 mod recycle;
 mod renewal;
 mod storage;
@@ -114,7 +117,7 @@ pub struct FDownlyCore {
     /// Aborting one kills all its in-flight segment requests. Whoever takes a
     /// task out decides how it ends: the task itself when it is done, or a
     /// pause, cancel or delete.
-    hls_tasks: Arc<RwLock<HashMap<Uuid, tokio::task::AbortHandle>>>,
+    hls_tasks: Arc<RwLock<HashMap<Uuid, stream::StreamTask>>>,
     /// What is starting or waiting to start.
     slots: Arc<slots::Slots>,
     /// Archive extraction tasks, session passwords and policy.
@@ -125,6 +128,7 @@ pub struct FDownlyCore {
     pub torrents: Arc<torrent::TorrentManager>,
     /// Held while the network adapter in use changes.
     adapter_change: Arc<tokio::sync::Mutex<()>>,
+    playing: playback::Pages,
     /// To the task that keeps the statistics.
     statistics: tokio::sync::mpsc::UnboundedSender<statistics::Request>,
 }
@@ -211,6 +215,7 @@ impl FDownlyCore {
                 event_tx_clone,
             )),
             adapter_change: Default::default(),
+            playing: Default::default(),
             statistics,
         };
         core.start_statistics(statistics_requests);
@@ -281,8 +286,12 @@ impl FDownlyCore {
             .map(|d| d.filename)
             .collect();
 
-        let full_path = destination.join(filename);
-        if !full_path.exists() && !existing_filenames.contains(filename) {
+        Self::free_name(filename, |name| destination.join(name).exists() || existing_filenames.contains(name))
+    }
+
+    /// `filename`, or the first "name (1).ext" that is not taken.
+    fn free_name(filename: &str, taken: impl Fn(&str) -> bool) -> String {
+        if !taken(filename) {
             return filename.to_string();
         }
 
@@ -297,8 +306,7 @@ impl FDownlyCore {
                 Some(ext) => format!("{} ({}).{}", stem, i, ext),
                 None => format!("{} ({})", stem, i),
             };
-            let new_path = destination.join(&new_filename);
-            if !new_path.exists() && !existing_filenames.contains(&new_filename) {
+            if !taken(&new_filename) {
                 return new_filename;
             }
         }
@@ -570,17 +578,30 @@ impl FDownlyCore {
             }
 
             info!("[resume] Routing streaming download to HLS pipeline");
-            let _dl = self.download_hls_stream_with_id(
-                StreamRecord::Existing(id),
-                &download.url,
-                None,
-                Some(download.filename.clone()),
-                None, // page_title lost on resume, but filename is already set
-                download.cookies.clone(),
-                None,
-                true, // auto_start: resume always starts immediately
-            ).await?;
-            return Ok(());
+            let resume = |d: Download| async move {
+                self.download_hls_stream_with_id(
+                    StreamRecord::Existing(id),
+                    &d.url,
+                    None,
+                    Some(d.filename.clone()),
+                    None, // page_title lost on resume, but filename is already set
+                    d.cookies.clone(),
+                    None,
+                    true, // auto_start: resume always starts immediately
+                )
+                .await
+            };
+            return match resume(download.clone()).await {
+                // A live stream is over, or only its address is.
+                Err(e) if recording::is_gone(&e) && self.has_recording(&download) => {
+                    if self.renew_live(id).await.is_some() {
+                        resume(self.get_download(id).await?).await?;
+                        return Ok(());
+                    }
+                    self.finish_recording_now(download).await
+                }
+                other => other.map(drop),
+            };
         }
         // ── End streaming guard ─────────────────────────────────────────
         
@@ -1223,7 +1244,7 @@ impl FDownlyCore {
         // 3. Get segment URLs for the chosen variant
         let source = resolver.get_source(&detected, chosen).await?;
 
-        if source.tracks.iter().any(|t| t.is_empty()) {
+        if !source.live && source.tracks.iter().any(|t| t.is_empty()) {
             return Err(FDownlyError::InvalidOperation(
                 "No segments found in the stream".to_string(),
             ));
@@ -1303,6 +1324,7 @@ impl FDownlyCore {
         // 5. Reuse existing download record, or create a new one
         let initial_status = if auto_start { DownloadStatus::Downloading } else { DownloadStatus::Queued };
 
+        let mut recording = source.live;
         let download = match record {
             StreamRecord::Existing(id) => {
                 let mut dl = self.get_download(id).await?;
@@ -1317,7 +1339,12 @@ impl FDownlyCore {
                 }
                 dl.status = initial_status;
                 dl.error = None;
-                dl.downloaded = 0;
+                // One that ended meanwhile is still completed as a recording.
+                recording |= self.has_recording(&dl);
+                dl.live = recording;
+                if !recording {
+                    dl.downloaded = 0;
+                }
                 self.download_manager.db().upsert_download(&dl).await?;
                 dl
             }
@@ -1329,6 +1356,7 @@ impl FDownlyCore {
                 download.filename = filename;
                 download.status = initial_status;
                 download.cookies = cookies.clone();
+                download.live = recording;
                 self.download_manager.db().upsert_download(&download).await?;
                 self.emit(CoreEvent::DownloadAdded { download: download.clone() });
                 download
@@ -1356,88 +1384,21 @@ impl FDownlyCore {
             http_client,
             cookies.map(|c| (c, master_url.to_string())),
             referrer,
+            recording,
         );
 
-        // 7. Spawn the task and register it. The lock is held until it is
-        // registered, so the task cannot finish first.
-        let core = self.clone();
-        let mut tasks = self.hls_tasks.write().await;
-        if tasks.contains_key(&download_id) {
-            return Ok(download); // resumed twice
-        }
-        let started = download.clone();
-        let join_handle = tokio::spawn(async move {
-            let mut result = fetch.run(&source, &dir).await;
-
-            // Already taken out: it was paused, cancelled or deleted just now.
-            if core.hls_tasks.write().await.remove(&download_id).is_none() {
-                return;
+        // 7. Fetch it in a task of its own.
+        let stop = tokio_util::sync::CancellationToken::new();
+        let (work_dir, stopped) = (dir.clone(), stop.clone());
+        let headers = resolver.build_headers(&detected);
+        self.run_stream(download.clone(), dir, stop, async move {
+            if recording {
+                fetch.record(&source, &headers, &work_dir, &stopped).await
+            } else {
+                fetch.run(&source, &work_dir).await
             }
-
-            let mut final_filename = started.filename.clone();
-            let mut total_bytes = 0;
-            if let Ok(file) = &result {
-                final_filename = core.stream_filename(&started, file).await;
-                total_bytes = tokio::fs::metadata(file).await.map_or(0, |m| m.len());
-                if let Err(e) = tokio::fs::rename(file, started.destination.join(&final_filename)).await {
-                    result = Err(e.into());
-                } else {
-                    let _ = tokio::fs::remove_dir_all(&dir).await;
-                }
-            }
-
-            match result {
-                Ok(_) => {
-                    info!("Stream complete: {} ({} bytes)", final_filename, total_bytes);
-
-                    // Update download record as completed
-                    let db = core.download_manager.db();
-                    let done = Download { size: Some(total_bytes), downloaded: total_bytes, ..started };
-                    let saved = async {
-                        db.set_filename(download_id, &final_filename).await?;
-                        db.save_transfer(&done).await?;
-                        db.update_download_status(download_id, DownloadStatus::Completed, None).await
-                    };
-                    if let Err(e) = saved.await {
-                        tracing::error!("Could not save finished stream {}: {}", download_id, e);
-                    }
-
-                    core.emit(CoreEvent::DownloadProgress {
-                        id: download_id,
-                        downloaded: total_bytes,
-                        total: Some(total_bytes),
-                        speed: 0,
-                        eta: Some(0),
-                    });
-                    core.emit(CoreEvent::DownloadStatusChanged {
-                        id: download_id,
-                        status: DownloadStatus::Completed,
-                        error: None,
-                    });
-                }
-                Err(e) => {
-                    let msg = e.to_string();
-                    tracing::error!("Stream download failed: {}", msg);
-                    let _ = core
-                        .download_manager
-                        .db()
-                        .update_download_status(
-                            download_id,
-                            DownloadStatus::Failed,
-                            Some(msg.clone()),
-                        )
-                        .await;
-                    core.emit(CoreEvent::DownloadStatusChanged {
-                        id: download_id,
-                        status: DownloadStatus::Failed,
-                        error: Some(msg),
-                    });
-                }
-            }
-        });
-        tasks.insert(download_id, join_handle.abort_handle());
-        drop(tasks);
-
+        })
+        .await;
         Ok(download)
     }
 }

@@ -12,6 +12,10 @@
 - Paste the link of a video in New Download and choose its quality, sound and subtitles. Besides YouTube, Facebook and TikTok this works with Vimeo, Dailymotion, X, Instagram, Twitch, SoundCloud, Streamable, Rumble, Bilibili and TED, for public videos. These sites need yt-dlp, which FDownly can install. Copy-protected videos, as some on Vimeo, cannot be downloaded.
 - Paste the link of a playlist, choose the videos and one quality for all of them. FDownly adds them as a package.
 - The browser extension's video button also appears on video pages of Vimeo, X, Instagram, Twitch, Streamable, Rumble, Bilibili and TED. Its menu lists subtitles and, for a video opened from a YouTube playlist, **Whole playlist**.
+- Paste the link of an "Index of" page, a GitHub release or a Hugging Face model, dataset or space and choose which of its files to download. Folders inside can be included and stay as they are, and checksums are used where the site gives them. FDownly adds the files as a package.
+- **Play** a video or song while it downloads, torrents included, in FDownly or in another player. You can jump to parts that are not downloaded yet. DASH streams can be played once they are finished.
+- Live streams are recorded, such as those of YouTube and Twitch and other HLS streams. The recording ends with the stream or when you choose **Finish recording**, and the file is kept either way. A pause leaves a gap only if the site no longer has that part. Copy-protected and DASH live streams cannot be recorded.
+- The browser extension's video button also appears on Twitch channels, to record the live stream.
 
 ### 🐛 Bug Fixes
 

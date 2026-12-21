@@ -30,6 +30,7 @@ fdownly/
 │   │   │   ├── src/
 │   │   │   │   ├── commands.rs  # Tauri commands
 │   │   │   │   ├── browser_server.rs # Local server for the extension
+│   │   │   │   ├── player.rs    # Local server for the player
 │   │   │   │   ├── pairing.rs   # Extension pairing tokens
 │   │   │   │   ├── startup.rs   # Autostart, single instance
 │   │   │   │   ├── torrent_links.rs # Magnet links and .torrent files from outside
@@ -80,6 +81,9 @@ fdownly/
 │   │   │   ├── statistics.rs    # Local statistics
 │   │   │   ├── social.rs, social/  # Video sites
 │   │   │   ├── videos.rs        # Adding videos, subtitles and playlists
+│   │   │   ├── recording.rs     # Live streams
+│   │   │   ├── playback.rs      # Playing unfinished downloads
+│   │   │   ├── folders.rs       # Many files behind one link
 │   │   │   ├── storage.rs       # JSON storage for queues
 │   │   │   ├── error.rs
 │   │   │   └── lib.rs
@@ -420,6 +424,16 @@ video_link_kind(url) -> "video" | "playlist" | null
 look_up_video(page, playlist) -> video | playlist | pending   // pending: installing a tool
 add_video(page, picks, destination, queue_id, start_later)
 add_playlist(title, entries, quality, destination, queue_id, start_later)
+finish_recording(id) -> ()                     // of a live stream; keeps the file
+
+// Playing unfinished downloads
+play_download(id) -> { url, sound_url?, name, stream, finished }
+play_elsewhere(url, sound?) -> ()              // the system's player
+
+// Many files behind one link
+is_folder_link(url) -> bool
+look_up_folder(url, deep) -> FolderListing
+add_folder(title, files, destination, queue_id, start_later) -> usize
 
 // Statistics and network adapter
 get_statistics(days?) -> Statistics

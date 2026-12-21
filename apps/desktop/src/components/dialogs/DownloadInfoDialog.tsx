@@ -217,7 +217,7 @@ export function DownloadInfoDialog({ open, onOpenChange, download }: DownloadInf
       case 'completed':
         return { icon: CheckCircle2, color: 'text-success', label: t('status.completed') };
       case 'downloading':
-        return { icon: DownloadIcon, color: 'text-primary', label: t('status.downloading') };
+        return { icon: DownloadIcon, color: 'text-primary', label: t(download.live ? 'live.recording' : 'status.downloading') };
       case 'paused':
         return { icon: Pause, color: 'text-warning', label: t('status.paused') };
       case 'failed':
