@@ -61,7 +61,11 @@ for (const dir of ["apps/desktop/src", "apps/extension/src"]) {
     const text = readFileSync(file, "utf8");
     if (/from ["'](@hugeicons\/|@radix-ui\/react-icons|lucide-react|react-icons)/.test(text))
       problems.push(`${path}: import icons from the app's icon set, not from a library`);
-    if (/<svg[\s>]/.test(text)) problems.push(`${path}: draws its own SVG icon`);
+    // Exclude only the live speed plot. Other SVGs in the same file still count.
+    const iconSource = path === "apps/desktop/src/components/inspector/SpeedGraph.tsx"
+      ? text.replace(/<svg\s+data-chart="speed-history"/, "")
+      : text;
+    if (/<svg[\s>]/.test(iconSource)) problems.push(`${path}: draws its own SVG icon`);
   }
 }
 

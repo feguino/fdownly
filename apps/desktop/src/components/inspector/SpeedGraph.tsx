@@ -38,7 +38,7 @@ export function SpeedGraph({ download: d }: { download: DetailedDownload }) {
       {/* Time runs left to right in every language. */}
       <div dir="ltr" className="mt-2">
         <div className="relative me-1 h-20" role="img" aria-label={`${t("inspector.speedGraph.title")}, ${t("inspector.speedGraph.window")}`}>
-          <svg className="h-full w-full overflow-visible text-flow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          <svg data-chart="speed-history" className="h-full w-full overflow-visible text-flow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             <defs>
               <linearGradient id="speed-graph-fill" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
                 <stop offset="0" stopColor="currentColor" stopOpacity="0.4" />
