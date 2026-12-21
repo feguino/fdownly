@@ -20,7 +20,9 @@ use crate::network::Route;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::Arc;
+#[cfg(not(test))]
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 /// One downloadable choice for a video.
@@ -207,7 +209,23 @@ fn media_ok(site: Site, u: &str) -> bool {
 /// Media links live for hours; this only has to cover choosing from the menu.
 const LOOKUP_TTL: Duration = Duration::from_secs(10 * 60);
 type Slot = Arc<tokio::sync::Mutex<Option<(Instant, SocialVideo)>>>;
-static LOOKUPS: LazyLock<Mutex<HashMap<String, Slot>>> = LazyLock::new(Default::default);
+type Lookups = HashMap<String, Slot>;
+
+#[cfg(not(test))]
+fn with_lookups<T>(f: impl FnOnce(&mut Lookups) -> T) -> T {
+    static LOOKUPS: LazyLock<Mutex<Lookups>> = LazyLock::new(Default::default);
+    f(&mut LOOKUPS.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+// Each current-thread Tokio test owns its fixtures. An adapter change in a
+// parallel test must not discard them and trigger a real network request.
+#[cfg(test)]
+fn with_lookups<T>(f: impl FnOnce(&mut Lookups) -> T) -> T {
+    thread_local! {
+        static LOOKUPS: std::cell::RefCell<Lookups> = Default::default();
+    }
+    LOOKUPS.with_borrow_mut(f)
+}
 
 /// One lookup per video: a second request for the same page waits for the first.
 fn lookup_slot(page: &str) -> Slot {
@@ -216,20 +234,21 @@ fn lookup_slot(page: &str) -> Slot {
         .filter(|u| site_of(u) == Some(Site::YouTube))
         .and_then(|u| youtube_id(&u))
         .unwrap_or_else(|| page.to_string());
-    let mut lookups = LOOKUPS.lock().unwrap_or_else(|e| e.into_inner());
-    // A slot that is locked or held elsewhere is in use; the rest go once stale.
-    lookups.retain(|_, slot| {
-        Arc::strong_count(slot) > 1
-            || slot
-                .try_lock()
-                .is_ok_and(|v| v.as_ref().is_some_and(|(at, _)| at.elapsed() < LOOKUP_TTL))
-    });
-    lookups.entry(key).or_default().clone()
+    with_lookups(|lookups| {
+        // A slot that is locked or held elsewhere is in use; the rest go once stale.
+        lookups.retain(|_, slot| {
+            Arc::strong_count(slot) > 1
+                || slot
+                    .try_lock()
+                    .is_ok_and(|v| v.as_ref().is_some_and(|(at, _)| at.elapsed() < LOOKUP_TTL))
+        });
+        lookups.entry(key).or_default().clone()
+    })
 }
 
 /// Media links can be tied to the address that asked for them, which changed.
 pub(crate) fn forget_lookups() {
-    LOOKUPS.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    with_lookups(HashMap::clear);
 }
 
 /// Answer the next lookup of a page.
@@ -1263,6 +1282,16 @@ pub(crate) async fn convert_audio(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adapter_changes_only_clear_the_current_tests_lookups() {
+        let page = "https://youtu.be/cacheTest03";
+        let slot = lookup_slot(page);
+        std::thread::spawn(forget_lookups).join().unwrap();
+        assert!(Arc::ptr_eq(&slot, &lookup_slot(page)));
+        forget_lookups();
+        assert!(!Arc::ptr_eq(&slot, &lookup_slot(page)));
+    }
 
     fn u(s: &str) -> url::Url {
         url::Url::parse(s).unwrap()
