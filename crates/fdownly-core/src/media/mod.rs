@@ -20,6 +20,7 @@
 pub mod hls;
 pub mod dash;
 
+use crate::engine::SiteClient;
 use crate::error::FDownlyError;
 use fdownly_types::{DetectedMedia, MediaProtocol, MediaVariant};
 
@@ -77,11 +78,11 @@ pub trait ProtocolHandler: Send + Sync {
 /// It delegates to the appropriate `ProtocolHandler` based on
 /// the detected protocol.
 pub struct MediaResolver {
-    http_client: reqwest::Client,
+    http_client: SiteClient,
 }
 
 impl MediaResolver {
-    pub fn new(http_client: reqwest::Client) -> Self {
+    pub fn new(http_client: SiteClient) -> Self {
         Self { http_client }
     }
 
@@ -179,7 +180,7 @@ mod tests {
             referrer: None,
         };
 
-        let resolver = MediaResolver::new(reqwest::Client::new());
+        let resolver = MediaResolver::new(reqwest::Client::new().into());
         let rt = tokio::runtime::Runtime::new().unwrap();
         let variants = rt.block_on(resolver.resolve(&media)).unwrap();
         assert_eq!(variants.len(), 1);

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### ✨ New Features
+
+- Deleting a download with its file now moves the file to the Recycle Bin (Trash on macOS and Linux). When that is not possible, such as on a network drive, FDownly says so and leaves the file alone. To delete files for good instead, turn on Settings → Downloads → **Delete files permanently**.
+- The taskbar button (Windows), the Dock icon (macOS) and supporting Linux launchers show the overall progress of the running downloads.
+- Settings → Site Rules: choose the number of connections, User-Agent, extra headers and proxy for a site. The headers go to that site only, never to a server it redirects to, and exports leave them out.
+
 ## [1.13.1] - 2026-12-20
 
 ### ⚠️ Before You Update

@@ -183,6 +183,8 @@ impl DownloadDatabase {
             "ALTER TABLE settings ADD COLUMN start_hidden INTEGER NOT NULL DEFAULT 1",
             "ALTER TABLE settings ADD COLUMN keep_awake INTEGER NOT NULL DEFAULT 1",
             "ALTER TABLE settings ADD COLUMN keep_awake_on_battery INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE settings ADD COLUMN delete_permanently INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE settings ADD COLUMN site_rules TEXT",
         ] {
             sqlx::query(statement)
                 .execute(pool)
@@ -801,6 +803,12 @@ impl DownloadDatabase {
                         .flatten()
                         .and_then(|s| serde_json::from_str(&s).ok())
                         .unwrap_or_default(),
+                    delete_permanently: row.try_get("delete_permanently").unwrap_or(false),
+                    site_rules: row.try_get::<Option<String>, _>("site_rules")
+                        .ok()
+                        .flatten()
+                        .and_then(|s| serde_json::from_str(&s).ok())
+                        .unwrap_or_default(),
                     torrent: row.try_get::<Option<String>, _>("torrent_settings")
                         .ok()
                         .flatten()
@@ -832,6 +840,8 @@ impl DownloadDatabase {
             .unwrap_or_else(|_| "{}".to_string());
         let connection_limits_json = serde_json::to_string(&settings.connection_limits)
             .unwrap_or_else(|_| "{}".to_string());
+        let site_rules_json = serde_json::to_string(&settings.site_rules)
+            .unwrap_or_else(|_| "[]".to_string());
         let torrent_json = serde_json::to_string(&settings.torrent)
             .unwrap_or_else(|_| "{}".to_string());
 
@@ -842,8 +852,9 @@ impl DownloadDatabase {
                 global_speed_limit, theme, dev_mode, minimize_to_tray, start_on_boot,
                 browser_integration_port, remember_last_path, max_retries, retry_delay_seconds,
                 proxy_settings, language, font, temp_storage, connection_limits, torrent_settings,
-                start_hidden, keep_awake, keep_awake_on_battery, auto_install_tools, check_tool_updates
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                start_hidden, keep_awake, keep_awake_on_battery, auto_install_tools, check_tool_updates,
+                delete_permanently, site_rules
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 default_download_path = excluded.default_download_path,
                 max_concurrent_downloads = excluded.max_concurrent_downloads,
@@ -867,7 +878,9 @@ impl DownloadDatabase {
                 keep_awake = excluded.keep_awake,
                 keep_awake_on_battery = excluded.keep_awake_on_battery,
                 auto_install_tools = excluded.auto_install_tools,
-                check_tool_updates = excluded.check_tool_updates
+                check_tool_updates = excluded.check_tool_updates,
+                delete_permanently = excluded.delete_permanently,
+                site_rules = excluded.site_rules
             "#,
         )
         .bind(settings.default_download_path.to_string_lossy().to_string())
@@ -893,6 +906,8 @@ impl DownloadDatabase {
         .bind(settings.keep_awake_on_battery as i64)
         .bind(settings.auto_install_tools)
         .bind(settings.check_tool_updates)
+        .bind(settings.delete_permanently)
+        .bind(site_rules_json)
         .execute(&self.pool)
         .await?;
         

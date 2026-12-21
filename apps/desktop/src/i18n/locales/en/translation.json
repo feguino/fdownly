@@ -239,7 +239,8 @@
     "descDefault": "Are you sure you want to remove {{n}} download(s) from the list?",
     "descWithFiles": "Are you sure you want to remove {{n}} download(s) from the list? {{files}} file(s) exist on disk.",
     "removeAndDeleteN": "Remove & Delete {{n}} file(s)",
-    "title": "Remove {{n}} download(s)"
+    "title": "Remove {{n}} download(s)",
+    "recycleHint": "The files go to the {{bin}}, where you can restore them."
   },
   "categories": {
     "addCategory": "Add Category",
@@ -423,7 +424,8 @@
     "note": "Note:",
     "removeAndDelete": "Remove & Delete File",
     "segmentsNote": "Temporary download segments will be automatically cleaned up.",
-    "title": "Remove Download"
+    "title": "Remove Download",
+    "recycleHint": "The file goes to the {{bin}}, where you can restore it."
   },
   "detailedView": {
     "shortEta": "ETA",
@@ -1387,6 +1389,10 @@
     "keepAwakeOnBattery": {
       "label": "Keep awake on battery power",
       "hint": "When off, an unplugged computer sleeps as usual."
+    },
+    "deletePermanently": {
+      "label": "Delete files permanently",
+      "hint": "When off, deleted files go to the {{bin}}."
     }
   },
   "shortcuts": {
@@ -1561,7 +1567,8 @@
     "unknownFile": "Unknown file",
     "updateDestinationFailed": "Failed to update destination: {{error}}",
     "urlCopied": "URL copied to clipboard",
-    "usingQueueSpeedLimit": "Using queue speed limit"
+    "usingQueueSpeedLimit": "Using queue speed limit",
+    "bulkRemovedRecycled": "Removed {{n}} download(s), files moved to the {{bin}}"
   },
   "toolbar": {
     "moveToQueue": "Move to Queue",
@@ -1655,5 +1662,25 @@
     "torrentPeers_other": "Torrent, {{count}} peers",
     "viewOptions": "View options",
     "waitingToShare": "Waiting to share"
+  },
+  "recycleBin": {
+    "windows": "Recycle Bin",
+    "other": "Trash"
+  },
+  "siteRules": {
+    "title": "Site Rules",
+    "description": "Download differently from some sites. What you leave empty works as usual.",
+    "add": "Add Rule",
+    "newRule": "New rule",
+    "empty": "No site rules yet",
+    "site": "Site",
+    "siteHint": "example.com is that site only; *.example.com covers its subdomains; add :8443 for another port.",
+    "asUsual": "As usual",
+    "connections": "Connections",
+    "connectionsHint": "Parts per download, and the most connections open to the site at once.",
+    "headers": "Headers",
+    "headersHint": "One per line, as Name: value. Only this site gets them, not where it redirects to.",
+    "proxyApp": "As in the Proxy settings",
+    "proxyAddress": "Proxy address"
   }
 }

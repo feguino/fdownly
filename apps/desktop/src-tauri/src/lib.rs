@@ -9,6 +9,7 @@ mod extensions;
 mod file_actions;
 mod integration;
 mod keep_awake;
+mod taskbar;
 mod log_forward;
 mod msix;
 mod network;
@@ -127,6 +128,7 @@ pub fn run() {
 
                     // Hold off sleep while downloads run (Settings ▸ General ▸ Sleep).
                     keep_awake::start(state.core.clone());
+                    taskbar::start(app.handle().clone(), state.core.clone());
 
                     app.manage(state);
                     extensions::refresh(&app.state::<AppState>());

@@ -36,6 +36,7 @@ mod transfer_lock;
 mod queue;
 mod scheduler;
 mod slots;
+mod recycle;
 mod renewal;
 mod storage;
 mod stream;
@@ -603,7 +604,8 @@ impl FDownlyCore {
         let segment_count = if !download.segments.is_empty() {
             download.segments.len() as u32
         } else {
-            connections.unwrap_or(settings.default_segments)
+            let by_rule = self.download_manager.client().ok().and_then(|c| c.connections(&download.url));
+            connections.or(by_rule).unwrap_or(settings.default_segments)
         };
         let max_retries = settings.max_retries;
         let retry_delay_secs = settings.retry_delay_seconds;
@@ -628,7 +630,7 @@ impl FDownlyCore {
         self.stop_waiting(id).await;
         if let Ok(dl) = self.get_download(id).await {
             if dl.torrent.is_some() {
-                self.torrents.remove(&dl, false).await?;
+                self.torrents.remove(&dl, recycle::FileRemoval::Keep).await?;
                 let status = if dl.status == DownloadStatus::Completed { DownloadStatus::Completed } else { DownloadStatus::Cancelled };
                 self.download_manager.db().update_download_status(id, status, None).await?;
                 self.emit(CoreEvent::DownloadStatusChanged { id, status, error: None });
@@ -716,25 +718,28 @@ impl FDownlyCore {
         self.start_download(id, None).await
     }
     
-    /// Delete a download
+    /// Remove a download from the list. With `delete_file`, its file goes to the
+    /// Recycle Bin (or is deleted, as `delete_permanently` says); when it cannot,
+    /// the download stays.
     pub async fn delete_download(&self, id: Uuid, delete_file: bool) -> Result<(), FDownlyError> {
         self.stop_waiting(id).await;
-        let result = self.delete_now(id, delete_file).await;
+        let files = recycle::FileRemoval::new(delete_file, self.settings.read().await.delete_permanently);
+        let result = self.delete_now(id, files).await;
         self.slots_changed();
         result
     }
 
-    async fn delete_now(&self, id: Uuid, delete_file: bool) -> Result<(), FDownlyError> {
+    async fn delete_now(&self, id: Uuid, files: recycle::FileRemoval) -> Result<(), FDownlyError> {
         if let Ok(dl) = self.get_download(id).await {
             if dl.torrent.is_some() {
-                self.torrents.remove(&dl, delete_file).await?;
+                self.torrents.remove(&dl, files).await?;
                 self.download_manager.db().delete_download(id).await?;
                 self.emit(CoreEvent::DownloadRemoved { id });
                 return Ok(());
             }
             self.discard_stream(&dl).await;
         }
-        self.download_manager.delete(id, delete_file).await
+        self.download_manager.delete(id, files).await
     }
 
     // ========================================================================
@@ -987,7 +992,7 @@ impl FDownlyCore {
         if let Some(link) = share::ShareLink::parse(url) {
             return link.is_ok();
         }
-        let Ok(client) = self.download_manager.client() else { return true };
+        let Ok(client) = self.download_manager.client().map(|c| c.for_site(url)) else { return true };
         let mut request = client.get(url).header(reqwest::header::RANGE, "bytes=0-0").timeout(TIMEOUT);
         if let Some(cookies) = cookies {
             request = request.header(reqwest::header::COOKIE, cookies);
@@ -996,7 +1001,7 @@ impl FDownlyCore {
             request = request.header(reqwest::header::REFERER, referrer);
         }
         if let Some((username, password)) = self.find_credentials_for_download(url).await {
-            request = request.basic_auth(username, Some(password));
+            request = request.basic_auth(&username, Some(&password));
         }
         match request.send().await {
             Ok(response) => {
@@ -1062,15 +1067,15 @@ impl FDownlyCore {
     }
     
     /// Update settings (saves to SQLite)
-    pub async fn update_settings(&self, settings: Settings) -> Result<(), FDownlyError> {
+    pub async fn update_settings(&self, mut settings: Settings) -> Result<(), FDownlyError> {
         debug!("Updating settings: default_segments={}", settings.default_segments);
-        // Checked before saving, so an unusable proxy is refused.
-        let proxy_changed = settings.proxy != self.settings.read().await.proxy;
-        let client = if proxy_changed {
-            Some(engine::http_client::build_http_client(&settings.proxy)?)
-        } else {
-            None
+        // Checked before saving, so an unusable proxy or site rule is refused.
+        engine::normalize_rules(&mut settings.site_rules)?;
+        let client_changed = {
+            let current = self.settings.read().await;
+            settings.proxy != current.proxy || settings.site_rules != current.site_rules
         };
+        let client = if client_changed { Some(engine::SiteClient::new(&settings)?) } else { None };
         // Save to SQLite database (single source of truth)
         self.download_manager.db().save_settings(&settings).await?;
         if let Some(client) = client {
@@ -1188,7 +1193,7 @@ impl FDownlyCore {
         };
 
         // 2. Resolve variants from the m3u8
-        let http_client = self.download_manager.client()?;
+        let http_client = self.download_manager.client()?.for_site(master_url);
         let resolver = MediaResolver::new(http_client.clone());
         let variants = resolver.resolve(&detected).await?;
 

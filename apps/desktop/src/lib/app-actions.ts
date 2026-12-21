@@ -27,6 +27,10 @@ export const isTauri = () =>
   (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ !== undefined;
 
 /** macOS keeps its own native menu bar at the top of the screen. */
+/** What the system calls the place deleted files go to. */
+export const recycleBinKey = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent)
+  ? "recycleBin.windows" : "recycleBin.other";
+
 export const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
 
 /** "Ctrl+N" on Windows and Linux, "⌘N" on macOS. */

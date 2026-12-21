@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { recycleBinKey } from "@/lib/app-actions";
+import { useSettingsStore } from "@/stores/settings";
 import type { Download } from "@/types";
 
 // Check if we're in Tauri context
@@ -33,6 +35,7 @@ export function BulkDeleteConfirmDialog({
   onConfirm,
 }: BulkDeleteConfirmDialogProps) {
   const { t } = useTranslation();
+  const permanently = useSettingsStore((s) => s.settings.delete_permanently);
   const [deleteFilesFromSystem, setDeleteFilesFromSystem] = useState(false);
   const [filesOnDisk, setFilesOnDisk] = useState<Set<string>>(new Set());
   const [isCheckingFiles, setIsCheckingFiles] = useState(false);
@@ -156,7 +159,7 @@ export function BulkDeleteConfirmDialog({
                   {t('bulkDelete.alsoDeleteFiles', { n: filesOnDisk.size })}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  {t('bulkDelete.deleteFilesHint')}
+                  {permanently ? t('bulkDelete.deleteFilesHint') : t('bulkDelete.recycleHint', { bin: t(recycleBinKey) })}
                 </p>
               </div>
             </div>

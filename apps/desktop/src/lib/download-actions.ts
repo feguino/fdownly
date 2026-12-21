@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import i18n from "i18next";
 import { useDownloadStore } from "@/stores/downloads";
+import { recycleBinKey } from "@/lib/app-actions";
+import { useSettingsStore } from "@/stores/settings";
 import { useUIStore } from "@/stores/ui";
 import type { Download } from "@/types";
 
@@ -252,8 +254,8 @@ export async function removeDownloads(list: Download[], deleteFiles: boolean) {
           : store().downloads.get(d.id) ?? d;
         return { d, type: "pending" as const, download };
       }
-    } catch {
-      return { d, type: "failed" as const };
+    } catch (error) {
+      return { d, type: "failed" as const, error };
     }
   }));
   for (const result of results) {
@@ -264,10 +266,15 @@ export async function removeDownloads(list: Download[], deleteFiles: boolean) {
       pending.push(result.download);
       store().removeDownload(result.d.id);
     } else {
-      toast.error(t("toasts.removeFailed"));
+      toast.error(t("toasts.removeFailed"), { description: String(result.error) });
     }
   }
-  if (deleted) toast.success(i18n.t("toasts.bulkRemovedWithFiles", { n: deleted, files: deleted }));
+  if (deleted) {
+    const permanently = useSettingsStore.getState().settings.delete_permanently;
+    toast.success(permanently
+      ? i18n.t("toasts.bulkRemovedWithFiles", { n: deleted, files: deleted })
+      : i18n.t("toasts.bulkRemovedRecycled", { n: deleted, bin: t(recycleBinKey) }));
+  }
   if (!pending.length) return;
 
   let settled = false;

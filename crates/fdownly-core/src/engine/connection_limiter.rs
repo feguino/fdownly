@@ -52,9 +52,10 @@ impl ConnectionLimiter {
         self.freed.notify_waiters();
     }
 
-    fn try_take(&self, host: &str) -> bool {
+    fn try_take(&self, host: &str, host_cap: Option<u32>) -> bool {
         let mut s = self.state.lock();
         let ConnectionLimits { max_total, max_per_host } = s.limits;
+        let max_per_host = host_cap.unwrap_or(max_per_host);
         let on_host = s.per_host.get(host).copied().unwrap_or(0);
         if (max_total != 0 && s.total >= max_total) || (max_per_host != 0 && on_host >= max_per_host) {
             return false;
@@ -72,12 +73,24 @@ impl ConnectionLimiter {
         paused: &AtomicBool,
         cancelled: &AtomicBool,
     ) -> Result<ConnectionPermit, FDownlyError> {
+        self.acquire_up_to(None, url, paused, cancelled).await
+    }
+
+    /// As [`Self::acquire`], with a site rule's cap for the server, if any,
+    /// in place of the general one.
+    pub async fn acquire_up_to(
+        &self,
+        host_cap: Option<u32>,
+        url: &str,
+        paused: &AtomicBool,
+        cancelled: &AtomicBool,
+    ) -> Result<ConnectionPermit, FDownlyError> {
         let host = host_key(url);
         loop {
             // Register for wake-ups before checking, so a release between the
             // check and the wait is not missed.
             let freed = self.freed.notified();
-            if self.try_take(&host) {
+            if self.try_take(&host, host_cap) {
                 return Ok(ConnectionPermit { limiter: self.clone(), host });
             }
             if cancelled.load(Ordering::Acquire) {
@@ -133,9 +146,9 @@ mod tests {
         let (p, c) = flags();
         let a1 = l.acquire("https://a.com/x", &p, &c).await.unwrap();
         let _a2 = l.acquire("https://A.com:443/y", &p, &c).await.unwrap();
-        assert!(!l.try_take(&host_key("https://a.com/z")), "per-host cap");
+        assert!(!l.try_take(&host_key("https://a.com/z"), None), "per-host cap");
         let _b1 = l.acquire("https://b.com/", &p, &c).await.unwrap();
-        assert!(!l.try_take(&host_key("https://c.com/")), "total cap");
+        assert!(!l.try_take(&host_key("https://c.com/"), None), "total cap");
         assert_eq!(l.open("https://a.com/"), (3, 2));
         // A waiter gets the slot as soon as one is released.
         let l2 = l.clone();

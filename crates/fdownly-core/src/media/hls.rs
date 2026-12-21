@@ -17,6 +17,7 @@
 //! - Byte-range requests (EXT-X-BYTERANGE)
 //! - Live streams (only VOD)
 
+use crate::engine::SiteClient;
 use crate::error::FDownlyError;
 use crate::media::{ProtocolHandler, StreamSource};
 use fdownly_types::{MediaProtocol, MediaVariant};
@@ -24,11 +25,11 @@ use url::Url;
 
 /// Handler for HLS (m3u8) streams.
 pub struct HlsHandler {
-    client: reqwest::Client,
+    client: SiteClient,
 }
 
 impl HlsHandler {
-    pub fn new(client: reqwest::Client) -> Self {
+    pub fn new(client: SiteClient) -> Self {
         Self { client }
     }
 

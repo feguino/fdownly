@@ -943,6 +943,39 @@ pub struct Settings {
     /// BitTorrent options.
     #[serde(default)]
     pub torrent: TorrentSettings,
+    /// Delete files for good instead of moving them to the Recycle Bin.
+    #[serde(default)]
+    pub delete_permanently: bool,
+    /// What to do differently for some sites.
+    #[serde(default)]
+    pub site_rules: Vec<SiteRule>,
+}
+
+/// How to download from one site (Settings > Site rules). What is not set
+/// follows the other settings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SiteRule {
+    /// `example.com`, `*.example.com` or `example.com:8443`, as in saved logins.
+    pub site: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub user_agent: Option<String>,
+    /// Sent to the site only, not where it redirects to.
+    #[serde(default)]
+    pub headers: Vec<SiteHeader>,
+    /// Parts of a download, and the most connections open at once.
+    #[serde(default)]
+    pub connections: Option<u32>,
+    /// `None` uses the proxy of the app.
+    #[serde(default)]
+    pub proxy: Option<ProxySettings>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SiteHeader {
+    pub name: String,
+    pub value: String,
 }
 
 /// BitTorrent options (Settings > Torrents).
@@ -1097,6 +1130,8 @@ impl Default for Settings {
             temp_storage: TempStorageSettings::default(),
             connection_limits: ConnectionLimits::default(),
             torrent: TorrentSettings::default(),
+            delete_permanently: false,
+            site_rules: Vec::new(),
             language: default_language(),
             font: None,
         }
@@ -1296,8 +1331,7 @@ impl SiteCredential {
     /// How specific the site rule is, for picking one when several match:
     /// an exact host beats a wildcard, a longer suffix beats a shorter one.
     pub fn specificity(&self) -> usize {
-        let wild = self.domain.starts_with("*.");
-        self.domain.len() + if wild { 0 } else { 1000 }
+        site_specificity(&self.domain)
     }
 
     /// Check if this credential matches a given URL
@@ -1312,11 +1346,6 @@ impl SiteCredential {
             Err(_) => return false,
         };
         
-        let url_host = match parsed.host_str() {
-            Some(h) => h.to_lowercase(),
-            None => return false,
-        };
-        
         let url_scheme = parsed.scheme().to_lowercase();
         
         // Check protocol match
@@ -1326,27 +1355,35 @@ impl SiteCredential {
             }
         }
         
-        // Site match (issue #4: only the configured origin). `example.com`
-        // is that host only; `*.example.com` is its subdomains only (as in
-        // the extension's site rules); `host:port` also pins the port.
-        let Some(domain) = Self::normalize_domain(&self.domain) else {
-            return false;
-        };
-        let (pattern, port) = match domain.rsplit_once(':') {
-            Some((h, p)) => (h.to_string(), p.parse::<u16>().ok()),
-            None => (domain.clone(), None),
-        };
-        if let Some(port) = port {
-            if parsed.port_or_known_default() != Some(port) {
-                return false;
-            }
-        }
-        let url_host = url_host.trim_end_matches('.');
-        match pattern.strip_prefix("*.") {
-            Some(suffix) => url_host.ends_with(&format!(".{suffix}")),
-            None => url_host == pattern,
-        }
+        site_matches(&self.domain, url)
     }
+}
+
+/// Site match (issue #4: only the configured origin). `example.com` is that
+/// host only; `*.example.com` is its subdomains only (as in the extension's
+/// site rules); `host:port` also pins the port.
+pub fn site_matches(site: &str, url: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(url) else { return false };
+    let Some(url_host) = parsed.host_str().map(str::to_lowercase) else { return false };
+    let Some(domain) = SiteCredential::normalize_domain(site) else { return false };
+    let (pattern, port) = match domain.rsplit_once(':') {
+        Some((h, p)) => (h, p.parse::<u16>().ok()),
+        None => (domain.as_str(), None),
+    };
+    if port.is_some() && parsed.port_or_known_default() != port {
+        return false;
+    }
+    let url_host = url_host.trim_end_matches('.');
+    match pattern.strip_prefix("*.") {
+        Some(suffix) => url_host.ends_with(&format!(".{suffix}")),
+        None => url_host == pattern,
+    }
+}
+
+/// How specific a site is, for picking one when several match: an exact host
+/// beats a wildcard, a longer suffix beats a shorter one.
+pub fn site_specificity(site: &str) -> usize {
+    site.len() + if site.starts_with("*.") { 0 } else { 1000 }
 }
 
 /// Event emitted when credentials are needed for a download

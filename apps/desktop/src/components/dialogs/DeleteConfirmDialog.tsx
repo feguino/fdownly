@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { recycleBinKey } from "@/lib/app-actions";
+import { useSettingsStore } from "@/stores/settings";
 import type { Download } from "@/types";
 
 // Check if we're in Tauri context
@@ -33,6 +35,7 @@ export function DeleteConfirmDialog({
   onConfirm,
 }: DeleteConfirmDialogProps) {
   const { t } = useTranslation();
+  const permanently = useSettingsStore((s) => s.settings.delete_permanently);
   const [deleteFileFromSystem, setDeleteFileFromSystem] = useState(false);
   const [fileExists, setFileExists] = useState<boolean | null>(null);
   const [isCheckingFile, setIsCheckingFile] = useState(false);
@@ -140,7 +143,7 @@ export function DeleteConfirmDialog({
                   {t('deleteDialog.alsoDeleteFile')}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  {t('deleteDialog.deleteFileHint')}
+                  {permanently ? t('deleteDialog.deleteFileHint') : t('deleteDialog.recycleHint', { bin: t(recycleBinKey) })}
                 </p>
               </div>
             </div>

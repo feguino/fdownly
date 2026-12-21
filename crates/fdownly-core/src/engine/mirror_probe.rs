@@ -2,7 +2,7 @@
 
 use super::segment_worker::parse_content_range;
 use fdownly_types::MirrorValidation;
-use reqwest::Client;
+use super::SiteClient;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MirrorProbe {
@@ -21,7 +21,7 @@ impl MirrorProbe {
 /// known; `cookies`/`credentials` only when the mirror shares the primary's
 /// origin (the caller decides).
 pub async fn probe_mirror(
-    client: &Client,
+    client: &SiteClient,
     url: &str,
     expected_size: Option<u64>,
     cookies: Option<&str>,
@@ -96,7 +96,7 @@ mod tests {
 
     async fn probe(cfg: ServerConfig, expected: Option<u64>) -> MirrorProbe {
         let server = TestServer::start(cfg).await;
-        probe_mirror(&Client::new(), &server.url, expected, None, None).await
+        probe_mirror(&reqwest::Client::new().into(), &server.url, expected, None, None).await
     }
 
     #[tokio::test]
@@ -120,7 +120,7 @@ mod tests {
         gone.fail_statuses = vec![404];
         assert_eq!(probe(gone, Some(5000)).await.validation, MirrorValidation::Failed);
 
-        let bad = probe_mirror(&Client::new(), "ftp://x/y", None, None, None).await;
+        let bad = probe_mirror(&reqwest::Client::new().into(), "ftp://x/y", None, None, None).await;
         assert_eq!(bad.validation, MirrorValidation::Failed);
     }
 }

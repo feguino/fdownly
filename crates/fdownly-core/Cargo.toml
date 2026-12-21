@@ -16,6 +16,7 @@ tokio-stream = "0.1"
 
 # HTTP client
 reqwest = { workspace = true }
+http = "1"
 
 # Rate limiting
 governor = "0.6"
@@ -45,6 +46,8 @@ directories = { workspace = true }
 # Cross-platform free-space detection (used by the `auto` temp-storage policy)
 fs2 = "0.4"
 async-trait = "0.1"
+# Recycle Bin / Trash on Windows, macOS and Linux (MIT)
+trash = { version = "5", default-features = false, features = ["coinit_apartmentthreaded", "freedesktop"] }
 
 # BitTorrent engine (magnet links and .torrent files), Apache-2.0
 librqbit = "9.1"

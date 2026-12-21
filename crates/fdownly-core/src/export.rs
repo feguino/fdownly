@@ -7,7 +7,7 @@
 
 use crate::engine::same_origin;
 use crate::{FDownlyCore, FDownlyError};
-use fdownly_types::{Download, DownloadStatus, PostAction, ProxySettings, Queue, Settings};
+use fdownly_types::{Download, DownloadStatus, PostAction, ProxySettings, Queue, Settings, SiteRule};
 
 /// `https://user:pw@host/x` becomes `https://host/x`.
 fn strip_url_login(url: &str) -> String {
@@ -52,11 +52,33 @@ pub fn download_without_secrets(download: &Download) -> Download {
 /// A copy that can be shown or written to a plain file.
 pub fn settings_without_secrets(settings: &Settings) -> Settings {
     let mut s = settings.clone();
-    s.proxy.username = None;
-    s.proxy.password = None;
-    s.proxy.http_proxy = s.proxy.http_proxy.as_deref().map(strip_proxy_login);
-    s.proxy.https_proxy = s.proxy.https_proxy.as_deref().map(strip_proxy_login);
+    strip_proxy(&mut s.proxy);
+    for rule in &mut s.site_rules {
+        // A header can hold a key, whatever its name.
+        rule.headers.clear();
+        rule.proxy.iter_mut().for_each(strip_proxy);
+    }
     s
+}
+
+fn strip_proxy(proxy: &mut ProxySettings) {
+    proxy.username = None;
+    proxy.password = None;
+    proxy.http_proxy = proxy.http_proxy.as_deref().map(strip_proxy_login);
+    proxy.https_proxy = proxy.https_proxy.as_deref().map(strip_proxy_login);
+}
+
+/// Put back the headers and proxy sign-ins of the rules for the same sites.
+fn keep_rule_secrets(imported: &mut [SiteRule], current: &[SiteRule]) {
+    for rule in imported {
+        let Some(old) = current.iter().find(|r| r.site == rule.site) else { continue };
+        if rule.headers.is_empty() {
+            rule.headers = old.headers.clone();
+        }
+        if let (Some(new), Some(old)) = (&mut rule.proxy, &old.proxy) {
+            keep_proxy_secrets(new, old);
+        }
+    }
 }
 
 /// Put back what the export left out, from the download already here.
@@ -177,7 +199,14 @@ impl FDownlyCore {
 
         if let Some(value) = data.get("settings") {
             if let Ok(mut settings) = serde_json::from_value::<Settings>(value.clone()) {
-                keep_proxy_secrets(&mut settings.proxy, &self.get_settings().await.proxy);
+                let current = self.get_settings().await;
+                keep_proxy_secrets(&mut settings.proxy, &current.proxy);
+                if value.get("site_rules").is_none() {
+                    // From before there were rules.
+                    settings.site_rules = current.site_rules;
+                } else {
+                    keep_rule_secrets(&mut settings.site_rules, &current.site_rules);
+                }
                 self.update_settings(settings).await?;
             }
         }

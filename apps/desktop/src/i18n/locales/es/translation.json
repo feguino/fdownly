@@ -239,7 +239,8 @@
     "descDefault": "¿Estás seguro de que quieres quitar {{n}} descarga(s) de la lista?",
     "descWithFiles": "¿Estás seguro de que quieres quitar {{n}} descarga(s) de la lista? Existen {{files}} archivo(s) en el disco.",
     "removeAndDeleteN": "Quitar y eliminar {{n}} archivo(s)",
-    "title": "Quitar {{n}} descarga(s)"
+    "title": "Quitar {{n}} descarga(s)",
+    "recycleHint": "Los archivos van a la {{bin}}, desde donde puedes restaurarlos."
   },
   "categories": {
     "addCategory": "Añadir categoría",
@@ -423,7 +424,8 @@
     "note": "Nota:",
     "removeAndDelete": "Quitar y eliminar archivo",
     "segmentsNote": "Los segmentos de descarga temporales se limpiarán automáticamente.",
-    "title": "Quitar descarga"
+    "title": "Quitar descarga",
+    "recycleHint": "El archivo va a la {{bin}}, desde donde puedes restaurarlo."
   },
   "detailedView": {
     "shortEta": "Tiempo restante",
@@ -1387,6 +1389,10 @@
     "keepAwakeOnBattery": {
       "label": "Mantener activo con batería",
       "hint": "Si está desactivado, un equipo desenchufado se suspende como siempre."
+    },
+    "deletePermanently": {
+      "label": "Eliminar archivos permanentemente",
+      "hint": "Si está desactivado, los archivos eliminados van a la {{bin}}."
     }
   },
   "shortcuts": {
@@ -1561,7 +1567,8 @@
     "moveToQueueFailed": "No se pudo mover a la cola. Se deshizo el cambio.",
     "downloadsStopped_one": "Se detuvo {{count}} descarga",
     "downloadsStopped_other": "Se detuvieron {{count}} descargas",
-    "nothingToStop": "No hay nada descargándose ni compartiéndose."
+    "nothingToStop": "No hay nada descargándose ni compartiéndose.",
+    "bulkRemovedRecycled": "Se quitaron {{n}} descarga(s); los archivos están en la {{bin}}"
   },
   "toolbar": {
     "moveToQueue": "Mover a la cola",
@@ -1655,5 +1662,25 @@
     "torrentPeers_other": "Torrent, {{count}} pares",
     "viewOptions": "Opciones de vista",
     "waitingToShare": "Esperando para compartir"
+  },
+  "recycleBin": {
+    "windows": "Papelera de reciclaje",
+    "other": "Papelera"
+  },
+  "siteRules": {
+    "title": "Reglas por sitio",
+    "description": "Descarga de forma distinta de algunos sitios. Lo que dejes vacío funciona como siempre.",
+    "add": "Añadir regla",
+    "newRule": "Regla nueva",
+    "empty": "Aún no hay reglas",
+    "site": "Sitio",
+    "siteHint": "example.com es solo ese sitio; *.example.com abarca sus subdominios; añade :8443 para otro puerto.",
+    "asUsual": "Como siempre",
+    "connections": "Conexiones",
+    "connectionsHint": "Partes por descarga y máximo de conexiones abiertas a la vez con el sitio.",
+    "headers": "Cabeceras",
+    "headersHint": "Una por línea, como Nombre: valor. Solo las recibe este sitio, no aquellos a los que redirige.",
+    "proxyApp": "Según los ajustes de proxy",
+    "proxyAddress": "Dirección del proxy"
   }
 }

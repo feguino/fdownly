@@ -7,10 +7,10 @@
 
 use crate::engine::download_task::{candidate_cache_dirs, resolve_segment_cache_dir};
 use crate::engine::http_client::HttpClient;
+use crate::recycle::{recycle, FileRemoval};
 use crate::engine::{same_origin, DownloadDatabase, DownloadTask, RateLimiter};
 use crate::error::FDownlyError;
 use fdownly_types::{CoreEvent, Download, DownloadStatus, LinkInfo, TempStorageSettings};
-use reqwest::Client;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ use uuid::Uuid;
 pub struct DownloadManager {
     /// Active download tasks
     active_tasks: Arc<RwLock<HashMap<Uuid, DownloadTaskHandle>>>,
-    /// HTTP client, with the proxy from the settings
+    /// HTTP client, with the proxy and site rules from the settings
     client: HttpClient,
     /// Database
     db: DownloadDatabase,
@@ -57,7 +57,7 @@ struct DownloadTaskHandle {
 }
 
 impl DownloadManager {
-    /// Create a new download manager. The proxy comes from the saved settings.
+    /// Create a new download manager. The proxy and site rules come from the saved settings.
     pub async fn new(
         data_dir: PathBuf,
         event_tx: broadcast::Sender<CoreEvent>,
@@ -66,7 +66,7 @@ impl DownloadManager {
         let db_path = data_dir.join("downloads.db");
         let db = DownloadDatabase::new(db_path).await?;
         
-        let client = HttpClient::new(&db.load_settings().await?.proxy);
+        let client = HttpClient::new(&db.load_settings().await?);
 
         Ok(Self {
             active_tasks: Arc::new(RwLock::new(HashMap::new())),
@@ -83,14 +83,14 @@ impl DownloadManager {
     /// Update the temp-storage policy used for new downloads. Called by the core
     /// when settings are loaded or changed. In-flight downloads keep the scratch
     /// directory they started with.
-    /// The shared HTTP client (proxy and user agent applied). An error when
-    /// the saved proxy cannot be used.
-    pub fn client(&self) -> Result<Client, FDownlyError> {
+    /// The shared HTTP client (proxy, user agent and site rules applied). An
+    /// error when the saved proxy cannot be used.
+    pub fn client(&self) -> Result<super::SiteClient, FDownlyError> {
         self.client.get()
     }
 
     /// Use this client for everything that starts from now on.
-    pub(crate) fn set_client(&self, client: Client) {
+    pub(crate) fn set_client(&self, client: super::SiteClient) {
         self.client.replace(client);
     }
 
@@ -158,10 +158,10 @@ impl DownloadManager {
         // The part after # is not sent to the server, and can be a secret key.
         info!("Probing URL: {}", url.as_str().split('#').next().unwrap_or_default());
         
-        let client = self.client()?;
+        let client = self.client()?.for_site(url.as_str());
         if let Some(link) = crate::share::ShareLink::parse(url.as_str()) {
             let link = link?;
-            let file = link.fetch(&client, None).await?;
+            let file = link.fetch(&client.plain(url.as_str()), None).await?;
             return Ok(LinkInfo {
                 url: url.to_string(),
                 // The address changes every time: the link is what is kept.
@@ -174,7 +174,7 @@ impl DownloadManager {
                 requires_auth: false,
             });
         }
-        let with_session = |mut request: reqwest::RequestBuilder, target: &str| {
+        let with_session = |mut request: super::site_client::SiteRequest, target: &str| {
             if let Some(cookies) = cookies.filter(|_| same_origin(url.as_str(), target)) {
                 request = request.header(reqwest::header::COOKIE, cookies);
             }
@@ -331,7 +331,7 @@ impl DownloadManager {
         let id = download.id;
         // An unusable proxy is a failed download, with the reason.
         let client = match self.client() {
-            Ok(client) => client,
+            Ok(client) => client.for_site(&download.url),
             Err(e) => {
                 let error = Some(e.to_string());
                 self.db.update_download_status(id, DownloadStatus::Failed, error.clone()).await?;
@@ -551,16 +551,21 @@ impl DownloadManager {
     }
     
     /// Delete a download
-    pub async fn delete(&self, id: Uuid, delete_file: bool) -> Result<(), FDownlyError> {
+    pub async fn delete(&self, id: Uuid, files: FileRemoval) -> Result<(), FDownlyError> {
         // Load download info BEFORE canceling (so we can check original status)
         let download = self.db.load_download(id).await?;
+
+        // First, so that nothing is removed if the file cannot go to the bin.
+        if let Some(d) = download.as_ref().filter(|d| files == FileRemoval::Recycle && d.status == DownloadStatus::Completed) {
+            recycle(vec![d.destination.join(&d.filename)]).await?;
+        }
         
         // Cancel if running
         self.cancel(id).await?;
         
         if let Some(download) = download {
             // Delete file if requested and was completed (check original status before cancel)
-            if delete_file && download.status == DownloadStatus::Completed {
+            if files == FileRemoval::Permanent && download.status == DownloadStatus::Completed {
                 let file_path = download.destination.join(&download.filename);
                 if file_path.exists() {
                     match tokio::fs::remove_file(&file_path).await {

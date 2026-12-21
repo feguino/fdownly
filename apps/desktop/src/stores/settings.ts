@@ -68,6 +68,8 @@ const defaultSettings: Settings = {
   temp_storage: { mode: "auto", custom_path: null },
   connection_limits: { max_total: 32, max_per_host: 8 },
   torrent: { ...DEFAULT_TORRENT_SETTINGS },
+  delete_permanently: false,
+  site_rules: [],
 };
 
 export const useSettingsStore = create<SettingsState>()(

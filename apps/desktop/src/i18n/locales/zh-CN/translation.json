@@ -236,7 +236,8 @@
     "descDefault": "确定要从列表中移除 {{n}} 个下载项吗？",
     "descWithFiles": "确定要从列表中移除 {{n}} 个下载项吗？磁盘上存在 {{files}} 个文件。",
     "removeAndDeleteN": "移除并删除 {{n}} 个文件",
-    "title": "移除 {{n}} 个下载项"
+    "title": "移除 {{n}} 个下载项",
+    "recycleHint": "文件会移到{{bin}}，可以从那里还原。"
   },
   "categories": {
     "addCategory": "添加分类",
@@ -420,7 +421,8 @@
     "note": "注意：",
     "removeAndDelete": "移除并删除文件",
     "segmentsNote": "临时下载分段将自动清理。",
-    "title": "移除下载"
+    "title": "移除下载",
+    "recycleHint": "文件会移到{{bin}}，可以从那里还原。"
   },
   "detailedView": {
     "shortEta": "剩余",
@@ -1384,6 +1386,10 @@
     "keepAwakeOnBattery": {
       "label": "使用电池时也保持唤醒",
       "hint": "关闭时，未接电源的电脑照常睡眠。"
+    },
+    "deletePermanently": {
+      "label": "永久删除文件",
+      "hint": "关闭时，删除的文件会移到{{bin}}。"
     }
   },
   "shortcuts": {
@@ -1558,7 +1564,8 @@
     "moveToQueueFailed": "无法移到队列。已撤销更改。",
     "downloadsStopped_one": "已停止 {{count}} 个下载",
     "downloadsStopped_other": "已停止 {{count}} 个下载",
-    "nothingToStop": "没有正在下载或分享的内容。"
+    "nothingToStop": "没有正在下载或分享的内容。",
+    "bulkRemovedRecycled": "已移除 {{n}} 个下载项，文件已移到{{bin}}"
   },
   "toolbar": {
     "moveToQueue": "移动到队列",
@@ -1652,5 +1659,25 @@
     "torrentPeers_other": "种子，{{count}} 个节点",
     "viewOptions": "视图选项",
     "waitingToShare": "等待做种"
+  },
+  "recycleBin": {
+    "windows": "回收站",
+    "other": "废纸篓"
+  },
+  "siteRules": {
+    "title": "站点规则",
+    "description": "对某些站点使用不同的下载方式。留空的项目照常工作。",
+    "add": "添加规则",
+    "newRule": "新规则",
+    "empty": "还没有站点规则",
+    "site": "站点",
+    "siteHint": "example.com 仅指该站点；*.example.com 涵盖其子域名；添加 :8443 指定其他端口。",
+    "asUsual": "照常",
+    "connections": "连接数",
+    "connectionsHint": "每个下载的分段数，也是同时与该站点保持的最大连接数。",
+    "headers": "请求头",
+    "headersHint": "每行一个，格式为“名称: 值”。只发送给该站点，不发送给它重定向到的站点。",
+    "proxyApp": "与代理设置相同",
+    "proxyAddress": "代理地址"
   }
 }

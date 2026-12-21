@@ -305,6 +305,25 @@ export interface Settings {
   connection_limits?: ConnectionLimits;
   /** BitTorrent options (Settings ▸ Torrents). */
   torrent?: TorrentSettings;
+  /** Delete files for good instead of moving them to the Recycle Bin. */
+  delete_permanently?: boolean;
+  /** Settings ▸ Site rules. */
+  site_rules?: SiteRule[];
+}
+
+export interface SiteHeader {
+  name: string;
+  value: string;
+}
+
+/** What to do differently for one site; null follows the other settings. */
+export interface SiteRule {
+  site: string;
+  enabled: boolean;
+  user_agent: string | null;
+  headers: SiteHeader[];
+  connections: number | null;
+  proxy: ProxySettings | null;
 }
 
 export interface TorrentSettings {

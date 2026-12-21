@@ -37,6 +37,7 @@ import {
   Cable,
   PackageOpen,
   Archive,
+  SlidersHorizontal,
   Magnet,
   Coffee,
   LayoutList,
@@ -71,6 +72,8 @@ import { BrowserIntegrationStatus } from '@/components/settings/BrowserIntegrati
 import { BrowserSetup } from '@/components/settings/BrowserSetup';
 import { useCategoryStore, Category, translateCategoryName } from '@/stores/categories';
 import { SavedLogins } from '@/components/settings/SavedLogins';
+import { SiteRules } from '@/components/settings/SiteRules';
+import { recycleBinKey } from '@/lib/app-actions';
 import { getIconComponent } from '@/lib/categoryIcons';
 import { CategoryDialog } from './CategoryDialog';
 import type { Settings as SettingsType, Theme, ProxySettings } from '@/types';
@@ -94,7 +97,7 @@ import type { ExtractionPolicy } from '@/types';
 // Sentinel Select value meaning "no explicit font override — follow the language".
 const FONT_AUTO = 'auto';
 
-type SettingsTab = 'general' | 'downloads' | 'categories' | 'notifications' | 'packages' | 'torrents' | 'extensions' | 'dependencies' | 'proxy' | 'saved-logins' | 'advanced';
+type SettingsTab = 'general' | 'downloads' | 'categories' | 'notifications' | 'packages' | 'torrents' | 'extensions' | 'dependencies' | 'proxy' | 'saved-logins' | 'site-rules' | 'advanced';
 
 const tabs: { id: SettingsTab; icon: React.ReactNode }[] = [
   { id: 'general', icon: <Settings2 className="h-[18px] w-[18px]" /> },
@@ -107,6 +110,7 @@ const tabs: { id: SettingsTab; icon: React.ReactNode }[] = [
   { id: 'dependencies', icon: <Wrench className="h-[18px] w-[18px]" /> },
   { id: 'proxy', icon: <ShieldAlert className="h-[18px] w-[18px]" /> },
   { id: 'saved-logins', icon: <KeyRound className="h-[18px] w-[18px]" /> },
+  { id: 'site-rules', icon: <SlidersHorizontal className="h-[18px] w-[18px]" /> },
   { id: 'advanced', icon: <Code className="h-[18px] w-[18px]" /> },
 ];
 
@@ -333,6 +337,17 @@ export function SettingsDialog() {
                     }
                   />
                 </div>
+                <SettingRow
+                  label={t('settings.deletePermanently.label')}
+                  hint={t('settings.deletePermanently.hint', { bin: t(recycleBinKey) })}
+                  htmlFor="deletePermanently"
+                >
+                  <Switch
+                    id="deletePermanently"
+                    checked={localSettings.delete_permanently ?? false}
+                    onCheckedChange={(checked: boolean) => handleChange('delete_permanently', checked)}
+                  />
+                </SettingRow>
               </div>
             </div>
 
@@ -1450,6 +1465,11 @@ export function SettingsDialog() {
       case 'saved-logins':
         return <SavedLogins />;
 
+      case 'site-rules':
+        return (
+          <SiteRules rules={localSettings.site_rules ?? []} onChange={(rules) => handleChange('site_rules', rules)} />
+        );
+
       default:
         return null;
     }
@@ -1466,23 +1486,25 @@ export function SettingsDialog() {
     dependencies: t('dependencies.title'),
     proxy: t('settings.tabs.proxy'),
     'saved-logins': t('settings.tabs.savedLogins'),
+    'site-rules': t('siteRules.title'),
     advanced: t('settings.tabs.advanced'),
   };
 
   const groups: { title: string; ids: SettingsTab[] }[] = [
     { title: t("settings.preferencesGroup"), ids: ["general", "notifications"] },
     { title: tabLabels.downloads, ids: ["downloads", "categories", "packages", "torrents"] },
-    { title: t("settings.connectionsGroup"), ids: ["extensions", "proxy", "saved-logins"] },
+    { title: t("settings.connectionsGroup"), ids: ["extensions", "proxy", "saved-logins", "site-rules"] },
     { title: t("settings.systemGroup"), ids: ["dependencies", "advanced"] },
   ];
   const keywords: Record<SettingsTab, string> = {
     general: [t('settings.language'), t('settings.font'), t('settings.theme'), t('settings.listTitle'),
       t('settings.appearanceTitle'), t('settings.view'), 'density sleep startup dark light updates'].join(' '),
-    downloads: [t('settings.speedLimitLabel'), t('settings.retrySettings'), 'folder path concurrent segments data saver metered network'].join(' '),
+    downloads: [t('settings.speedLimitLabel'), t('settings.retrySettings'), t('settings.deletePermanently.label'), 'recycle bin trash folder path concurrent segments data saver metered network'].join(' '),
     notifications: 'sound alerts toasts', packages: 'archive extraction passwords',
     categories: 'extensions folders types', torrents: 'magnet peers seeding upload',
     extensions: 'browser integration port pairing extension', dependencies: 'tools ffmpeg yt-dlp video',
-    proxy: 'http socks', 'saved-logins': 'credentials passwords', advanced: 'debug developer logs console',
+    proxy: 'http socks', 'saved-logins': 'credentials passwords',
+    'site-rules': `${t('siteRules.headers')} headers user-agent connections proxy domain`, advanced: 'debug developer logs console',
   };
   const term = query.trim().toLocaleLowerCase();
   const results = groups.map(({ title, ids }) => ({

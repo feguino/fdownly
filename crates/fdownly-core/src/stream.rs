@@ -83,7 +83,7 @@ async fn remux(tracks: &[PathBuf], output: &Path) -> Result<(), String> {
 pub(crate) struct StreamFetch {
     core: FDownlyCore,
     id: Uuid,
-    client: reqwest::Client,
+    client: engine::SiteClient,
     /// Browser cookies and the URL they were read for: sent only to
     /// segments on that same origin, never to other CDN hosts.
     cookies: Option<(String, String)>,
@@ -115,7 +115,7 @@ impl StreamFetch {
     pub fn new(
         core: FDownlyCore,
         id: Uuid,
-        client: reqwest::Client,
+        client: engine::SiteClient,
         cookies: Option<(String, String)>,
         referrer: Option<String>,
     ) -> Self {
@@ -151,6 +151,12 @@ impl StreamFetch {
         }
     }
 
+    /// Segments to fetch at once: a site rule can say how many.
+    fn connections(&self, source: &StreamSource) -> usize {
+        let first = source.tracks.iter().flatten().next();
+        first.and_then(|url| self.client.connections(url)).map_or(MAX_CONCURRENT, |n| n as usize)
+    }
+
     /// Fetch every segment and join each track into one file.
     async fn fetch_tracks(self: Arc<Self>, source: &StreamSource, dir: &Path) -> Result<Vec<PathBuf>, FDownlyError> {
         let joined: Vec<PathBuf> =
@@ -161,7 +167,7 @@ impl StreamFetch {
 
         let segment_path = |i: usize| dir.join(format!("seg_{i:06}.ts"));
         let failed = |e: tokio::task::JoinError| FDownlyError::Unknown(format!("Segment task failed: {e}"));
-        let slots = Arc::new(Semaphore::new(MAX_CONCURRENT));
+        let slots = Arc::new(Semaphore::new(self.connections(source)));
         // Dropping it, as an aborted download does, stops every request.
         let mut set: JoinSet<Result<(), FDownlyError>> = JoinSet::new();
         let mut first = 0;

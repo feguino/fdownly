@@ -147,7 +147,7 @@ impl FDownlyCore {
         let set = db.load_mirror_set(download_id).await?;
         let targets: Vec<DownloadMirror> =
             set.mirrors.into_iter().filter(|m| mirror_id.is_none_or(|id| id == m.id)).collect();
-        let client = self.download_manager.client()?;
+        let client = self.download_manager.client()?.for_site(&download.url);
         let probes = targets.iter().map(|m| {
             let cookies = download.cookies.clone().filter(|_| same_origin(&download.url, &m.url));
             let client = client.clone();

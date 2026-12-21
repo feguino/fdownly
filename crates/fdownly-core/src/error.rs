@@ -33,6 +33,10 @@ pub enum FDownlyError {
     #[error("Invalid operation: {0}")]
     InvalidOperation(String),
 
+    /// The file is still where it was.
+    #[error("\"{file}\" could not be moved to the Recycle Bin or Trash: {reason}")]
+    Recycle { file: String, reason: String },
+
     #[error("Serialization error: {0}")]
     Serialization(String),
 

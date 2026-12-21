@@ -239,7 +239,8 @@
     "descDefault": "Voulez-vous vraiment retirer {{n}} téléchargement(s) de la liste ?",
     "descWithFiles": "Voulez-vous vraiment retirer {{n}} téléchargement(s) de la liste ? {{files}} fichier(s) existent sur le disque.",
     "removeAndDeleteN": "Retirer et supprimer {{n}} fichier(s)",
-    "title": "Retirer {{n}} téléchargement(s)"
+    "title": "Retirer {{n}} téléchargement(s)",
+    "recycleHint": "Les fichiers vont dans la {{bin}}, d'où vous pouvez les restaurer."
   },
   "categories": {
     "addCategory": "Ajouter une catégorie",
@@ -423,7 +424,8 @@
     "note": "Remarque :",
     "removeAndDelete": "Retirer et supprimer le fichier",
     "segmentsNote": "Les segments de téléchargement temporaires seront automatiquement nettoyés.",
-    "title": "Retirer le téléchargement"
+    "title": "Retirer le téléchargement",
+    "recycleHint": "Le fichier va dans la {{bin}}, d'où vous pouvez le restaurer."
   },
   "detailedView": {
     "shortEta": "Temps restant",
@@ -1387,6 +1389,10 @@
     "keepAwakeOnBattery": {
       "label": "Aussi sur batterie",
       "hint": "Désactivé, un ordinateur débranché se met en veille comme d'habitude."
+    },
+    "deletePermanently": {
+      "label": "Supprimer définitivement les fichiers",
+      "hint": "Si désactivé, les fichiers supprimés vont dans la {{bin}}."
     }
   },
   "shortcuts": {
@@ -1561,7 +1567,8 @@
     "moveToQueueFailed": "Impossible de déplacer vers la file. La modification a été annulée.",
     "downloadsStopped_one": "{{count}} téléchargement arrêté",
     "downloadsStopped_other": "{{count}} téléchargements arrêtés",
-    "nothingToStop": "Rien n'est en cours de téléchargement ni de partage."
+    "nothingToStop": "Rien n'est en cours de téléchargement ni de partage.",
+    "bulkRemovedRecycled": "{{n}} téléchargement(s) retiré(s), fichiers placés dans la {{bin}}"
   },
   "toolbar": {
     "moveToQueue": "Déplacer vers la file d'attente",
@@ -1655,5 +1662,25 @@
     "torrentPeers_other": "Torrent, {{count}} pairs",
     "viewOptions": "Options d'affichage",
     "waitingToShare": "En attente de partage"
+  },
+  "recycleBin": {
+    "windows": "Corbeille",
+    "other": "Corbeille"
+  },
+  "siteRules": {
+    "title": "Règles par site",
+    "description": "Téléchargez autrement depuis certains sites. Ce que vous laissez vide fonctionne comme d'habitude.",
+    "add": "Ajouter une règle",
+    "newRule": "Nouvelle règle",
+    "empty": "Aucune règle pour l'instant",
+    "site": "Site",
+    "siteHint": "example.com désigne ce site seulement ; *.example.com couvre ses sous-domaines ; ajoutez :8443 pour un autre port.",
+    "asUsual": "Comme d'habitude",
+    "connections": "Connexions",
+    "connectionsHint": "Segments par téléchargement et nombre maximal de connexions simultanées au site.",
+    "headers": "En-têtes",
+    "headersHint": "Un par ligne, sous la forme Nom: valeur. Seul ce site les reçoit, pas ceux vers lesquels il redirige.",
+    "proxyApp": "Selon les réglages du proxy",
+    "proxyAddress": "Adresse du proxy"
   }
 }

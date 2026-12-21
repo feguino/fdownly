@@ -2,8 +2,9 @@
 
 use crate::error::FDownlyError;
 use crate::export::strip_proxy_login;
-use fdownly_types::ProxySettings;
-use reqwest::{Client, NoProxy, Proxy};
+use super::site_client::{SiteClient, SiteRequest};
+use fdownly_types::{ProxySettings, Settings};
+use reqwest::{redirect, Client, NoProxy, Proxy};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
@@ -37,13 +38,20 @@ fn bypass(list: &str) -> Option<NoProxy> {
 
 /// Build the client. Manual mode uses exactly the proxies given: a kind of
 /// link without one connects directly, and the system proxy is not used.
-pub fn build_http_client(proxy: &ProxySettings) -> Result<Client, FDownlyError> {
+pub(super) fn build_client(
+    proxy: &ProxySettings,
+    user_agent: Option<&str>,
+    redirects: Option<redirect::Policy>,
+) -> Result<Client, FDownlyError> {
     let mut builder = Client::builder()
-        .user_agent(crate::USER_AGENT)
+        .user_agent(user_agent.unwrap_or(crate::USER_AGENT))
         .connect_timeout(Duration::from_secs(30))
         // Idle time, not total time: a large or speed-limited segment may
         // rightly take much longer than any fixed total.
         .read_timeout(Duration::from_secs(60));
+    if let Some(policy) = redirects {
+        builder = builder.redirect(policy);
+    }
 
     match proxy.mode.as_str() {
         "none" => builder = builder.no_proxy(),
@@ -74,7 +82,7 @@ const HEAD_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 5 
 
 /// Send a HEAD request. `None` when the server was reached but did not answer:
 /// some ignore HEAD or hang up on it, while a GET works.
-pub(crate) async fn send_head(request: reqwest::RequestBuilder) -> Result<Option<reqwest::Response>, FDownlyError> {
+pub(crate) async fn send_head(request: SiteRequest) -> Result<Option<reqwest::Response>, FDownlyError> {
     match tokio::time::timeout(HEAD_TIMEOUT, request.send()).await {
         Ok(Ok(response)) => Ok(Some(response)),
         Ok(Err(e)) if e.is_connect() || e.is_builder() => Err(e.into()),
@@ -117,17 +125,17 @@ pub fn referrer_for(url: &str, referrer: &str) -> Option<String> {
     Some(from.to_string())
 }
 
-/// The client in use, replaced when the proxy changes. Downloads that are
-/// running keep the one they started with.
+/// The client in use, replaced when the proxy or a site rule changes.
+/// Downloads that are running keep the one they started with.
 #[derive(Clone)]
-pub struct HttpClient(Arc<RwLock<Result<Client, String>>>);
+pub struct HttpClient(Arc<RwLock<Result<SiteClient, String>>>);
 
 impl HttpClient {
-    /// With an unusable proxy every request fails with the reason: connecting
+    /// With an unusable proxy or site rule every request fails with the reason: connecting
     /// directly would show the user's address to the sites behind its back.
-    pub fn new(proxy: &ProxySettings) -> Self {
-        let client = build_http_client(proxy).map_err(|e| {
-            tracing::warn!("The proxy settings cannot be used: {e}");
+    pub fn new(settings: &Settings) -> Self {
+        let client = SiteClient::new(settings).map_err(|e| {
+            tracing::warn!("The proxy or site rules cannot be used: {e}");
             match e {
                 FDownlyError::InvalidOperation(why) => why,
                 e => e.to_string(),
@@ -136,11 +144,11 @@ impl HttpClient {
         Self(Arc::new(RwLock::new(client)))
     }
 
-    pub fn get(&self) -> Result<Client, FDownlyError> {
+    pub fn get(&self) -> Result<SiteClient, FDownlyError> {
         self.0.read().unwrap().clone().map_err(FDownlyError::InvalidOperation)
     }
 
-    pub fn replace(&self, client: Client) {
+    pub fn replace(&self, client: SiteClient) {
         *self.0.write().unwrap() = Ok(client);
     }
 }

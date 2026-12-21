@@ -8,7 +8,7 @@ use crate::engine::persistence::DownloadDatabase;
 use crate::error::FDownlyError;
 use fdownly_types::{CoreEvent, Segment};
 use futures::StreamExt;
-use reqwest::Client;
+use super::SiteClient;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -32,7 +32,7 @@ pub struct SegmentWorker {
     segment: Segment,
     url: String,
     temp_file_path: PathBuf,
-    client: Client,
+    client: SiteClient,
     rate_limiter: RateLimiter,
     /// Speed limit shared by all downloads.
     global_rate_limiter: RateLimiter,
@@ -69,7 +69,7 @@ impl SegmentWorker {
         segment: Segment,
         url: String,
         temp_dir: PathBuf,
-        client: Client,
+        client: impl Into<SiteClient>,
         rate_limiter: RateLimiter,
         db: DownloadDatabase,
         event_tx: broadcast::Sender<CoreEvent>,
@@ -87,7 +87,7 @@ impl SegmentWorker {
             segment,
             url,
             temp_file_path,
-            client,
+            client: client.into(),
             rate_limiter,
             global_rate_limiter: RateLimiter::unlimited(),
             db,
@@ -113,7 +113,7 @@ impl SegmentWorker {
         segment: Segment,
         url: String,
         temp_dir: PathBuf,
-        client: Client,
+        client: impl Into<SiteClient>,
         rate_limiter: RateLimiter,
         db: DownloadDatabase,
         event_tx: broadcast::Sender<CoreEvent>,
@@ -133,7 +133,7 @@ impl SegmentWorker {
             segment,
             url,
             temp_file_path,
-            client,
+            client: client.into(),
             rate_limiter,
             global_rate_limiter: RateLimiter::unlimited(),
             db,
@@ -291,7 +291,7 @@ impl SegmentWorker {
         
         // Wait for a connection slot; held until this worker returns.
         let _permit = match &self.limiter {
-            Some(limiter) => Some(limiter.acquire(&self.url, &self.paused, &self.cancelled).await?),
+            Some(limiter) => Some(limiter.acquire_up_to(self.client.connections(&self.url), &self.url, &self.paused, &self.cancelled).await?),
             None => None,
         };
         let stop = stopped(self.paused.clone(), self.cancelled.clone());

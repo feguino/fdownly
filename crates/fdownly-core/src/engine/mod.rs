@@ -27,6 +27,7 @@ mod engine_tests;
 mod stream_tests;
 mod rate_limiter;
 mod connection_limiter;
+mod site_client;
 mod segment_worker;
 mod download_task;
 pub use download_task::same_origin;
@@ -34,6 +35,7 @@ mod manager;
 
 pub use persistence::*;
 pub use rate_limiter::*;
+pub use site_client::{normalize_rules, SiteClient};
 pub use connection_limiter::{host_key, ConnectionLimiter, ConnectionPermit};
 pub use segment_worker::*;
 pub use download_task::*;

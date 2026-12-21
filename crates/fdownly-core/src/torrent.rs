@@ -16,6 +16,7 @@
 
 use crate::engine::DownloadDatabase;
 use crate::error::FDownlyError;
+use crate::recycle::{recycle, FileRemoval};
 use fdownly_types::{CoreEvent, Download, DownloadStatus, TorrentFile, TorrentInfo, TorrentPreview, TorrentSettings};
 use librqbit::{
     api::TorrentIdOrHash, dht::DhtPersistenceConfig, AddTorrent, AddTorrentOptions, AddTorrentResponse,
@@ -703,26 +704,27 @@ impl TorrentManager {
         Ok(())
     }
 
-    /// Take the torrent out of the session; with `delete_files`, also its
-    /// downloaded files (and the folder of a multi-file torrent, if empty).
-    pub async fn remove(self: &Arc<Self>, download: &Download, delete_files: bool) -> Result<(), FDownlyError> {
+    /// Take the torrent out of the session, and its files as `files` says (with
+    /// the folder of a multi-file torrent, if nothing else is in it).
+    pub(crate) async fn remove(self: &Arc<Self>, download: &Download, files: FileRemoval) -> Result<(), FDownlyError> {
+        let delete_files = files == FileRemoval::Permanent;
         let removed_by_session = self.stop(download.id, delete_files).await?;
         if removed_by_session && download.status == DownloadStatus::Completed {
             self.balance_sharing().await;
         }
-        if delete_files && !removed_by_session {
-            if let Some(t) = &download.torrent {
-                let base = output_folder(download);
-                // Unselected files can exist too, as placeholders librqbit made.
-                for file in &t.files {
-                    let path = file.path.split('/').fold(base.clone(), |p, c| p.join(c));
-                    if path.starts_with(&base) && !file.path.split('/').any(|c| c == ".." || c.is_empty()) {
-                        let _ = tokio::fs::remove_file(&path).await;
-                    }
-                }
+        if files == FileRemoval::Recycle {
+            if let Err(e) = recycle(to_recycle(download)).await {
+                // It stays in the list, no longer in the session.
+                let _ = self.pause(download.id).await;
+                return Err(e);
             }
         }
-        if delete_files && base_is_own_folder(download) {
+        if delete_files && !removed_by_session {
+            for path in torrent_paths(download) {
+                let _ = tokio::fs::remove_file(&path).await;
+            }
+        }
+        if files != FileRemoval::Keep && base_is_own_folder(download) {
             remove_empty_dirs(&output_folder(download)).await;
         }
         if let Some(t) = &download.torrent {
@@ -742,6 +744,38 @@ impl TorrentManager {
 
 fn base_is_own_folder(download: &Download) -> bool {
     output_folder(download) != download.destination
+}
+
+/// Where the torrent's files are. Unselected ones can exist too, as
+/// placeholders librqbit made.
+fn torrent_paths(download: &Download) -> Vec<PathBuf> {
+    let base = output_folder(download);
+    let files = download.torrent.iter().flat_map(|t| &t.files);
+    files
+        .filter(|f| !f.path.split('/').any(|c| c == ".." || c.is_empty()))
+        .map(|f| f.path.split('/').fold(base.clone(), |p, c| p.join(c)))
+        .filter(|p| p.starts_with(&base))
+        .collect()
+}
+
+/// The torrent's own folder in one piece, or its files when the folder holds
+/// something else too.
+fn to_recycle(download: &Download) -> Vec<PathBuf> {
+    fn only_these(dir: &Path, files: &[PathBuf]) -> bool {
+        std::fs::read_dir(dir).is_ok_and(|entries| {
+            entries.flatten().all(|e| match e.file_type() {
+                Ok(t) if t.is_dir() => only_these(&e.path(), files),
+                Ok(_) => files.contains(&e.path()),
+                Err(_) => false,
+            })
+        })
+    }
+    let files = torrent_paths(download);
+    let folder = output_folder(download);
+    if base_is_own_folder(download) && !files.is_empty() && only_these(&folder, &files) {
+        return vec![folder];
+    }
+    files
 }
 
 /// Remove a folder tree bottom-up, keeping anything that still has files.

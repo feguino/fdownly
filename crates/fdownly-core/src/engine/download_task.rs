@@ -7,7 +7,7 @@ use crate::engine::{DownloadDatabase, RateLimiter, SegmentWorker};
 use crate::error::FDownlyError;
 use crate::share::ShareLink;
 use fdownly_types::{CoreEvent, Download, DownloadStatus, Segment, TempStorageSettings};
-use reqwest::Client;
+use super::SiteClient;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -134,7 +134,7 @@ impl ProgressReporter {
 pub struct DownloadTask {
     pub download: Download,
     temp_dir: PathBuf,
-    client: Client,
+    client: SiteClient,
     rate_limiter: RateLimiter,
     db: DownloadDatabase,
     event_tx: broadcast::Sender<CoreEvent>,
@@ -183,7 +183,7 @@ impl DownloadTask {
     pub fn new(
         download: Download,
         temp_dir: PathBuf,
-        client: Client,
+        client: impl Into<SiteClient>,
         rate_limiter: RateLimiter,
         db: DownloadDatabase,
         event_tx: broadcast::Sender<CoreEvent>,
@@ -204,7 +204,7 @@ impl DownloadTask {
     pub fn new_with_credentials(
         download: Download,
         temp_dir: PathBuf,
-        client: Client,
+        client: impl Into<SiteClient>,
         rate_limiter: RateLimiter,
         db: DownloadDatabase,
         event_tx: broadcast::Sender<CoreEvent>,
@@ -227,7 +227,7 @@ impl DownloadTask {
         Self {
             download,
             temp_dir,
-            client,
+            client: client.into(),
             rate_limiter,
             db,
             event_tx,
@@ -557,8 +557,9 @@ impl DownloadTask {
     async fn fetch_share(&mut self) -> Result<bool, FDownlyError> {
         let Some(source) = &mut self.share else { return Ok(false) };
         let stop = super::segment_worker::stopped(self.paused.clone(), self.cancelled.clone());
+        let client = self.client.plain(&self.download.url);
         let file = tokio::select! {
-            file = source.link.fetch(&self.client, self.share_base.as_deref()) => file?,
+            file = source.link.fetch(&client, self.share_base.as_deref()) => file?,
             reason = stop => return Err(reason),
         };
         source.url = Some(file.url);
@@ -997,7 +998,8 @@ impl DownloadTask {
         let retry = google_video.then(|| request.try_clone()).flatten();
         let mut response = {
             let _permit = match &self.connection_limiter {
-                Some(limiter) => Some(limiter.acquire(
+                Some(limiter) => Some(limiter.acquire_up_to(
+                    self.client.connections(&self.download.url),
                     &self.download.url,
                     &self.paused,
                     &self.cancelled,
@@ -1016,7 +1018,8 @@ impl DownloadTask {
                 }
                 response = {
                     let _permit = match &self.connection_limiter {
-                        Some(limiter) => Some(limiter.acquire(
+                        Some(limiter) => Some(limiter.acquire_up_to(
+                            self.client.connections(&self.download.url),
                             &self.download.url,
                             &self.paused,
                             &self.cancelled,
@@ -1088,7 +1091,8 @@ impl DownloadTask {
             // Held until the response is dropped: a server that ignores the
             // range is still sending the whole file until then.
             let _permit = match &self.connection_limiter {
-                Some(limiter) => Some(limiter.acquire(
+                Some(limiter) => Some(limiter.acquire_up_to(
+                    self.client.connections(&probe_url),
                     &probe_url,
                     &self.paused,
                     &self.cancelled,

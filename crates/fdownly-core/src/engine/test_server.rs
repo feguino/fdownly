@@ -43,6 +43,8 @@ pub struct ServerConfig {
     pub last_modified: Option<String>,
     /// Pause between body chunks, to keep a transfer in flight.
     pub chunk_delay_ms: u64,
+    /// Send every request to this address.
+    pub redirect: Option<String>,
 }
 
 impl ServerConfig {
@@ -65,6 +67,7 @@ impl ServerConfig {
             etag: None,
             last_modified: None,
             chunk_delay_ms: 0,
+            redirect: None,
         }
     }
 }
@@ -81,6 +84,8 @@ pub struct LoggedRequest {
     pub proxy_authorization: Option<String>,
     pub cookie: Option<String>,
     pub referer: Option<String>,
+    pub user_agent: Option<String>,
+    pub x_key: Option<String>,
 }
 
 #[derive(Clone)]
@@ -165,10 +170,17 @@ impl TestServer {
             proxy_authorization: header("proxy-authorization"),
             cookie: header("cookie"),
             referer: header("referer"),
+            user_agent: header("user-agent"),
+            x_key: header("x-key"),
         });
 
         let mut cfg = self.config.lock().unwrap().clone();
         let total = cfg.body.len() as u64;
+
+        if let Some(target) = &cfg.redirect {
+            let resp = format!("HTTP/1.1 302 Found\r\nLocation: {target}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            return stream.write_all(resp.as_bytes()).await;
+        }
 
         let signed_out = cfg.login_cookie.is_some_and(|c| header("cookie").as_deref() != Some(c));
         if signed_out || (cfg.head_page && method == "HEAD") {

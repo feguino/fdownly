@@ -8,6 +8,7 @@
 //! single files (BaseURL). Live, encrypted, multi-period and byte-range
 //! manifests are refused with [`FDownlyError::UnsupportedStream`].
 
+use crate::engine::SiteClient;
 use crate::error::FDownlyError;
 use crate::media::{ProtocolHandler, StreamSource};
 use fdownly_types::{MediaProtocol, MediaVariant};
@@ -20,11 +21,11 @@ const MAX_SEGMENTS: u64 = 200_000;
 const MAX_XML_DEPTH: usize = 64;
 
 pub struct DashHandler {
-    client: reqwest::Client,
+    client: SiteClient,
 }
 
 impl DashHandler {
-    pub fn new(client: reqwest::Client) -> Self {
+    pub fn new(client: SiteClient) -> Self {
         Self { client }
     }
 
