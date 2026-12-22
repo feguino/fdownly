@@ -13,19 +13,23 @@ an MSIX package. The app detects package identity at runtime and adapts:
 Code: `apps/desktop/src-tauri/src/msix.rs`, `apps/desktop/src/lib/distribution.ts`.
 Package: `apps/desktop/packaging/msix/AppxManifest.xml`, `scripts/build-msix.ps1`.
 
-## One-time setup
+## Store identity
 
-1. **Partner Center account**: register at <https://partner.microsoft.com/dashboard>
-   (Apps and games). Individual accounts are cheaper than company accounts.
-2. **Reserve the app name.** Use a name of your own: the Store rejects names
-   that suggest another publisher's product.
-3. **Copy the identity** from *Product management > Product identity*:
-   - `Package/Identity/Name` → `MSSTORE_IDENTITY_NAME`
-   - `Package/Identity/Publisher` (`CN=...`) → `MSSTORE_PUBLISHER`
-   - `Package/Properties/PublisherDisplayName` → `MSSTORE_PUBLISHER_DISPLAY_NAME`
-   - the reserved name → `MSSTORE_DISPLAY_NAME`
-4. Add those four as **repository variables** (not secrets; they are public in
-   the package anyway): *Settings > Secrets and variables > Actions > Variables*.
+Create an ignored `.env.msix.local` in the repository root. Use one unquoted
+`KEY=value` per line with values from Partner Center > Product identity.
+
+- `MSSTORE_IDENTITY_NAME` from Package/Identity/Name
+- `MSSTORE_PUBLISHER` from Package/Identity/Publisher (include `CN=`)
+- `MSSTORE_PUBLISHER_DISPLAY_NAME` from Package/Properties/PublisherDisplayName
+- `MSSTORE_DISPLAY_NAME` for the reserved title (defaults to FDownly)
+
+Run `./scripts/build-msix.ps1` after building the release executable.
+Parameters override environment variables, which override the local file.
+Local registration with `-Register` ignores the file.
+
+For CI, configure the same keys as GitHub Actions repository secrets.
+Without `MSSTORE_IDENTITY_NAME`, the workflow skips MSIX packaging.
+The generated artifact contains the identity in its manifest.
 
 ## Each release
 

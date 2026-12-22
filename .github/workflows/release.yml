@@ -243,27 +243,28 @@ jobs:
       # Microsoft Store package: the same .exe, wrapped as an MSIX. It is kept
       # as a workflow artifact, not a release asset: it is unsigned (the Store
       # signs it on upload), so it is only useful for Partner Center. Runs for
-      # stable tags once the MSSTORE_* repository variables are set (Settings >
-      # Secrets and variables > Actions > Variables), copied from Partner
-      # Center > Product identity.
+      # stable tags when Store secrets are configured.
       - name: Build MSIX for the Microsoft Store (Windows)
+        id: msix
         if: >-
           matrix.platform == 'windows-latest'
-          && vars.MSSTORE_IDENTITY_NAME != ''
           && !contains(needs.create-release.outputs.version, '-')
         shell: pwsh
         env:
-          MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
-          MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
-          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
-          MSSTORE_DISPLAY_NAME: ${{ vars.MSSTORE_DISPLAY_NAME }}
-        run: ./scripts/build-msix.ps1 -Version '${{ needs.create-release.outputs.version }}'
+          MSSTORE_IDENTITY_NAME: ${{ secrets.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ secrets.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+          MSSTORE_DISPLAY_NAME: ${{ secrets.MSSTORE_DISPLAY_NAME }}
+        run: |
+          if (-not $env:MSSTORE_IDENTITY_NAME) {
+            Write-Warning 'Skipping MSIX because Store identity is not configured.'
+            return
+          }
+          ./scripts/build-msix.ps1 -Version '${{ needs.create-release.outputs.version }}'
+          'built=true' >> $env:GITHUB_OUTPUT
 
       - name: Upload MSIX artifact
-        if: >-
-          matrix.platform == 'windows-latest'
-          && vars.MSSTORE_IDENTITY_NAME != ''
-          && !contains(needs.create-release.outputs.version, '-')
+        if: steps.msix.outputs.built == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: msstore-msix

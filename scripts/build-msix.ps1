@@ -12,9 +12,8 @@
 
   Identity values come from parameters, else from the environment variables
   MSSTORE_IDENTITY_NAME, MSSTORE_PUBLISHER, MSSTORE_PUBLISHER_DISPLAY_NAME and
-  MSSTORE_DISPLAY_NAME. Copy them from Partner Center > your app > Product
-  management > Product identity. Without them, local test values are used,
-  which the Store will reject.
+  MSSTORE_DISPLAY_NAME. Store builds also read .env.msix.local in the project root.
+  Registration defaults to a separate test identity.
 
 .EXAMPLE
   # After `pnpm tauri build` in apps/desktop:
@@ -58,12 +57,27 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
 }
 $msixVersion = "$Version.0"   # the Store requires the fourth part to be 0
 
-$usingTestIdentity = -not ($IdentityName -and $Publisher -and $PublisherDisplayName)
-if ($usingTestIdentity) {
-  Write-Warning 'Store identity not set: using local test values. The Store will reject this package.'
+if ($Register) {
   if (-not $IdentityName) { $IdentityName = 'FDownly.LocalTest' }
   if (-not $Publisher) { $Publisher = 'CN=FDownly Local Test' }
   if (-not $PublisherDisplayName) { $PublisherDisplayName = 'FDownly Local Test' }
+} else {
+  $config = Join-Path $root '.env.msix.local'
+  if (Test-Path -LiteralPath $config) {
+    $values = @{}
+    foreach ($line in Get-Content -LiteralPath $config -Encoding UTF8) {
+      if ($line -match '^\s*(MSSTORE_\w+)\s*=(.*)$') {
+        $values[$Matches[1]] = $Matches[2].Trim()
+      }
+    }
+    if (-not $IdentityName) { $IdentityName = $values['MSSTORE_IDENTITY_NAME'] }
+    if (-not $Publisher) { $Publisher = $values['MSSTORE_PUBLISHER'] }
+    if (-not $PublisherDisplayName) { $PublisherDisplayName = $values['MSSTORE_PUBLISHER_DISPLAY_NAME'] }
+    if (-not $DisplayName) { $DisplayName = $values['MSSTORE_DISPLAY_NAME'] }
+  }
+  if (-not ($IdentityName -and $Publisher -and $PublisherDisplayName)) {
+    throw 'Missing Store identity. Set MSSTORE_* in .env.msix.local or the environment.'
+  }
 }
 if (-not $DisplayName) { $DisplayName = 'FDownly' }
 
@@ -131,4 +145,3 @@ $msix = Join-Path $OutDir "FDownly_${Version}_x64.msix"
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit code $LASTEXITCODE" }
 
 Write-Host "Wrote $msix"
-if ($usingTestIdentity) { Write-Warning 'Built with test identity: for local testing only.' }
