@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Ban, CheckCircle2, Clock, Hourglass, KeyRound, Loader2, PackageOpen, XCircle, CircleSlash } from "@/components/ui/icons";
+import { Ban, CheckCircle2, Clock, Copy, Hourglass, KeyRound, Loader2, PackageOpen, XCircle, CircleSlash } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { ArchiveSetState, ExtractionStatus as TaskStatus } from "@/types";
 
@@ -12,6 +12,7 @@ const STYLE: Record<UnpackState, { className: string; Icon: typeof Clock; spin?:
   unsupported: { className: "text-muted-foreground bg-muted", Icon: CircleSlash },
   queued: { className: "text-muted-foreground bg-muted", Icon: Clock },
   extracting: { className: "text-primary bg-primary/10", Icon: Loader2, spin: true },
+  needs_decision: { className: "text-warning bg-warning/10", Icon: Copy },
   needs_password: { className: "text-warning bg-warning/10", Icon: KeyRound },
   extracted: { className: "text-success bg-success/10", Icon: CheckCircle2 },
   failed: { className: "text-destructive bg-destructive/10", Icon: XCircle },

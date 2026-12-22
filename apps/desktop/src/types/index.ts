@@ -161,7 +161,19 @@ export interface ArchiveSet {
 }
 
 export type ExtractDestinationMode = "alongside" | "subfolder" | "package_folder" | "custom";
-export type ConflictPolicy = "rename" | "skip" | "overwrite";
+export type ConflictPolicy = "rename" | "skip" | "overwrite" | "ask";
+
+/** A file an extraction paused on (status `needs_decision`): both sides for comparison. */
+export interface ExtractionConflict {
+  /** Relative to the extraction destination. */
+  path: string;
+  existing_size: number;
+  existing_modified: string | null;
+  existing_is_dir: boolean;
+  incoming_size: number;
+  incoming_modified: string | null;
+  incoming_is_dir: boolean;
+}
 
 export interface ExtractionPolicy {
   auto_extract: boolean;
@@ -170,7 +182,7 @@ export interface ExtractionPolicy {
   conflict_policy: ConflictPolicy;
 }
 
-export type ExtractionStatus = "queued" | "extracting" | "needs_password" | "extracted" | "failed" | "cancelled";
+export type ExtractionStatus = "queued" | "extracting" | "needs_decision" | "needs_password" | "extracted" | "failed" | "cancelled";
 
 export interface ExtractionTask {
   id: string;

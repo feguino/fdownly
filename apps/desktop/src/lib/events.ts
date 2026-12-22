@@ -364,7 +364,7 @@ export function setupEventListeners(): () => void {
     const previous = store.tasks.get(task.id)?.status;
     store.upsertTask(task);
     if (previous === task.status) return;
-    if (task.status === "extracted" || task.status === "failed" || task.status === "needs_password") {
+    if (task.status === "extracted" || task.status === "failed" || task.status === "needs_password" || task.status === "needs_decision") {
       void notifyExtraction(task.status, task.name);
     }
     if (task.status === "extracted") {

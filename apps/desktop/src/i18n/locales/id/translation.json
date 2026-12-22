@@ -87,6 +87,7 @@
       "extraction_cancelled": "Ekstraksi {{name}} dibatalkan",
       "extraction_completed": "Diekstraksi {{name}}",
       "extraction_failed": "Ekstraksi {{name}} gagal",
+      "extraction_needs_decision": "{{name}} berisi file yang sudah ada",
       "extraction_needs_password": "{{name}} memerlukan kata sandi",
       "extraction_queued": "Ekstraksi antrian {{name}}",
       "extraction_started": "Mengekstraksi {{name}}",
@@ -598,6 +599,7 @@
       "openDestination": "Buka tujuan",
       "openExtracted": "Buka folder hasil ekstrak",
       "rescan": "Pindai ulang",
+      "resolveConflicts": "Selesaikan konflik",
       "retry": "Coba lagi",
       "setPassword": "Tetapkan kata sandi"
     },
@@ -622,6 +624,32 @@
     "confirmAgain": {
       "description": "Itu sudah diekstraksi. File yang ada ditangani oleh pengaturan konflik Anda.",
       "title": "Ekstrak {{name}} lagi?"
+    },
+    "conflict": {
+      "action": "Tindakan",
+      "actionFor": "Tindakan untuk {{name}}",
+      "applyToAll": "Terapkan ke semua:",
+      "cancelExtraction": "Batalkan ekstraksi",
+      "choices": {
+        "overwrite": "Timpa",
+        "rename": "Simpan keduanya",
+        "skip": "Lewati"
+      },
+      "continue": "Lanjutkan",
+      "description_one": "{{count}} file dari {{name}} sudah ada di {{destination}}. Tidak ada yang ditulis sebelum Anda memilih.",
+      "description_other": "{{count}} file dari {{name}} sudah ada di {{destination}}. Tidak ada yang ditulis sebelum Anda memilih.",
+      "existing": "Di folder",
+      "file": "File",
+      "folder": "Folder",
+      "incoming": "Di arsip",
+      "larger": "lebih besar",
+      "later": "Putuskan nanti",
+      "loading": "Memuat…",
+      "more_one": "{{count}} file lainnya akan memakai “{{choice}}”.",
+      "more_other": "{{count}} file lainnya akan memakai “{{choice}}”.",
+      "newer": "lebih baru",
+      "summary": "Timpa: {{overwrite}} · Lewati: {{skip}} · Simpan keduanya: {{rename}}",
+      "title": "File sudah ada"
     },
     "empty": {
       "description": "Unduhan ZIP, RAR, 7z dan TAR, termasuk kumpulan multibagian, muncul di sini ketika terdeteksi.",
@@ -674,6 +702,7 @@
       "cleanup": "Arsip sumber",
       "cleanupKeep": "Selalu disimpan setelah ekstraksi",
       "conflictModes": {
+        "ask": "Tanya setiap kali",
         "overwrite": "Timpa",
         "rename": "Pertahankan keduanya (ganti nama baru)",
         "skip": "Lewati file baru"
@@ -696,6 +725,7 @@
       "extracted": "Diekstraksi",
       "extracting": "Mengekstraksi",
       "failed": "Gagal",
+      "needs_decision": "Perlu keputusan",
       "needs_password": "Membutuhkan kata sandi",
       "queued": "Dalam antrean",
       "ready": "Siap untuk diekstraksi",
@@ -951,6 +981,7 @@
     "extraction": {
       "extracted": "Ekstraksi selesai",
       "failed": "Ekstraksi gagal",
+      "needs_decision": "Ekstraksi memerlukan keputusan Anda",
       "needs_password": "Arsip memerlukan kata sandi"
     },
     "queueComplete": "Antrian Selesai",
@@ -1395,6 +1426,10 @@
       "handlerOn": "FDownly membukanya sekarang. Matikan ini untuk berhenti.",
       "handlerPickInWindows": "Windows masih menggunakan aplikasi lain. Pilih FDownly di Pengaturan ▸ Aplikasi ▸ Aplikasi default.",
       "handlerStore": "Untuk membukanya dengan FDownly, pilih FDownly untuk “magnet” dan “.torrent” di Windows Pengaturan ▸ Aplikasi ▸ Aplikasi default.",
+      "handlerSettingsOpened": "Aplikasi lain masih menjadi default untuk torrent. Pengaturan Windows telah dibuka: pilih FDownly untuk “.torrent” dan “magnet”.",
+      "handlerOpenSettings": "Buka Pengaturan Windows",
+      "handlerOtherTorrent": "Aplikasi lain masih membuka file .torrent.",
+      "handlerOtherMagnet": "Aplikasi lain masih membuka tautan magnet.",
       "noProxy": "Torrent terhubung langsung ke komputer orang lain, yang dapat melihat alamat IP Anda. Proksi di Pengaturan ▸ Proksi tidak berlaku untuk mereka.",
       "maxSharing": "Berbagi torrent maksimal sekaligus",
       "maxSharingHint": "Torrent yang sudah selesai setelah ini menunggu giliran dan mulai berbagi ketika berhenti. Kosong atau 0 berarti tidak ada batasnya."

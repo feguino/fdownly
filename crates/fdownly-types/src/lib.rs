@@ -668,6 +668,21 @@ pub enum ConflictPolicy {
     Rename,
     Skip,
     Overwrite,
+    /// Pause and let the user decide per file (`ExtractionStatus::NeedsDecision`).
+    Ask,
+}
+
+/// One file the archive would write over, with both sides for comparison.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExtractionConflict {
+    /// Path relative to the extraction destination.
+    pub path: String,
+    pub existing_size: u64,
+    pub existing_modified: Option<DateTime<Utc>>,
+    pub existing_is_dir: bool,
+    pub incoming_size: u64,
+    pub incoming_modified: Option<DateTime<Utc>>,
+    pub incoming_is_dir: bool,
 }
 
 /// Global extraction policy. Auto-extraction is off until the user opts in.
@@ -700,6 +715,8 @@ impl Default for ExtractionPolicy {
 pub enum ExtractionStatus {
     Queued,
     Extracting,
+    /// Extracted to staging; waiting for the user to resolve file conflicts.
+    NeedsDecision,
     NeedsPassword,
     Extracted,
     Failed,
@@ -711,6 +728,7 @@ impl ExtractionStatus {
         match self {
             Self::Queued => "queued",
             Self::Extracting => "extracting",
+            Self::NeedsDecision => "needs_decision",
             Self::NeedsPassword => "needs_password",
             Self::Extracted => "extracted",
             Self::Failed => "failed",
@@ -722,6 +740,7 @@ impl ExtractionStatus {
         match s {
             "queued" => Self::Queued,
             "extracting" => Self::Extracting,
+            "needs_decision" => Self::NeedsDecision,
             "needs_password" => Self::NeedsPassword,
             "extracted" => Self::Extracted,
             "cancelled" => Self::Cancelled,

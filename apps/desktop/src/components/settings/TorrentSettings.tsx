@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
-import { ArrowUp, Link2, Network, Share2 } from "@/components/ui/icons";
+import { AlertTriangle, ArrowUp, ExternalLink, Link2, Network, Share2 } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -13,6 +14,8 @@ interface HandlerStatus {
   mode: "registry" | "store" | "linux" | "none";
   magnet: boolean;
   torrent_file: boolean;
+  /** Windows kept another app, so its Default apps settings were opened. */
+  settings_opened?: boolean;
 }
 
 interface EngineStatus {
@@ -39,8 +42,20 @@ export function TorrentSettings({
 
   useEffect(() => {
     if (!isTauri()) return;
-    invoke<HandlerStatus>("torrent_handler_status").then(setHandler).catch(console.error);
+    const refresh = () => invoke<HandlerStatus>("torrent_handler_status").then(setHandler).catch(console.error);
+    void refresh();
     invoke<EngineStatus>("torrent_engine_status").then(setEngine).catch(console.error);
+    // The user may have picked FDownly in Windows Settings meanwhile.
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
+
+  const openDefaultApps = useCallback(async () => {
+    try {
+      await invoke("open_default_apps_settings");
+    } catch (err) {
+      toast.error(String(err));
+    }
   }, []);
 
   const toggleHandler = useCallback(async (enabled: boolean) => {
@@ -48,7 +63,8 @@ export function TorrentSettings({
     try {
       const status = await invoke<HandlerStatus>("set_torrent_handler", { enabled });
       setHandler(status);
-      if (enabled && !(status.magnet || status.torrent_file)) toast.info(t("settings.torrents.handlerPickInWindows"));
+      if (status.settings_opened) toast.info(t("settings.torrents.handlerSettingsOpened"), { duration: 10000 });
+      else if (enabled && !(status.magnet || status.torrent_file)) toast.info(t("settings.torrents.handlerPickInWindows"));
     } catch (err) {
       toast.error(String(err));
     } finally {
@@ -57,6 +73,8 @@ export function TorrentSettings({
   }, [t]);
 
   const handlerOn = !!handler && (handler.magnet || handler.torrent_file);
+  /** On, but Windows still opens one of the two with another app. */
+  const handlerPartial = !!handler && handler.mode === "registry" && handlerOn && !(handler.magnet && handler.torrent_file);
   const uploadKb = s.upload_limit ? Math.round(s.upload_limit / 1024) : "";
 
   return (
@@ -171,7 +189,15 @@ export function TorrentSettings({
           </h3>
           <div className="pl-6 space-y-2">
             {handler.mode === "store" ? (
-              <p className="text-xs text-muted-foreground">{t("settings.torrents.handlerStore")}</p>
+              <>
+                <p className="text-xs text-muted-foreground">
+                  {handler.magnet && handler.torrent_file ? t("settings.torrents.handlerOn") : t("settings.torrents.handlerStore")}
+                </p>
+                <Button size="sm" variant="outline" onClick={() => void openDefaultApps()}>
+                  <ExternalLink className="me-1.5 h-3.5 w-3.5" />
+                  {t("settings.torrents.handlerOpenSettings")}
+                </Button>
+              </>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-4">
@@ -185,6 +211,18 @@ export function TorrentSettings({
                     ? t("settings.torrents.handlerOn")
                     : t("settings.torrents.handlerHint")}
                 </p>
+                {handlerPartial && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 text-xs text-warning">
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+                      {handler.torrent_file ? t("settings.torrents.handlerOtherMagnet") : t("settings.torrents.handlerOtherTorrent")}
+                    </span>
+                    <Button size="sm" variant="outline" className="h-7" onClick={() => void openDefaultApps()}>
+                      <ExternalLink className="me-1.5 h-3.5 w-3.5" />
+                      {t("settings.torrents.handlerOpenSettings")}
+                    </Button>
+                  </div>
+                )}
               </>
             )}
           </div>

@@ -13,7 +13,7 @@ export function UnpackTasksEntry() {
     let n = 0;
     for (const task of s.tasks.values()) {
       keys.add(task.archive_key);
-      if (["queued", "extracting", "needs_password", "failed"].includes(task.status)) n++;
+      if (["queued", "extracting", "needs_decision", "needs_password", "failed"].includes(task.status)) n++;
     }
     for (const set of s.sets) if (!keys.has(set.key) && set.state === "ready") n++;
     return n;

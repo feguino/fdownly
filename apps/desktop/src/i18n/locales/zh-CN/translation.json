@@ -87,6 +87,7 @@
       "extraction_cancelled": "已取消解压 {{name}}",
       "extraction_completed": "已解压 {{name}}",
       "extraction_failed": "解压 {{name}} 失败",
+      "extraction_needs_decision": "{{name}} 中有已存在的文件",
       "extraction_needs_password": "{{name}} 需要密码",
       "extraction_queued": "{{name}} 已加入解压队列",
       "extraction_started": "正在解压 {{name}}",
@@ -595,6 +596,7 @@
       "openDestination": "打开目标位置",
       "openExtracted": "打开解压后的文件夹",
       "rescan": "重新扫描",
+      "resolveConflicts": "解决冲突",
       "retry": "重试",
       "setPassword": "设置密码"
     },
@@ -619,6 +621,32 @@
     "confirmAgain": {
       "description": "它已经解压过。已有文件将按你的冲突设置处理。",
       "title": "重新解压 {{name}}？"
+    },
+    "conflict": {
+      "action": "操作",
+      "actionFor": "{{name}} 的操作",
+      "applyToAll": "全部应用：",
+      "cancelExtraction": "取消解压",
+      "choices": {
+        "overwrite": "覆盖",
+        "rename": "保留两者",
+        "skip": "跳过"
+      },
+      "continue": "继续",
+      "description_one": "{{name}} 中有 {{count}} 个文件已存在于 {{destination}}。在您选择之前不会写入任何内容。",
+      "description_other": "{{name}} 中有 {{count}} 个文件已存在于 {{destination}}。在您选择之前不会写入任何内容。",
+      "existing": "文件夹中",
+      "file": "文件",
+      "folder": "文件夹",
+      "incoming": "压缩包中",
+      "larger": "更大",
+      "later": "稍后决定",
+      "loading": "正在加载…",
+      "more_one": "另有 {{count}} 个文件将使用“{{choice}}”。",
+      "more_other": "另有 {{count}} 个文件将使用“{{choice}}”。",
+      "newer": "更新",
+      "summary": "覆盖：{{overwrite}} · 跳过：{{skip}} · 保留两者：{{rename}}",
+      "title": "文件已存在"
     },
     "empty": {
       "description": "检测到的 ZIP、RAR、7z 和 TAR 下载（包括分卷压缩包）会显示在这里。",
@@ -671,6 +699,7 @@
       "cleanup": "源压缩包",
       "cleanupKeep": "解压后始终保留",
       "conflictModes": {
+        "ask": "每次询问",
         "overwrite": "覆盖",
         "rename": "保留两者（重命名新文件）",
         "skip": "跳过新文件"
@@ -693,6 +722,7 @@
       "extracted": "已解压",
       "extracting": "正在解压",
       "failed": "失败",
+      "needs_decision": "需要决定",
       "needs_password": "需要密码",
       "queued": "已排队",
       "ready": "可以解压",
@@ -948,6 +978,7 @@
     "extraction": {
       "extracted": "解压完成",
       "failed": "解压失败",
+      "needs_decision": "解压需要您做出决定",
       "needs_password": "压缩包需要密码"
     },
     "queueComplete": "队列完成",
@@ -1392,6 +1423,10 @@
       "handlerOn": "现在由 FDownly 打开。关闭此项即可停止。",
       "handlerPickInWindows": "Windows 仍在使用其他应用。请在 设置 ▸ 应用 ▸ 默认应用 中选择 FDownly。",
       "handlerStore": "如需用 FDownly 打开，请在 Windows 设置 ▸ 应用 ▸ 默认应用 中为“magnet”和“.torrent”选择 FDownly。",
+      "handlerSettingsOpened": "其他应用仍是种子的默认应用。已打开 Windows 设置：请为“.torrent”和“magnet”选择 FDownly。",
+      "handlerOpenSettings": "打开 Windows 设置",
+      "handlerOtherTorrent": "其他应用仍在打开 .torrent 文件。",
+      "handlerOtherMagnet": "其他应用仍在打开磁力链接。",
       "noProxy": "种子会直接连接到其他人的电脑，他们可以看到你的 IP 地址。设置 ▸ 代理 中的代理不适用于种子。",
       "maxSharing": "同时做种的最大种子数",
       "maxSharingHint": "超出此数量的已完成种子会排队等待，在其他种子停止后开始做种。留空或 0 表示不限制。"

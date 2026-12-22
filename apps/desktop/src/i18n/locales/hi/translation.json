@@ -87,6 +87,7 @@
       "extraction_cancelled": "{{name}} की निकासी रद्द",
       "extraction_completed": "{{name}} निकाला गया",
       "extraction_failed": "{{name}} की निकासी विफल रही",
+      "extraction_needs_decision": "{{name}} में ऐसी फ़ाइलें हैं जो पहले से मौजूद हैं",
       "extraction_needs_password": "{{name}} को पासवर्ड की आवश्यकता है",
       "extraction_queued": "{{name}} की कतारबद्ध निकासी",
       "extraction_started": "{{name}} निकाला जा रहा है",
@@ -598,6 +599,7 @@
       "openDestination": "खुला गंतव्य",
       "openExtracted": "निकाले गए फ़ोल्डर को खोलें",
       "rescan": "पुनः स्कैन करें",
+      "resolveConflicts": "टकराव सुलझाएँ",
       "retry": "फिर कोशिश करें",
       "setPassword": "पासवर्ड सेट करें"
     },
@@ -622,6 +624,32 @@
     "confirmAgain": {
       "description": "इसे पहले ही निकाला जा चुका था. मौजूदा फ़ाइलें आपकी विरोध सेटिंग द्वारा नियंत्रित की जाती हैं।",
       "title": "{{name}} फिर से निकालें?"
+    },
+    "conflict": {
+      "action": "कार्रवाई",
+      "actionFor": "{{name}} के लिए कार्रवाई",
+      "applyToAll": "सभी पर लागू करें:",
+      "cancelExtraction": "एक्सट्रैक्शन रद्द करें",
+      "choices": {
+        "overwrite": "ओवरराइट करें",
+        "rename": "दोनों रखें",
+        "skip": "छोड़ें"
+      },
+      "continue": "जारी रखें",
+      "description_one": "{{name}} की {{count}} फ़ाइल {{destination}} में पहले से मौजूद है। आपके चुनने तक कुछ नहीं लिखा जाएगा।",
+      "description_other": "{{name}} की {{count}} फ़ाइलें {{destination}} में पहले से मौजूद हैं। आपके चुनने तक कुछ नहीं लिखा जाएगा।",
+      "existing": "फ़ोल्डर में",
+      "file": "फ़ाइल",
+      "folder": "फ़ोल्डर",
+      "incoming": "आर्काइव में",
+      "larger": "बड़ी",
+      "later": "बाद में तय करें",
+      "loading": "लोड हो रहा है…",
+      "more_one": "{{count}} और फ़ाइल “{{choice}}” का उपयोग करेगी।",
+      "more_other": "{{count}} और फ़ाइलें “{{choice}}” का उपयोग करेंगी।",
+      "newer": "नई",
+      "summary": "ओवरराइट: {{overwrite}} · छोड़ें: {{skip}} · दोनों रखें: {{rename}}",
+      "title": "फ़ाइलें पहले से मौजूद हैं"
     },
     "empty": {
       "description": "मल्टीपार्ट सेट सहित ZIP, RAR, 7जेड और TAR डाउनलोड, पता चलने पर यहां दिखाई देते हैं।",
@@ -674,6 +702,7 @@
       "cleanup": "स्रोत पुरालेख",
       "cleanupKeep": "निष्कर्षण के बाद हमेशा रखा जाता है",
       "conflictModes": {
+        "ask": "हर बार पूछें",
         "overwrite": "अधिलेखित करें",
         "rename": "दोनों रखें (नया नाम बदलें)",
         "skip": "नई फ़ाइल छोड़ें"
@@ -696,6 +725,7 @@
       "extracted": "निकाला हुआ",
       "extracting": "निकालना",
       "failed": "विफल",
+      "needs_decision": "निर्णय आवश्यक",
       "needs_password": "पासवर्ड चाहिए",
       "queued": "कतार में",
       "ready": "निकालने के लिए तैयार",
@@ -951,6 +981,7 @@
     "extraction": {
       "extracted": "निष्कर्षण पूर्ण",
       "failed": "निष्कर्षण विफल",
+      "needs_decision": "एक्सट्रैक्शन को आपके निर्णय की आवश्यकता है",
       "needs_password": "पुरालेख को एक पासवर्ड की आवश्यकता है"
     },
     "queueComplete": "कतार पूर्ण",
@@ -1395,6 +1426,10 @@
       "handlerOn": "FDownly अब उन्हें खोलता है। रोकने के लिए इसे बंद करें.",
       "handlerPickInWindows": "Windows अभी भी दूसरे ऐप का उपयोग करता है। सेटिंग्स ▸ ऐप्स ▸ डिफ़ॉल्ट ऐप्स में FDownly चुनें।",
       "handlerStore": "उन्हें FDownly के साथ खोलने के लिए, Windows सेटिंग्स ▸ ऐप्स ▸ डिफ़ॉल्ट ऐप्स में \"चुंबक\" और \".टोरेंट\" के लिए FDownly चुनें।",
+      "handlerSettingsOpened": "टोरेंट के लिए अब भी कोई दूसरा ऐप डिफ़ॉल्ट है। Windows सेटिंग्स खुल गई हैं: “.torrent” और “magnet” के लिए FDownly चुनें।",
+      "handlerOpenSettings": "Windows सेटिंग्स खोलें",
+      "handlerOtherTorrent": ".torrent फ़ाइलें अब भी कोई दूसरा ऐप खोलता है।",
+      "handlerOtherMagnet": "मैग्नेट लिंक अब भी कोई दूसरा ऐप खोलता है।",
       "noProxy": "टोरेंट सीधे अन्य लोगों के कंप्यूटर से जुड़ते हैं, जो आपका IP पता देख सकते हैं। सेटिंग्स में प्रॉक्सी ▸ प्रॉक्सी उन पर लागू नहीं होती है।",
       "maxSharing": "अधिकतम टोरेंट एक साथ साझा करना",
       "maxSharingHint": "इससे आगे समाप्त टोरेंट अपनी बारी का इंतजार करते हैं और जब कोई रुकता है तो साझा करना शुरू कर देता है। खाली या 0 का मतलब कोई सीमा नहीं है।"

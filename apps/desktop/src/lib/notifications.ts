@@ -167,7 +167,7 @@ export async function notifyDownloadFailed(
  * Uses the existing completion/error toggles; the archive password is never included.
  */
 export async function notifyExtraction(
-  outcome: 'extracted' | 'failed' | 'needs_password',
+  outcome: 'extracted' | 'failed' | 'needs_password' | 'needs_decision',
   archiveName: string
 ): Promise<void> {
   const { notifyOnComplete, notifyOnError, notifySound } = getNotificationSettings();

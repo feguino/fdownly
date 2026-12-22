@@ -49,7 +49,7 @@ export function StatusBar() {
   const defaultPath = useSettingsStore((s) => s.settings.default_download_path);
   const extracting = useExtractionStore((s) => {
     let n = 0;
-    for (const task of s.tasks.values()) if (task.status === "extracting" || task.status === "queued") n++;
+    for (const task of s.tasks.values()) if (task.status === "extracting" || task.status === "queued" || task.status === "needs_decision") n++;
     return n;
   });
   const disk = useDiskSpace(defaultPath);

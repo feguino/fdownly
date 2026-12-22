@@ -14,7 +14,7 @@ use crate::FDownlyCore;
 use chrono::Utc;
 use fdownly_types::{
     ArchiveSet, ArchiveSetState, ConflictPolicy, CoreEvent, DownloadStatus, ExtractDestinationMode,
-    ExtractionPolicy, ExtractionStatus, ExtractionTask,
+    ExtractionConflict, ExtractionPolicy, ExtractionStatus, ExtractionTask,
 };
 use parking_lot::{Mutex, RwLock};
 use std::collections::{HashMap, HashSet};
@@ -31,6 +31,8 @@ pub struct ExtractionManager {
     /// Session-only passwords keyed by archive-set key.
     pub(crate) passwords: Mutex<HashMap<String, String>>,
     cancels: Mutex<HashMap<Uuid, Arc<AtomicBool>>>,
+    /// Tasks paused on file conflicts (`NeedsDecision`), with the reply channel.
+    decisions: Mutex<HashMap<Uuid, PendingDecision>>,
     policy: RwLock<ExtractionPolicy>,
     /// One extraction at a time; separate from download concurrency.
     worker: Arc<Semaphore>,
@@ -45,7 +47,7 @@ impl ExtractionManager {
         let mut requeue = Vec::new();
         for mut task in db.load_extraction_tasks().await? {
             match task.status {
-                ExtractionStatus::Extracting => {
+                ExtractionStatus::Extracting | ExtractionStatus::NeedsDecision => {
                     // Nothing was committed (output is staged), so only the staging folder remains.
                     let _ = std::fs::remove_dir_all(staging_dir(&task));
                     task.status = ExtractionStatus::Failed;
@@ -62,11 +64,21 @@ impl ExtractionManager {
             tasks: Mutex::new(tasks),
             passwords: Mutex::new(HashMap::new()),
             cancels: Mutex::new(HashMap::new()),
+            decisions: Mutex::new(HashMap::new()),
             policy: RwLock::new(policy),
             worker: Arc::new(Semaphore::new(1)),
         };
         Ok((manager, requeue))
     }
+}
+
+struct PendingDecision {
+    conflicts: Vec<ExtractionConflict>,
+    reply: std::sync::mpsc::SyncSender<Vec<ConflictPolicy>>,
+}
+
+fn to_utc(t: Option<std::time::SystemTime>) -> Option<chrono::DateTime<Utc>> {
+    t.map(chrono::DateTime::<Utc>::from)
 }
 
 /// A password to try on an archive.
@@ -112,7 +124,10 @@ fn staging_dir(task: &ExtractionTask) -> PathBuf {
 }
 
 fn is_active(status: ExtractionStatus) -> bool {
-    matches!(status, ExtractionStatus::Queued | ExtractionStatus::Extracting)
+    matches!(
+        status,
+        ExtractionStatus::Queued | ExtractionStatus::Extracting | ExtractionStatus::NeedsDecision
+    )
 }
 
 impl FDownlyCore {
@@ -390,7 +405,7 @@ impl FDownlyCore {
                 })
                 .await
             }
-            ExtractionStatus::Extracting => {
+            ExtractionStatus::Extracting | ExtractionStatus::NeedsDecision => {
                 if let Some(flag) = self.extraction.cancels.lock().get(&id) {
                     flag.store(true, Ordering::Relaxed);
                 }
@@ -398,6 +413,88 @@ impl FDownlyCore {
             }
             _ => Err(FDownlyError::InvalidOperation("This extraction is not running.".into())),
         }
+    }
+
+    /// The conflicts a `NeedsDecision` task is waiting on, in a stable order.
+    pub fn get_extraction_conflicts(&self, id: Uuid) -> Result<Vec<ExtractionConflict>, FDownlyError> {
+        self.extraction
+            .decisions
+            .lock()
+            .get(&id)
+            .map(|d| d.conflicts.clone())
+            .ok_or_else(|| FDownlyError::InvalidOperation("This extraction is not waiting for a decision.".into()))
+    }
+
+    /// Answer a `NeedsDecision` task: one policy per conflict, in the order
+    /// `get_extraction_conflicts` returned them. Extraction then commits.
+    pub fn resolve_extraction_conflicts(&self, id: Uuid, decisions: Vec<ConflictPolicy>) -> Result<(), FDownlyError> {
+        let pending = self
+            .extraction
+            .decisions
+            .lock()
+            .remove(&id)
+            .ok_or_else(|| FDownlyError::InvalidOperation("This extraction is not waiting for a decision.".into()))?;
+        if decisions.len() != pending.conflicts.len() {
+            let expected = pending.conflicts.len();
+            self.extraction.decisions.lock().insert(id, pending);
+            return Err(FDownlyError::InvalidOperation(format!(
+                "Expected {expected} decisions, got {}.",
+                decisions.len()
+            )));
+        }
+        pending
+            .reply
+            .send(decisions)
+            .map_err(|_| FDownlyError::InvalidOperation("This extraction is no longer running.".into()))
+    }
+
+    /// Called from the blocking worker: park the task as `NeedsDecision`
+    /// until the user answers or cancels.
+    fn wait_for_decisions(
+        &self,
+        id: Uuid,
+        conflicts: &[extract::Conflict],
+        cancel: &AtomicBool,
+    ) -> Result<Vec<ConflictPolicy>, extract::ExtractError> {
+        let (reply, answers) = std::sync::mpsc::sync_channel(1);
+        let conflicts = conflicts
+            .iter()
+            .map(|c| ExtractionConflict {
+                path: c.path.to_string_lossy().into_owned(),
+                existing_size: c.existing_size,
+                existing_modified: to_utc(c.existing_modified),
+                existing_is_dir: c.existing_is_dir,
+                incoming_size: c.incoming_size,
+                incoming_modified: to_utc(c.incoming_modified),
+                incoming_is_dir: c.incoming_is_dir,
+            })
+            .collect();
+        self.extraction.decisions.lock().insert(id, PendingDecision { conflicts, reply });
+        self.set_status_in_memory(id, ExtractionStatus::NeedsDecision);
+        let result = loop {
+            if cancel.load(Ordering::Relaxed) {
+                break Err(extract::ExtractError::Cancelled);
+            }
+            match answers.recv_timeout(std::time::Duration::from_millis(200)) {
+                Ok(d) => break Ok(d),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break Err(extract::ExtractError::Cancelled),
+            }
+        };
+        self.extraction.decisions.lock().remove(&id);
+        self.set_status_in_memory(id, ExtractionStatus::Extracting);
+        result
+    }
+
+    /// Status change that is not persisted (a pause inside a running task).
+    fn set_status_in_memory(&self, id: Uuid, status: ExtractionStatus) {
+        let task = {
+            let mut tasks = self.extraction.tasks.lock();
+            let Some(t) = tasks.get_mut(&id) else { return };
+            t.status = status;
+            t.clone()
+        };
+        self.emit(CoreEvent::ExtractionUpdated { task });
     }
 
     /// Set or clear the password for an archive set. A task waiting for a
@@ -601,7 +698,9 @@ impl FDownlyCore {
                     conflict: job.conflict_policy,
                     limits: extract::Limits::default(),
                 };
-                extract::extract(&req, &cancel, &mut |p| core.report_progress(job.id, p))
+                extract::extract_with(&req, &cancel, &mut |p| core.report_progress(job.id, p), &mut |c| {
+                    core.wait_for_decisions(job.id, c, &cancel)
+                })
             })
         })
         .await;

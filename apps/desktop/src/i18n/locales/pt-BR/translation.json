@@ -87,6 +87,7 @@
       "extraction_cancelled": "Extração de {{name}} cancelada",
       "extraction_completed": "Extraído {{name}}",
       "extraction_failed": "A extração de {{name}} falhou",
+      "extraction_needs_decision": "{{name}} tem arquivos que já existem",
       "extraction_needs_password": "{{name}} precisa de uma senha",
       "extraction_queued": "Extração na fila de {{name}}",
       "extraction_started": "Extraindo {{name}}",
@@ -609,6 +610,7 @@
       "openDestination": "Destino aberto",
       "openExtracted": "Abra a pasta extraída",
       "rescan": "Digitalizar novamente",
+      "resolveConflicts": "Resolver conflitos",
       "retry": "Tentar novamente",
       "setPassword": "Definir senha",
       "extractN_many": "Extraia {{count}} arquivos"
@@ -634,6 +636,32 @@
     "confirmAgain": {
       "description": "Já foi extraído. Os arquivos existentes são tratados pela sua configuração de conflito.",
       "title": "Extrair {{name}} novamente?"
+    },
+    "conflict": {
+      "action": "Ação",
+      "actionFor": "Ação para {{name}}",
+      "applyToAll": "Aplicar a todos:",
+      "cancelExtraction": "Cancelar extração",
+      "choices": {
+        "overwrite": "Substituir",
+        "rename": "Manter ambos",
+        "skip": "Pular"
+      },
+      "continue": "Continuar",
+      "description_one": "{{count}} arquivo de {{name}} já existe em {{destination}}. Nada é gravado até você escolher.",
+      "description_other": "{{count}} arquivos de {{name}} já existem em {{destination}}. Nada é gravado até você escolher.",
+      "existing": "Na pasta",
+      "file": "Arquivo",
+      "folder": "Pasta",
+      "incoming": "No arquivo compactado",
+      "larger": "maior",
+      "later": "Decidir depois",
+      "loading": "Carregando…",
+      "more_one": "Mais {{count}} arquivo usará “{{choice}}”.",
+      "more_other": "Mais {{count}} arquivos usarão “{{choice}}”.",
+      "newer": "mais recente",
+      "summary": "Substituir: {{overwrite}} · Pular: {{skip}} · Manter ambos: {{rename}}",
+      "title": "Os arquivos já existem"
     },
     "empty": {
       "description": "Os downloads ZIP, RAR, 7z e TAR, incluindo conjuntos multipartes, aparecem aqui quando são detectados.",
@@ -688,6 +716,7 @@
       "cleanup": "Arquivos de origem",
       "cleanupKeep": "Sempre mantido após a extração",
       "conflictModes": {
+        "ask": "Perguntar sempre",
         "overwrite": "Substituir",
         "rename": "Mantenha ambos (renomeie como novo)",
         "skip": "Ignorar o novo arquivo"
@@ -710,6 +739,7 @@
       "extracted": "Extraído",
       "extracting": "Extraindo",
       "failed": "Falhou",
+      "needs_decision": "Requer decisão",
       "needs_password": "Precisa de senha",
       "queued": "Na fila",
       "ready": "Pronto para extrair",
@@ -970,6 +1000,7 @@
     "extraction": {
       "extracted": "Extração concluída",
       "failed": "Falha na extração",
+      "needs_decision": "A extração precisa da sua decisão",
       "needs_password": "O arquivo precisa de uma senha"
     },
     "queueComplete": "Fila concluída",
@@ -1415,6 +1446,10 @@
       "handlerOn": "FDownly os abre agora. Desligue isso para parar.",
       "handlerPickInWindows": "Windows ainda usa outro aplicativo. Escolha FDownly em Configurações ▸ Aplicativos ▸ Aplicativos padrão.",
       "handlerStore": "Para abri-los com FDownly, escolha FDownly para “magnet” e “.torrent” em Windows Configurações ▸ Aplicativos ▸ Aplicativos padrão.",
+      "handlerSettingsOpened": "Outro aplicativo ainda é o padrão para torrents. As Configurações do Windows foram abertas: escolha o FDownly para “.torrent” e “magnet”.",
+      "handlerOpenSettings": "Abrir Configurações do Windows",
+      "handlerOtherTorrent": "Outro aplicativo ainda abre arquivos .torrent.",
+      "handlerOtherMagnet": "Outro aplicativo ainda abre links magnet.",
       "noProxy": "Os torrents se conectam diretamente aos computadores de outras pessoas, que podem ver o seu endereço IP. O proxy em Configurações ▸ Proxy não se aplica a eles.",
       "maxSharing": "Máximo de compartilhamento de torrents de uma só vez",
       "maxSharingHint": "Torrents finalizados além deste aguardam sua vez e começam a compartilhar quando alguém parar. Vazio ou 0 significa sem limite."

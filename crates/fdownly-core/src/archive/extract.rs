@@ -13,7 +13,8 @@ use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::collections::HashMap;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
@@ -85,12 +86,39 @@ pub struct Request<'a> {
     pub limits: Limits,
 }
 
+/// A file or folder in staging whose destination path is already taken.
+#[derive(Debug, Clone)]
+pub struct Conflict {
+    /// Relative to the destination.
+    pub path: PathBuf,
+    pub existing_size: u64,
+    pub existing_modified: Option<SystemTime>,
+    pub existing_is_dir: bool,
+    pub incoming_size: u64,
+    pub incoming_modified: Option<SystemTime>,
+    pub incoming_is_dir: bool,
+}
+
+/// Asked once, before commit, when the policy is `Ask` and there are
+/// conflicts. Returns one decision per conflict (`Ask` counts as `Rename`).
+pub type Resolver<'r> = dyn FnMut(&[Conflict]) -> Result<Vec<ConflictPolicy>, ExtractError> + 'r;
+
 /// Extract and commit. On any error the staging folder is removed and the
 /// destination is left without partial output.
 pub fn extract(
     req: &Request<'_>,
     cancel: &AtomicBool,
     on_progress: &mut dyn FnMut(&Progress),
+) -> Result<Progress, ExtractError> {
+    extract_with(req, cancel, on_progress, &mut |c| Ok(vec![ConflictPolicy::Rename; c.len()]))
+}
+
+/// [`extract`], asking `resolve` about conflicts when the policy is `Ask`.
+pub fn extract_with(
+    req: &Request<'_>,
+    cancel: &AtomicBool,
+    on_progress: &mut dyn FnMut(&Progress),
+    resolve: &mut Resolver<'_>,
 ) -> Result<Progress, ExtractError> {
     for p in req.parts {
         if !p.is_file() {
@@ -131,7 +159,30 @@ pub fn extract(
         if ctx.cancel.load(Ordering::Relaxed) {
             return Err(ExtractError::Cancelled);
         }
-        commit(req.staging, req.destination, req.conflict, &mut ctx.progress.skipped)
+        let decisions = match req.conflict {
+            ConflictPolicy::Ask => {
+                let mut conflicts = Vec::new();
+                find_conflicts(req.staging, req.destination, Path::new(""), &mut conflicts)?;
+                if conflicts.is_empty() {
+                    HashMap::new()
+                } else {
+                    let answers = resolve(&conflicts)?;
+                    if ctx.cancel.load(Ordering::Relaxed) {
+                        return Err(ExtractError::Cancelled);
+                    }
+                    conflicts.into_iter().map(|c| c.path).zip(answers).collect()
+                }
+            }
+            _ => HashMap::new(),
+        };
+        let policy_for = |rel: &Path| match req.conflict {
+            ConflictPolicy::Ask => match decisions.get(rel) {
+                Some(ConflictPolicy::Ask) | None => ConflictPolicy::Rename,
+                Some(p) => *p,
+            },
+            p => p,
+        };
+        commit(req.staging, req.destination, Path::new(""), &policy_for, &mut ctx.progress.skipped)
     });
 
     let _ = fs::remove_dir_all(req.staging);
@@ -221,6 +272,7 @@ impl Ctx<'_, '_> {
         reader: &mut dyn Read,
         rel: &Path,
         declared: u64,
+        modified: Option<SystemTime>,
         read_error: &dyn Fn(io::Error) -> ExtractError,
     ) -> Result<(), ExtractError> {
         let path = self.req.staging.join(rel);
@@ -251,7 +303,28 @@ impl Ctx<'_, '_> {
             self.tick(false);
         }
         out.flush().map_err(|e| write_err(&path, e))?;
+        if let Some(t) = modified {
+            // Best effort: keep the time the archive records for the file.
+            let _ = out.set_modified(t);
+        }
         Ok(())
+    }
+}
+
+/// ZIP stores local wall-clock time.
+fn zip_time(d: zip::DateTime) -> Option<SystemTime> {
+    use chrono::TimeZone;
+    let naive = chrono::NaiveDate::from_ymd_opt(d.year().into(), d.month().into(), d.day().into())?
+        .and_hms_opt(d.hour().into(), d.minute().into(), d.second().into())?;
+    chrono::Local.from_local_datetime(&naive).earliest().map(SystemTime::from)
+}
+
+/// Seconds (and nanoseconds) since the Unix epoch; earlier times are kept too.
+fn unix_time(seconds: i64, nanos: u32) -> Option<SystemTime> {
+    if seconds >= 0 {
+        UNIX_EPOCH.checked_add(Duration::new(seconds as u64, nanos))
+    } else {
+        UNIX_EPOCH.checked_sub(Duration::from_secs(seconds.unsigned_abs()))?.checked_add(Duration::from_nanos(nanos.into()))
     }
 }
 
@@ -697,7 +770,8 @@ fn extract_zip(ctx: &mut Ctx<'_, '_>) -> Result<(), ExtractError> {
                     ExtractError::Corrupt(e.to_string())
                 }
             };
-            ctx.copy_entry(&mut file, &rel, size, &read_error)?;
+            let modified = file.last_modified().and_then(zip_time);
+            ctx.copy_entry(&mut file, &rel, size, modified, &read_error)?;
         }
         ctx.progress.entries += 1;
     }
@@ -780,7 +854,14 @@ fn extract_7z(ctx: &mut Ctx<'_, '_>) -> Result<(), ExtractError> {
                     ExtractError::Corrupt(e.to_string())
                 }
             };
-            ctx.copy_entry(data, &rel, entry.size(), &read_error)
+            let modified = entry.has_last_modified_date.then(|| u64::from(entry.last_modified_date())).and_then(|ft| {
+                // Windows file time: 100 ns ticks since 1601-01-01.
+                const TICKS_TO_UNIX: u64 = 116_444_736_000_000_000;
+                let ticks = i128::from(ft) - i128::from(TICKS_TO_UNIX);
+                let secs = i64::try_from(ticks.div_euclid(10_000_000)).ok()?;
+                unix_time(secs, (ticks.rem_euclid(10_000_000) * 100) as u32)
+            });
+            ctx.copy_entry(data, &rel, entry.size(), modified, &read_error)
         };
         match step {
             Ok(()) => {
@@ -853,6 +934,15 @@ struct RarSink {
     file: File,
     path: PathBuf,
     shared: Arc<RarShared>,
+    modified: Option<SystemTime>,
+}
+
+impl Drop for RarSink {
+    fn drop(&mut self) {
+        if let Some(t) = self.modified {
+            let _ = self.file.set_modified(t);
+        }
+    }
 }
 
 impl Write for RarSink {
@@ -935,7 +1025,11 @@ fn extract_rar(ctx: &mut Ctx<'_, '_>) -> Result<(), ExtractError> {
                         fs::create_dir_all(parent).map_err(|e| shared.fail(write_err(parent, e)))?;
                     }
                     let file = File::create(&path).map_err(|e| shared.fail(write_err(&path, e)))?;
-                    Ok(Box::new(RarSink { file, path, shared: Arc::clone(&shared) }))
+                    let modified = meta.modified.and_then(|t| {
+                        let ns = t.unix_nanoseconds();
+                        unix_time(i64::try_from(ns.div_euclid(1_000_000_000)).ok()?, ns.rem_euclid(1_000_000_000) as u32)
+                    });
+                    Ok(Box::new(RarSink { file, path, shared: Arc::clone(&shared), modified }))
                 };
                 if archives.len() == 1 {
                     archives[0].extract_to_with_options(options(), open)
@@ -1069,7 +1163,8 @@ fn extract_tar(ctx: &mut Ctx<'_, '_>) -> Result<(), ExtractError> {
             fs::create_dir_all(&dir).map_err(|e| write_err(&dir, e))?;
         } else {
             let declared = entry.size();
-            ctx.copy_entry(&mut entry, &rel, declared, &stream_error)?;
+            let modified = entry.header().mtime().ok().and_then(|s| i64::try_from(s).ok()).and_then(|s| unix_time(s, 0));
+            ctx.copy_entry(&mut entry, &rel, declared, modified, &stream_error)?;
         }
         ctx.progress.entries += 1;
     }
@@ -1086,7 +1181,7 @@ fn extract_compressed_file(ctx: &mut Ctx<'_, '_>) -> Result<(), ExtractError> {
     ctx.progress.total_entries = Some(1);
     ctx.tick(true);
     let mut reader = decompressor(ctx.req.format, ctx.req.parts)?;
-    ctx.copy_entry(&mut reader, &rel, u64::MAX, &stream_error)?;
+    ctx.copy_entry(&mut reader, &rel, u64::MAX, None, &stream_error)?;
     ctx.progress.entries = 1;
     ctx.tick(true);
     Ok(())
@@ -1110,28 +1205,74 @@ fn unique_path(path: &Path) -> PathBuf {
         .expect("unbounded range")
 }
 
-fn commit(staging: &Path, dest: &Path, policy: ConflictPolicy, skipped: &mut u64) -> Result<(), ExtractError> {
+fn metadata_of(path: &Path) -> (u64, Option<SystemTime>, bool) {
+    match fs::metadata(path) {
+        Ok(m) => (if m.is_dir() { 0 } else { m.len() }, m.modified().ok(), m.is_dir()),
+        Err(_) => (0, None, false),
+    }
+}
+
+/// Staged entries whose destination path already exists, walking into folders
+/// that will be merged, in the same order `commit` visits them.
+fn find_conflicts(staging: &Path, dest: &Path, rel: &Path, out: &mut Vec<Conflict>) -> Result<(), ExtractError> {
+    let mut entries: Vec<_> = fs::read_dir(staging)
+        .map_err(|e| write_err(staging, e))?
+        .collect::<Result<_, _>>()
+        .map_err(|e| write_err(staging, e))?;
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let from = entry.path();
+        let to = dest.join(entry.file_name());
+        let rel = rel.join(entry.file_name());
+        let is_dir = entry.file_type().map_err(|e| write_err(&from, e))?.is_dir();
+        if is_dir && to.is_dir() {
+            find_conflicts(&from, &to, &rel, out)?;
+        } else if to.exists() {
+            let (existing_size, existing_modified, existing_is_dir) = metadata_of(&to);
+            let (incoming_size, incoming_modified, _) = metadata_of(&from);
+            out.push(Conflict {
+                path: rel,
+                existing_size,
+                existing_modified,
+                existing_is_dir,
+                incoming_size,
+                incoming_modified,
+                incoming_is_dir: is_dir,
+            });
+        }
+    }
+    Ok(())
+}
+
+fn commit(
+    staging: &Path,
+    dest: &Path,
+    rel: &Path,
+    policy_for: &dyn Fn(&Path) -> ConflictPolicy,
+    skipped: &mut u64,
+) -> Result<(), ExtractError> {
     let entries = fs::read_dir(staging).map_err(|e| write_err(staging, e))?;
     for entry in entries {
         let entry = entry.map_err(|e| write_err(staging, e))?;
         let from = entry.path();
         let to = dest.join(entry.file_name());
+        let rel = rel.join(entry.file_name());
         let is_dir = entry.file_type().map_err(|e| write_err(&from, e))?.is_dir();
 
         if is_dir {
             if to.is_dir() {
                 // Merge into the existing folder, applying the policy per file.
-                commit(&from, &to, policy, skipped)?;
+                commit(&from, &to, &rel, policy_for, skipped)?;
                 continue;
             }
             let target = if to.exists() {
-                match policy {
+                match policy_for(&rel) {
                     ConflictPolicy::Skip => {
                         *skipped += 1;
                         continue;
                     }
                     // Never replace a file with a folder; keep both.
-                    ConflictPolicy::Rename | ConflictPolicy::Overwrite => unique_path(&to),
+                    _ => unique_path(&to),
                 }
             } else {
                 to
@@ -1141,17 +1282,16 @@ fn commit(staging: &Path, dest: &Path, policy: ConflictPolicy, skipped: &mut u64
         }
 
         let target = if to.exists() {
-            match policy {
+            match policy_for(&rel) {
                 ConflictPolicy::Skip => {
                     *skipped += 1;
                     continue;
                 }
-                ConflictPolicy::Rename => unique_path(&to),
                 ConflictPolicy::Overwrite if to.is_file() => {
                     fs::remove_file(&to).map_err(|e| write_err(&to, e))?;
                     to
                 }
-                ConflictPolicy::Overwrite => unique_path(&to),
+                _ => unique_path(&to),
             }
         } else {
             to
@@ -1312,6 +1452,50 @@ mod tests {
         assert_eq!(fs::read(out.join("f.txt")).unwrap(), b"old");
         r(ConflictPolicy::Overwrite);
         assert_eq!(fs::read(out.join("f.txt")).unwrap(), b"new");
+    }
+
+    #[test]
+    fn ask_policy_applies_each_decision() {
+        let tmp = TempDir::new();
+        let zip = tmp.0.join("a.zip");
+        make_zip(&zip, &[("a.txt", b"new-a"), ("d/b.txt", b"new-b"), ("c.txt", b"new-c"), ("fresh.txt", b"x")], None);
+        let out = tmp.0.join("out");
+        fs::create_dir_all(out.join("d")).unwrap();
+        fs::write(out.join("a.txt"), b"old-a").unwrap();
+        fs::write(out.join("d/b.txt"), b"old-b").unwrap();
+        fs::write(out.join("c.txt"), b"old-c").unwrap();
+        let parts = [zip];
+        let staging = out.join(".dlman-extract-ask");
+        let req = Request {
+            format: ArchiveFormat::Zip,
+            parts: &parts,
+            destination: &out,
+            staging: &staging,
+            password: None,
+            conflict: ConflictPolicy::Ask,
+            limits: Limits::default(),
+        };
+        let mut asked = Vec::new();
+        let p = extract_with(&req, &AtomicBool::new(false), &mut |_| {}, &mut |c| {
+            asked = c.iter().map(|c| c.path.clone()).collect();
+            assert_eq!(c[0].existing_size, 5);
+            assert_eq!(c[0].incoming_size, 5);
+            Ok(vec![ConflictPolicy::Overwrite, ConflictPolicy::Skip, ConflictPolicy::Rename])
+        })
+        .unwrap();
+        assert_eq!(asked, vec![PathBuf::from("a.txt"), PathBuf::from("c.txt"), Path::new("d").join("b.txt")]);
+        assert_eq!(fs::read(out.join("a.txt")).unwrap(), b"new-a");
+        assert_eq!(fs::read(out.join("c.txt")).unwrap(), b"old-c");
+        assert_eq!(fs::read(out.join("d/b.txt")).unwrap(), b"old-b");
+        assert_eq!(fs::read(out.join("d/b (1).txt")).unwrap(), b"new-b");
+        assert_eq!(fs::read(out.join("fresh.txt")).unwrap(), b"x");
+        assert_eq!(p.skipped, 1);
+
+        // Declining (cancel) commits nothing.
+        let err = extract_with(&req, &AtomicBool::new(false), &mut |_| {}, &mut |_| Err(ExtractError::Cancelled));
+        assert_eq!(err.unwrap_err(), ExtractError::Cancelled);
+        assert!(!staging.exists());
+        assert!(!out.join("a (1).txt").exists());
     }
 
     #[test]

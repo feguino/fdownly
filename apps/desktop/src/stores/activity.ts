@@ -31,6 +31,7 @@ export type ActivityKind =
   | "extraction_completed"
   | "extraction_failed"
   | "extraction_needs_password"
+  | "extraction_needs_decision"
   | "extraction_cancelled";
 
 export type Severity = "info" | "success" | "warning" | "error";
@@ -70,6 +71,7 @@ const SEVERITY: Record<ActivityKind, Severity> = {
   extraction_completed: "success",
   extraction_failed: "error",
   extraction_needs_password: "warning",
+  extraction_needs_decision: "warning",
   extraction_cancelled: "warning",
 };
 
@@ -79,6 +81,7 @@ const ANNOUNCED = new Set<ActivityKind>([
   "extraction_completed",
   "extraction_failed",
   "extraction_needs_password",
+  "extraction_needs_decision",
 ]);
 
 interface ActivityState {
@@ -160,6 +163,7 @@ const EXTRACTION_KIND: Record<ExtractionStatus, ActivityKind> = {
   extracted: "extraction_completed",
   failed: "extraction_failed",
   needs_password: "extraction_needs_password",
+  needs_decision: "extraction_needs_decision",
   cancelled: "extraction_cancelled",
 };
 

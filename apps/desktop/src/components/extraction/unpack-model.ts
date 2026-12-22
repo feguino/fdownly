@@ -8,7 +8,8 @@ export function unpackStateOf(set: ArchiveSet | undefined, latest: ExtractionTas
   return set?.state ?? "waiting_for_parts";
 }
 
-export const isActiveTask = (t: ExtractionTask | undefined) => t?.status === "queued" || t?.status === "extracting";
+export const isActiveTask = (t: ExtractionTask | undefined) =>
+  t?.status === "queued" || t?.status === "extracting" || t?.status === "needs_decision";
 
 /** Reason Extract is unavailable, or null when it can run (design.md §10.3: disable with reasons). */
 export function extractBlocker(

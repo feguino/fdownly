@@ -120,6 +120,9 @@ pub struct HandlerStatus {
     pub magnet: bool,
     /// FDownly opens .torrent files now.
     pub torrent_file: bool,
+    /// Windows kept another app as the default, so its Default apps
+    /// settings were opened for the user to pick FDownly.
+    pub settings_opened: bool,
 }
 
 #[tauri::command]
@@ -128,10 +131,26 @@ pub fn torrent_handler_status<R: Runtime>(app: AppHandle<R>) -> HandlerStatus {
 }
 
 /// Make FDownly the handler for magnet links and .torrent files, or stop.
+/// Windows does not let an app take over a default the user chose for
+/// another app, so when it still names another one after registering,
+/// its Default apps settings open at FDownly's page.
 #[tauri::command]
 pub fn set_torrent_handler<R: Runtime>(app: AppHandle<R>, enabled: bool) -> Result<HandlerStatus, String> {
     platform::set(&app, enabled)?;
-    Ok(platform::status(&app))
+    let mut status = platform::status(&app);
+    if enabled && cfg!(windows) && !(status.magnet && status.torrent_file) {
+        match platform::open_default_apps() {
+            Ok(()) => status.settings_opened = true,
+            Err(e) => tracing::warn!("Could not open Default apps settings: {e}"),
+        }
+    }
+    Ok(status)
+}
+
+/// Open the system settings where the default torrent app is chosen.
+#[tauri::command]
+pub fn open_default_apps_settings() -> Result<(), String> {
+    platform::open_default_apps()
 }
 
 #[cfg(windows)]
@@ -180,7 +199,22 @@ mod platform {
             mode: if crate::msix::is_packaged() { "store" } else { "registry" },
             magnet: is_us(handler("magnet")),
             torrent_file: is_us(handler(".torrent")),
+            settings_opened: false,
         }
+    }
+
+    /// Settings ▸ Apps ▸ Default apps, at FDownly's own page where Windows
+    /// supports that (Windows 11); older versions open the Default apps list.
+    pub fn open_default_apps() -> Result<(), String> {
+        let uri = if crate::msix::is_packaged() {
+            match windows::ApplicationModel::Package::Current().and_then(|p| p.Id()).and_then(|id| id.FamilyName()) {
+                Ok(family) => format!("ms-settings:defaultapps?registeredAUMID={family}!FDownly"),
+                Err(_) => "ms-settings:defaultapps".to_string(),
+            }
+        } else {
+            "ms-settings:defaultapps?registeredAppUser=FDownly".to_string()
+        };
+        opener::open(&uri).map_err(|e| e.to_string())
     }
 
     fn notify_shell() {
@@ -191,8 +225,8 @@ mod platform {
     pub fn set<R: Runtime>(_app: &AppHandle<R>, enabled: bool) -> Result<(), String> {
         if crate::msix::is_packaged() {
             // A Store install declares both in its manifest; Windows lets
-            // the user pick it in Settings ▸ Default apps.
-            return Err("Choose FDownly in Windows Settings ▸ Apps ▸ Default apps.".into());
+            // the user pick it in Settings ▸ Default apps (opened by the caller).
+            return Ok(());
         }
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let classes = hkcu.open_subkey_with_flags(r"Software\Classes", winreg::enums::KEY_ALL_ACCESS).map_err(|e| e.to_string())?;
@@ -266,7 +300,12 @@ mod platform {
             mode: "linux",
             magnet: app.deep_link().is_registered("magnet").unwrap_or(false),
             torrent_file: false,
+            settings_opened: false,
         }
+    }
+
+    pub fn open_default_apps() -> Result<(), String> {
+        Err("Not available on this system.".into())
     }
 
     pub fn set<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<(), String> {
@@ -284,7 +323,11 @@ mod platform {
     use tauri::{AppHandle, Runtime};
 
     pub fn status<R: Runtime>(_app: &AppHandle<R>) -> HandlerStatus {
-        HandlerStatus { mode: "none", magnet: false, torrent_file: false }
+        HandlerStatus { mode: "none", magnet: false, torrent_file: false, settings_opened: false }
+    }
+
+    pub fn open_default_apps() -> Result<(), String> {
+        Err("Not available on this system.".into())
     }
 
     pub fn set<R: Runtime>(_app: &AppHandle<R>, _enabled: bool) -> Result<(), String> {

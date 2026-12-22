@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   Archive,
   Ban,
+  Copy,
   Eraser,
   FolderOpen,
   KeyRound,
@@ -29,6 +30,7 @@ import { usePackageStore } from "@/stores/packages";
 import { formatBytes, formatDuration, cn } from "@/lib/utils";
 import type { ArchiveSet, ExtractionTask } from "@/types";
 import { UnpackStatePill, type UnpackState } from "./ExtractionStatus";
+import { openExtractionConflictDialog } from "@/components/dialogs/ExtractionConflictDialog";
 import { cancelTask, changePassword, clearTasks, extractSet, openFolder, retryTask } from "./extraction-commands";
 import {
   elapsedSeconds,
@@ -52,13 +54,14 @@ interface UnpackRow {
 const ORDER: Record<UnpackState, number> = {
   extracting: 0,
   queued: 1,
-  needs_password: 2,
-  failed: 3,
-  ready: 4,
-  waiting_for_parts: 5,
-  unsupported: 6,
-  cancelled: 7,
-  extracted: 8,
+  needs_decision: 2,
+  needs_password: 3,
+  failed: 4,
+  ready: 5,
+  waiting_for_parts: 6,
+  unsupported: 7,
+  cancelled: 8,
+  extracted: 9,
 };
 
 const FINISHED: UnpackState[] = ["extracted", "cancelled", "failed"];
@@ -133,7 +136,14 @@ function RowActions({ row }: { row: UnpackRow }) {
   const blocker = extractBlocker(set, task, t);
 
   let primary: React.ReactNode = null;
-  if (isActiveTask(task)) {
+  if (task?.status === "needs_decision") {
+    primary = (
+      <Button size="sm" className="h-7" onClick={() => openExtractionConflictDialog(task.id)}>
+        <Copy className="me-1 h-3.5 w-3.5" />
+        {t("extraction.actions.resolveConflicts")}
+      </Button>
+    );
+  } else if (isActiveTask(task)) {
     primary = (
       <Button size="sm" variant="outline" className="h-7" onClick={() => task && void cancelTask(task)}>
         <Ban className="me-1 h-3.5 w-3.5" />

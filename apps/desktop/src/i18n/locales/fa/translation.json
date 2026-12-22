@@ -87,6 +87,7 @@
       "extraction_cancelled": "استخراج {{name}} لغو شد",
       "extraction_completed": "{{name}} استخراج شد",
       "extraction_failed": "استخراج {{name}} ناموفق بود",
+      "extraction_needs_decision": "{{name}} فایل‌هایی دارد که از قبل وجود دارند",
       "extraction_needs_password": "{{name}} به رمز نیاز دارد",
       "extraction_queued": "استخراج {{name}} در صف قرار گرفت",
       "extraction_started": "در حال استخراج {{name}}",
@@ -598,6 +599,7 @@
       "openDestination": "باز کردن مقصد",
       "openExtracted": "باز کردن پوشه استخراج\u200cشده",
       "rescan": "بررسی دوباره",
+      "resolveConflicts": "رفع تداخل‌ها",
       "retry": "تلاش دوباره",
       "setPassword": "تنظیم رمز"
     },
@@ -622,6 +624,32 @@
     "confirmAgain": {
       "description": "این بایگانی قبلاً استخراج شده است. با فایل\u200cهای موجود طبق تنظیم تداخل شما رفتار می\u200cشود.",
       "title": "{{name}} دوباره استخراج شود؟"
+    },
+    "conflict": {
+      "action": "اقدام",
+      "actionFor": "اقدام برای {{name}}",
+      "applyToAll": "اعمال برای همه:",
+      "cancelExtraction": "لغو استخراج",
+      "choices": {
+        "overwrite": "جایگزینی",
+        "rename": "نگه داشتن هر دو",
+        "skip": "رد کردن"
+      },
+      "continue": "ادامه",
+      "description_one": "{{count}} فایل از {{name}} از قبل در {{destination}} وجود دارد. تا انتخاب شما چیزی نوشته نمی‌شود.",
+      "description_other": "{{count}} فایل از {{name}} از قبل در {{destination}} وجود دارند. تا انتخاب شما چیزی نوشته نمی‌شود.",
+      "existing": "در پوشه",
+      "file": "فایل",
+      "folder": "پوشه",
+      "incoming": "در آرشیو",
+      "larger": "بزرگ‌تر",
+      "later": "بعداً تصمیم می‌گیرم",
+      "loading": "در حال بارگذاری…",
+      "more_one": "{{count}} فایل دیگر از «{{choice}}» استفاده می‌کند.",
+      "more_other": "{{count}} فایل دیگر از «{{choice}}» استفاده می‌کنند.",
+      "newer": "جدیدتر",
+      "summary": "جایگزینی: {{overwrite}} · رد کردن: {{skip}} · نگه داشتن هر دو: {{rename}}",
+      "title": "فایل‌ها از قبل وجود دارند"
     },
     "empty": {
       "description": "دانلودهای ZIP، RAR، 7z و TAR، از جمله مجموعه\u200cهای چندبخشی، پس از شناسایی اینجا نمایش داده می\u200cشوند.",
@@ -674,6 +702,7 @@
       "cleanup": "بایگانی\u200cهای مبدأ",
       "cleanupKeep": "پس از استخراج همیشه نگه داشته می\u200cشوند",
       "conflictModes": {
+        "ask": "هر بار بپرس",
         "overwrite": "بازنویسی",
         "rename": "نگه داشتن هر دو (تغییر نام فایل جدید)",
         "skip": "رد کردن فایل جدید"
@@ -696,6 +725,7 @@
       "extracted": "استخراج\u200cشده",
       "extracting": "در حال استخراج",
       "failed": "ناموفق",
+      "needs_decision": "نیاز به تصمیم",
       "needs_password": "نیاز به رمز",
       "queued": "در صف",
       "ready": "آماده استخراج",
@@ -951,6 +981,7 @@
     "extraction": {
       "extracted": "استخراج کامل شد",
       "failed": "استخراج ناموفق بود",
+      "needs_decision": "استخراج منتظر تصمیم شماست",
       "needs_password": "بایگانی به رمز نیاز دارد"
     },
     "queueComplete": "صف کامل شد",
@@ -1395,6 +1426,10 @@
       "handlerOn": "اکنون FDownly آن\u200cها را باز می\u200cکند. برای توقف، خاموشش کنید.",
       "handlerPickInWindows": "ویندوز هنوز از برنامهٔ دیگری استفاده می\u200cکند. FDownly را در تنظیمات ▸ برنامه\u200cها ▸ برنامه\u200cهای پیش\u200cفرض انتخاب کنید.",
       "handlerStore": "برای باز کردن آن\u200cها با FDownly، در تنظیمات ویندوز ▸ برنامه\u200cها ▸ برنامه\u200cهای پیش\u200cفرض، FDownly را برای «magnet» و «‎.torrent» انتخاب کنید.",
+      "handlerSettingsOpened": "هنوز برنامه دیگری پیش‌فرض تورنت است. تنظیمات Windows باز شد: FDownly را برای «.torrent» و «magnet» انتخاب کنید.",
+      "handlerOpenSettings": "باز کردن تنظیمات Windows",
+      "handlerOtherTorrent": "هنوز برنامه دیگری فایل‌های ‎.torrent را باز می‌کند.",
+      "handlerOtherMagnet": "هنوز برنامه دیگری لینک‌های magnet را باز می‌کند.",
       "noProxy": "تورنت\u200cها مستقیماً به رایانه\u200cهای دیگران وصل می\u200cشوند و آن\u200cها می\u200cتوانند نشانی IP شما را ببینند. پروکسی تنظیمات ▸ پروکسی برای آن\u200cها اعمال نمی\u200cشود.",
       "maxSharing": "حداکثر تورنت\u200cهای در حال اشتراک هم\u200cزمان",
       "maxSharingHint": "تورنت\u200cهای تمام\u200cشده بیش از این تعداد منتظر نوبت می\u200cمانند و وقتی یکی متوقف شود اشتراک را شروع می\u200cکنند. خالی یا ۰ یعنی بدون محدودیت."

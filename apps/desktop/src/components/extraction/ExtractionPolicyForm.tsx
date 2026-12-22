@@ -10,7 +10,7 @@ import { useExtractionStore, extractionError } from "@/stores/extraction";
 import type { ConflictPolicy, ExtractDestinationMode, ExtractionPolicy } from "@/types";
 
 const MODES: ExtractDestinationMode[] = ["subfolder", "alongside", "package_folder", "custom"];
-const CONFLICTS: ConflictPolicy[] = ["rename", "skip", "overwrite"];
+const CONFLICTS: ConflictPolicy[] = ["rename", "skip", "overwrite", "ask"];
 
 const isTauri = () =>
   typeof window !== "undefined" &&

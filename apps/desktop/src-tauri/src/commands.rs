@@ -1,7 +1,7 @@
 //! Tauri commands for the desktop application
 
 use crate::state::AppState;
-use fdownly_types::{ArchiveSet, Download, DownloadScheduling, ExtractionPolicy, ExtractionTask, LinkInfo, Package, PackageOptions, Priority, Queue, QueueOptions, Settings, SiteCredential};
+use fdownly_types::{ArchiveSet, ConflictPolicy, Download, DownloadScheduling, ExtractionConflict, ExtractionPolicy, ExtractionTask, LinkInfo, Package, PackageOptions, Priority, Queue, QueueOptions, Settings, SiteCredential};
 use std::path::PathBuf;
 use tauri::{Manager, State};
 use uuid::Uuid;
@@ -638,6 +638,28 @@ pub async fn cancel_extraction(state: State<'_, AppState>, task_id: String) -> R
     let id = Uuid::parse_str(&task_id).map_err(|e| e.to_string())?;
     state
         .with_core_async(|core| async move { core.cancel_extraction(id).await })
+        .await
+}
+
+/// Files a paused extraction would write over (status `needs_decision`).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn get_extraction_conflicts(state: State<'_, AppState>, task_id: String) -> Result<Vec<ExtractionConflict>, String> {
+    let id = Uuid::parse_str(&task_id).map_err(|e| e.to_string())?;
+    state
+        .with_core_async(|core| async move { core.get_extraction_conflicts(id) })
+        .await
+}
+
+/// One decision per conflict, in the order `get_extraction_conflicts` gave them.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn resolve_extraction_conflicts(
+    state: State<'_, AppState>,
+    task_id: String,
+    decisions: Vec<ConflictPolicy>,
+) -> Result<(), String> {
+    let id = Uuid::parse_str(&task_id).map_err(|e| e.to_string())?;
+    state
+        .with_core_async(|core| async move { core.resolve_extraction_conflicts(id, decisions) })
         .await
 }
 

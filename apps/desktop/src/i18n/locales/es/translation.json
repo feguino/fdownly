@@ -87,6 +87,7 @@
       "extraction_cancelled": "Se canceló la extracción de {{name}}",
       "extraction_completed": "Se extrajo {{name}}",
       "extraction_failed": "Falló la extracción de {{name}}",
+      "extraction_needs_decision": "{{name}} tiene archivos que ya existen",
       "extraction_needs_password": "{{name}} necesita una contraseña",
       "extraction_queued": "Extracción de {{name}} en cola",
       "extraction_started": "Extrayendo {{name}}",
@@ -598,6 +599,7 @@
       "openDestination": "Abrir destino",
       "openExtracted": "Abrir carpeta extraída",
       "rescan": "Volver a analizar",
+      "resolveConflicts": "Resolver conflictos",
       "retry": "Reintentar",
       "setPassword": "Establecer contraseña"
     },
@@ -622,6 +624,32 @@
     "confirmAgain": {
       "description": "Ya se extrajo. Los archivos existentes se tratan según tu ajuste de conflictos.",
       "title": "¿Extraer {{name}} de nuevo?"
+    },
+    "conflict": {
+      "action": "Acción",
+      "actionFor": "Acción para {{name}}",
+      "applyToAll": "Aplicar a todos:",
+      "cancelExtraction": "Cancelar extracción",
+      "choices": {
+        "overwrite": "Sobrescribir",
+        "rename": "Conservar ambos",
+        "skip": "Omitir"
+      },
+      "continue": "Continuar",
+      "description_one": "{{count}} archivo de {{name}} ya existe en {{destination}}. No se escribe nada hasta que elijas.",
+      "description_other": "{{count}} archivos de {{name}} ya existen en {{destination}}. No se escribe nada hasta que elijas.",
+      "existing": "En la carpeta",
+      "file": "Archivo",
+      "folder": "Carpeta",
+      "incoming": "En el archivo comprimido",
+      "larger": "más grande",
+      "later": "Decidir más tarde",
+      "loading": "Cargando…",
+      "more_one": "{{count}} archivo más usará «{{choice}}».",
+      "more_other": "{{count}} archivos más usarán «{{choice}}».",
+      "newer": "más reciente",
+      "summary": "Sobrescribir: {{overwrite}} · Omitir: {{skip}} · Conservar ambos: {{rename}}",
+      "title": "Los archivos ya existen"
     },
     "empty": {
       "description": "Las descargas ZIP, RAR, 7z y TAR, incluidos los conjuntos de varias partes, aparecen aquí cuando se detectan.",
@@ -674,6 +702,7 @@
       "cleanup": "Archivos de origen",
       "cleanupKeep": "Siempre se conservan tras la extracción",
       "conflictModes": {
+        "ask": "Preguntarme cada vez",
         "overwrite": "Sobrescribir",
         "rename": "Conservar ambos (renombrar el nuevo)",
         "skip": "Omitir el archivo nuevo"
@@ -696,6 +725,7 @@
       "extracted": "Extraído",
       "extracting": "Extrayendo",
       "failed": "Error",
+      "needs_decision": "Requiere decisión",
       "needs_password": "Necesita contraseña",
       "queued": "En cola",
       "ready": "Listo para extraer",
@@ -951,6 +981,7 @@
     "extraction": {
       "extracted": "Extracción completada",
       "failed": "Error en la extracción",
+      "needs_decision": "La extracción necesita tu decisión",
       "needs_password": "El archivo necesita una contraseña"
     },
     "queueComplete": "Cola completada",
@@ -1395,6 +1426,10 @@
       "handlerOn": "FDownly los abre ahora. Desactívalo para dejar de hacerlo.",
       "handlerPickInWindows": "Windows sigue usando otra aplicación. Elige FDownly en Configuración ▸ Aplicaciones ▸ Aplicaciones predeterminadas.",
       "handlerStore": "Para abrirlos con FDownly, elige FDownly para «magnet» y «.torrent» en Configuración de Windows ▸ Aplicaciones ▸ Aplicaciones predeterminadas.",
+      "handlerSettingsOpened": "Otra aplicación sigue siendo la predeterminada para torrents. Se abrió Configuración de Windows: elige FDownly para «.torrent» y «magnet».",
+      "handlerOpenSettings": "Abrir Configuración de Windows",
+      "handlerOtherTorrent": "Otra aplicación todavía abre los archivos .torrent.",
+      "handlerOtherMagnet": "Otra aplicación todavía abre los enlaces magnet.",
       "noProxy": "Los torrents se conectan directamente a los equipos de otras personas, que pueden ver tu dirección IP. El proxy de Configuración ▸ Proxy no se aplica a ellos.",
       "maxSharing": "Máximo de torrents compartiendo a la vez",
       "maxSharingHint": "Los torrents terminados que superen este número esperan su turno y empiezan a compartir cuando otro se detiene. Vacío o 0 significa sin límite."

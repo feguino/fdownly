@@ -87,6 +87,7 @@
       "extraction_cancelled": "Extraction of {{name}} cancelled",
       "extraction_completed": "Extracted {{name}}",
       "extraction_failed": "Extraction of {{name}} failed",
+      "extraction_needs_decision": "{{name}} has files that already exist",
       "extraction_needs_password": "{{name}} needs a password",
       "extraction_queued": "Queued extraction of {{name}}",
       "extraction_started": "Extracting {{name}}",
@@ -598,6 +599,7 @@
       "openDestination": "Open destination",
       "openExtracted": "Open extracted folder",
       "rescan": "Rescan",
+      "resolveConflicts": "Resolve conflicts",
       "retry": "Retry",
       "setPassword": "Set password"
     },
@@ -622,6 +624,32 @@
     "confirmAgain": {
       "description": "It was already extracted. Existing files are handled by your conflict setting.",
       "title": "Extract {{name}} again?"
+    },
+    "conflict": {
+      "action": "Action",
+      "actionFor": "Action for {{name}}",
+      "applyToAll": "Apply to all:",
+      "cancelExtraction": "Cancel extraction",
+      "choices": {
+        "overwrite": "Overwrite",
+        "rename": "Keep both",
+        "skip": "Skip"
+      },
+      "continue": "Continue",
+      "description_one": "{{count}} file from {{name}} already exists in {{destination}}. Nothing is written until you choose.",
+      "description_other": "{{count}} files from {{name}} already exist in {{destination}}. Nothing is written until you choose.",
+      "existing": "In folder",
+      "file": "File",
+      "folder": "Folder",
+      "incoming": "In archive",
+      "larger": "larger",
+      "later": "Decide later",
+      "loading": "Loading…",
+      "more_one": "{{count}} more file will use “{{choice}}”.",
+      "more_other": "{{count}} more files will use “{{choice}}”.",
+      "newer": "newer",
+      "summary": "Overwrite: {{overwrite}} · Skip: {{skip}} · Keep both: {{rename}}",
+      "title": "Files already exist"
     },
     "empty": {
       "description": "ZIP, RAR, 7z and TAR downloads, including multipart sets, appear here when they are detected.",
@@ -674,6 +702,7 @@
       "cleanup": "Source archives",
       "cleanupKeep": "Always kept after extraction",
       "conflictModes": {
+        "ask": "Ask me each time",
         "overwrite": "Overwrite",
         "rename": "Keep both (rename new)",
         "skip": "Skip the new file"
@@ -696,6 +725,7 @@
       "extracted": "Extracted",
       "extracting": "Extracting",
       "failed": "Failed",
+      "needs_decision": "Needs decision",
       "needs_password": "Needs password",
       "queued": "Queued",
       "ready": "Ready to extract",
@@ -951,6 +981,7 @@
     "extraction": {
       "extracted": "Extraction complete",
       "failed": "Extraction failed",
+      "needs_decision": "Extraction needs your decision",
       "needs_password": "Archive needs a password"
     },
     "queueComplete": "Queue Complete",
@@ -1395,6 +1426,10 @@
       "handlerOn": "FDownly opens them now. Turn this off to stop.",
       "handlerPickInWindows": "Windows still uses another app. Pick FDownly in Settings ▸ Apps ▸ Default apps.",
       "handlerStore": "To open them with FDownly, pick FDownly for “magnet” and “.torrent” in Windows Settings ▸ Apps ▸ Default apps.",
+      "handlerSettingsOpened": "Another app is still the default for torrents. Windows Settings is open: choose FDownly for “.torrent” and “magnet”.",
+      "handlerOpenSettings": "Open Windows Settings",
+      "handlerOtherTorrent": "Another app still opens .torrent files.",
+      "handlerOtherMagnet": "Another app still opens magnet links.",
       "noProxy": "Torrents connect directly to other people's computers, who can see your IP address. The proxy in Settings ▸ Proxy does not apply to them.",
       "maxSharing": "Max torrents sharing at once",
       "maxSharingHint": "Finished torrents beyond this wait their turn and start sharing when one stops. Empty or 0 means no limit."

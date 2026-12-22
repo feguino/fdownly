@@ -87,6 +87,7 @@
       "extraction_cancelled": "تم إلغاء استخراج {{name}}",
       "extraction_completed": "استخرج {{name}}",
       "extraction_failed": "فشل استخراج {{name}}",
+      "extraction_needs_decision": "{{name}} يحتوي على ملفات موجودة مسبقًا",
       "extraction_needs_password": "{{name}} يحتاج إلى كلمة مرور",
       "extraction_queued": "استخراج في قائمة الانتظار من {{name}}",
       "extraction_started": "استخراج {{name}}",
@@ -642,6 +643,7 @@
       "openDestination": "الوجهة المفتوحة",
       "openExtracted": "افتح المجلد المستخرج",
       "rescan": "إعادة المسح",
+      "resolveConflicts": "حل التعارضات",
       "retry": "إعادة المحاولة",
       "setPassword": "تعيين كلمة المرور",
       "extractN_zero": "استخراج {{count}} أرشيفا",
@@ -670,6 +672,39 @@
     "confirmAgain": {
       "description": "لقد تم استخراجه بالفعل. تتم معالجة الملفات الموجودة من خلال إعداد التعارض الخاص بك.",
       "title": "استخراج {{name}} مرة أخرى؟"
+    },
+    "conflict": {
+      "action": "الإجراء",
+      "actionFor": "الإجراء لـ {{name}}",
+      "applyToAll": "تطبيق على الكل:",
+      "cancelExtraction": "إلغاء الاستخراج",
+      "choices": {
+        "overwrite": "استبدال",
+        "rename": "الاحتفاظ بالاثنين",
+        "skip": "تخطي"
+      },
+      "continue": "متابعة",
+      "description_few": "{{count}} ملفات من {{name}} موجودة مسبقًا في {{destination}}. لن يُكتب شيء حتى تختار.",
+      "description_many": "{{count}} ملفًا من {{name}} موجودة مسبقًا في {{destination}}. لن يُكتب شيء حتى تختار.",
+      "description_one": "ملف واحد من {{name}} موجود مسبقًا في {{destination}}. لن يُكتب شيء حتى تختار.",
+      "description_other": "{{count}} ملف من {{name}} موجودة مسبقًا في {{destination}}. لن يُكتب شيء حتى تختار.",
+      "description_two": "ملفان من {{name}} موجودان مسبقًا في {{destination}}. لن يُكتب شيء حتى تختار.",
+      "description_zero": "لا توجد ملفات من {{name}} في {{destination}}.",
+      "existing": "في المجلد",
+      "file": "الملف",
+      "folder": "مجلد",
+      "incoming": "في الأرشيف",
+      "larger": "أكبر",
+      "later": "القرار لاحقًا",
+      "loading": "جارٍ التحميل…",
+      "more_few": "{{count}} ملفات إضافية ستستخدم «{{choice}}».",
+      "more_many": "{{count}} ملفًا إضافيًا ستستخدم «{{choice}}».",
+      "more_one": "ملف إضافي واحد سيستخدم «{{choice}}».",
+      "more_other": "{{count}} ملف إضافي ستستخدم «{{choice}}».",
+      "more_two": "ملفان إضافيان سيستخدمان «{{choice}}».",
+      "newer": "أحدث",
+      "summary": "استبدال: {{overwrite}} · تخطي: {{skip}} · الاحتفاظ بالاثنين: {{rename}}",
+      "title": "الملفات موجودة مسبقًا"
     },
     "empty": {
       "description": "تظهر هنا تنزيلات ZIP وRAR و7z وTAR، بما في ذلك المجموعات متعددة الأجزاء، عند اكتشافها.",
@@ -730,6 +765,7 @@
       "cleanup": "أرشيفات المصدر",
       "cleanupKeep": "يُحفظ دائمًا بعد الاستخراج",
       "conflictModes": {
+        "ask": "اسألني في كل مرة",
         "overwrite": "الكتابة فوق",
         "rename": "احتفظ بكليهما (أعد تسمية جديدة)",
         "skip": "تخطي الملف الجديد"
@@ -752,6 +788,7 @@
       "extracted": "مستخرج",
       "extracting": "استخراج",
       "failed": "فشل",
+      "needs_decision": "بحاجة إلى قرار",
       "needs_password": "يحتاج كلمة المرور",
       "queued": "في قائمة الانتظار",
       "ready": "جاهز للاستخراج",
@@ -1027,6 +1064,7 @@
     "extraction": {
       "extracted": "اكتمل الاستخراج",
       "failed": "فشل الاستخراج",
+      "needs_decision": "الاستخراج بحاجة إلى قرارك",
       "needs_password": "الأرشيف يحتاج إلى كلمة مرور"
     },
     "queueComplete": "قائمة الانتظار كاملة",
@@ -1475,6 +1513,10 @@
       "handlerOn": "FDownly يفتحهم الآن. قم بإيقاف تشغيل هذا للتوقف.",
       "handlerPickInWindows": "Windows لا يزال يستخدم تطبيقًا آخر. اختر FDownly في الإعدادات ← التطبيقات ← التطبيقات الافتراضية.",
       "handlerStore": "لفتحها باستخدام FDownly، اختر FDownly لـ \"magnet\" و\".torrent\" في Windows الإعدادات ▸ التطبيقات ▸ التطبيقات الافتراضية.",
+      "handlerSettingsOpened": "لا يزال تطبيق آخر هو الافتراضي للتورنت. تم فتح إعدادات Windows: اختر FDownly لـ «.torrent» و«magnet».",
+      "handlerOpenSettings": "فتح إعدادات Windows",
+      "handlerOtherTorrent": "لا يزال تطبيق آخر يفتح ملفات ‎.torrent.",
+      "handlerOtherMagnet": "لا يزال تطبيق آخر يفتح روابط magnet.",
       "noProxy": "تتصل ملفات التورنت مباشرةً بأجهزة الكمبيوتر الخاصة بأشخاص آخرين، والذين يمكنهم رؤية عنوانك IP. الوكيل الموجود في الإعدادات ▸ لا ينطبق عليهم الوكيل.",
       "maxSharing": "مشاركة ماكس التورنت في وقت واحد",
       "maxSharingHint": "التورنت المنتهية بعد هذا تنتظر دورها وتبدأ في المشاركة عندما يتوقف المرء. فارغ أو 0 يعني عدم وجود حد."

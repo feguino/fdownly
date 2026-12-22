@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useDownloadStore } from "@/stores/downloads";
 import { archiveStem, detectArchiveSets } from "@/lib/archive-detect";
-import type { ArchiveSet, ExtractionPolicy, ExtractionTask } from "@/types";
+import type { ArchiveSet, ConflictPolicy, ExtractionConflict, ExtractionPolicy, ExtractionTask } from "@/types";
 
 /**
  * Archive sets, extraction tasks and policy (design.md §11). The backend is
@@ -42,6 +42,10 @@ interface ExtractionState {
   extract: (key: string, force?: boolean) => Promise<ExtractionTask>;
   retry: (id: string) => Promise<void>;
   cancel: (id: string) => Promise<void>;
+  /** Files a `needs_decision` task would write over. */
+  getConflicts: (id: string) => Promise<ExtractionConflict[]>;
+  /** One decision per conflict, in the order `getConflicts` returned them. */
+  resolveConflicts: (id: string, decisions: ConflictPolicy[]) => Promise<void>;
   /** `remember` also keeps it in the OS credential store. */
   setPassword: (key: string, password: string | null, remember?: boolean) => Promise<void>;
   clear: (ids: string[]) => Promise<void>;
@@ -240,6 +244,12 @@ export const useExtractionStore = create<ExtractionState>()((set, get) => ({
     const t = get().tasks.get(id);
     if (t?.status === "queued") get().upsertTask({ ...t, status: "cancelled", finished_at: new Date().toISOString() });
     else if (t?.status === "extracting") previewCancels.add(id);
+  },
+
+  getConflicts: async (id) => (isTauri() ? invoke<ExtractionConflict[]>("get_extraction_conflicts", { task_id: id }) : []),
+
+  resolveConflicts: async (id, decisions) => {
+    if (isTauri()) await invoke("resolve_extraction_conflicts", { task_id: id, decisions });
   },
 
   setPassword: async (key, password, remember = false) => {

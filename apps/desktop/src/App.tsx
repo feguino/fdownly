@@ -30,6 +30,7 @@ import { useExtractionStore, watchDownloadsForArchives } from "@/stores/extracti
 import { CreatePackageDialog } from "@/components/dialogs/CreatePackageDialog";
 import { RenameDownloadDialog } from "@/components/dialogs/RenameDownloadDialog";
 import { ArchivePasswordDialog } from "@/components/dialogs/ArchivePasswordDialog";
+import { ExtractionConflictDialog } from "@/components/dialogs/ExtractionConflictDialog";
 import { LiveAnnouncer } from "@/components/LiveAnnouncer";
 import { startActivityRecorder } from "@/stores/activity";
 import { setupEventListeners } from "@/lib/events";
@@ -296,6 +297,7 @@ function AppContent() {
       <CreatePackageDialog />
       <RenameDownloadDialog />
       <ArchivePasswordDialog />
+      <ExtractionConflictDialog />
       <LiveAnnouncer />
       <BulkDeleteConfirmDialog
         open={showBulkDeleteDialog}

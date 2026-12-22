@@ -87,6 +87,7 @@
       "extraction_cancelled": "Extraction de {{name}} annulée",
       "extraction_completed": "{{name}} extrait",
       "extraction_failed": "Échec de l'extraction de {{name}}",
+      "extraction_needs_decision": "{{name}} contient des fichiers déjà présents",
       "extraction_needs_password": "{{name}} nécessite un mot de passe",
       "extraction_queued": "Extraction de {{name}} en file d'attente",
       "extraction_started": "Extraction de {{name}}",
@@ -598,6 +599,7 @@
       "openDestination": "Ouvrir la destination",
       "openExtracted": "Ouvrir le dossier extrait",
       "rescan": "Analyser à nouveau",
+      "resolveConflicts": "Résoudre les conflits",
       "retry": "Réessayer",
       "setPassword": "Définir le mot de passe"
     },
@@ -622,6 +624,32 @@
     "confirmAgain": {
       "description": "Elle a déjà été extraite. Les fichiers existants sont traités selon votre réglage de conflit.",
       "title": "Extraire {{name}} à nouveau ?"
+    },
+    "conflict": {
+      "action": "Action",
+      "actionFor": "Action pour {{name}}",
+      "applyToAll": "Appliquer à tous :",
+      "cancelExtraction": "Annuler l’extraction",
+      "choices": {
+        "overwrite": "Remplacer",
+        "rename": "Garder les deux",
+        "skip": "Ignorer"
+      },
+      "continue": "Continuer",
+      "description_one": "{{count}} fichier de {{name}} existe déjà dans {{destination}}. Rien n’est écrit avant votre choix.",
+      "description_other": "{{count}} fichiers de {{name}} existent déjà dans {{destination}}. Rien n’est écrit avant votre choix.",
+      "existing": "Dans le dossier",
+      "file": "Fichier",
+      "folder": "Dossier",
+      "incoming": "Dans l’archive",
+      "larger": "plus grand",
+      "later": "Décider plus tard",
+      "loading": "Chargement…",
+      "more_one": "{{count}} autre fichier utilisera « {{choice}} ».",
+      "more_other": "{{count}} autres fichiers utiliseront « {{choice}} ».",
+      "newer": "plus récent",
+      "summary": "Remplacer : {{overwrite}} · Ignorer : {{skip}} · Garder les deux : {{rename}}",
+      "title": "Des fichiers existent déjà"
     },
     "empty": {
       "description": "Les téléchargements ZIP, RAR, 7z et TAR, y compris les archives en plusieurs parties, apparaissent ici dès qu'ils sont détectés.",
@@ -674,6 +702,7 @@
       "cleanup": "Archives source",
       "cleanupKeep": "Toujours conservées après l'extraction",
       "conflictModes": {
+        "ask": "Me demander à chaque fois",
         "overwrite": "Écraser",
         "rename": "Garder les deux (renommer le nouveau)",
         "skip": "Ignorer le nouveau fichier"
@@ -696,6 +725,7 @@
       "extracted": "Extraite",
       "extracting": "Extraction",
       "failed": "Échec",
+      "needs_decision": "Décision requise",
       "needs_password": "Mot de passe requis",
       "queued": "En attente",
       "ready": "Prête à extraire",
@@ -951,6 +981,7 @@
     "extraction": {
       "extracted": "Extraction terminée",
       "failed": "Échec de l'extraction",
+      "needs_decision": "L’extraction attend votre décision",
       "needs_password": "L'archive nécessite un mot de passe"
     },
     "queueComplete": "File d'attente terminée",
@@ -1395,6 +1426,10 @@
       "handlerOn": "FDownly les ouvre maintenant. Désactivez pour arrêter.",
       "handlerPickInWindows": "Windows utilise encore une autre application. Choisissez FDownly dans Paramètres ▸ Applications ▸ Applications par défaut.",
       "handlerStore": "Pour les ouvrir avec FDownly, choisissez FDownly pour « magnet » et « .torrent » dans Paramètres Windows ▸ Applications ▸ Applications par défaut.",
+      "handlerSettingsOpened": "Une autre application reste celle par défaut pour les torrents. Les Paramètres Windows sont ouverts : choisissez FDownly pour « .torrent » et « magnet ».",
+      "handlerOpenSettings": "Ouvrir les Paramètres Windows",
+      "handlerOtherTorrent": "Une autre application ouvre encore les fichiers .torrent.",
+      "handlerOtherMagnet": "Une autre application ouvre encore les liens magnet.",
       "noProxy": "Les torrents se connectent directement aux ordinateurs d'autres personnes, qui peuvent voir votre adresse IP. Le proxy de Paramètres ▸ Proxy ne s'applique pas à eux.",
       "maxSharing": "Torrents partagés en même temps (max.)",
       "maxSharingHint": "Au-delà, les torrents terminés attendent leur tour et commencent à partager quand un autre s'arrête. Vide ou 0 : aucune limite."
