@@ -19,8 +19,7 @@
     "types": ["wxt/client"],
     "paths": {
       "@/*": ["./src/*"]
-    },
-    "baseUrl": "."
+    }
   },
   "include": ["src/**/*", ".wxt/**/*"],
   "exclude": ["node_modules", "dist"]
