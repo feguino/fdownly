@@ -40,6 +40,7 @@ export const id: Messages = {
     issues: "Masalah",
     contributing: "Berkontribusi",
     kofi: "Ko-fi",
+    privacy: "Kebijakan Privasi",
     license: "Lisensi MIT",
     builtWith: "Dibuat oleh komunitas FDownly",
   },
@@ -199,6 +200,11 @@ export const id: Messages = {
       body: "Sebagai.deb,.rpm, atau AppImage",
       terminal: "Instal dari terminal",
     },
+  },
+  privacy: {
+    title: "Kebijakan Privasi",
+    metaDescription: "Apa yang disimpan FDownly di komputer Anda, koneksi apa saja yang dibuatnya, dan bagaimana torrent membagikan alamat IP Anda. Tanpa akun, analitik, atau telemetri.",
+    englishOnly: "Kebijakan ini diterbitkan dalam bahasa Inggris.",
   },
   about: {
     metaDescription: "Tentang FDownly, pengelola unduhan sumber terbuka gratis yang dibuat dengan Rust.",

@@ -45,6 +45,7 @@ export const en = {
     issues: "Issues",
     contributing: "Contributing",
     kofi: "Ko-fi",
+    privacy: "Privacy Policy",
     license: "MIT License",
     builtWith: "Made by the FDownly community",
   },
@@ -204,6 +205,11 @@ export const en = {
       body: "As a .deb, an .rpm or an AppImage",
       terminal: "Install from the terminal",
     },
+  },
+  privacy: {
+    title: "Privacy Policy",
+    metaDescription: "What FDownly stores on your computer, which connections it makes, and how torrents share your IP address. No accounts, analytics or telemetry.",
+    englishOnly: "This policy is published in English.",
   },
   about: {
     metaDescription: "About FDownly, a free, open-source download manager built with Rust.",

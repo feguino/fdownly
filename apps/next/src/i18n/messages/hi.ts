@@ -40,6 +40,7 @@ export const hi: Messages = {
     issues: "मुद्दे",
     contributing: "योगदान दे रहे हैं",
     kofi: "को-फाई",
+    privacy: "गोपनीयता नीति",
     license: "MIT लाइसेंस",
     builtWith: "FDownly समुदाय द्वारा बनाया गया",
   },
@@ -199,6 +200,11 @@ export const hi: Messages = {
       body: "एक.deb, एक.rpm या एक AppImage के रूप में",
       terminal: "टर्मिनल से इंस्टॉल करें",
     },
+  },
+  privacy: {
+    title: "गोपनीयता नीति",
+    metaDescription: "FDownly आपके कंप्यूटर पर क्या सहेजता है, कौन से कनेक्शन बनाता है और टोरेंट आपका IP पता कैसे साझा करते हैं। कोई खाता, एनालिटिक्स या टेलीमेट्री नहीं।",
+    englishOnly: "यह नीति अंग्रेज़ी में प्रकाशित है।",
   },
   about: {
     metaDescription: "लगभग FDownly, रस्ट के साथ निर्मित एक निःशुल्क, ओपन-सोर्स डाउनलोड मैनेजर।",

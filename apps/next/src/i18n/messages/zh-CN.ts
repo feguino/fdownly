@@ -40,6 +40,7 @@ export const zhCN: Messages = {
     issues: "问题",
     contributing: "贡献",
     kofi: "科菲",
+    privacy: "隐私政策",
     license: "MIT 许可证",
     builtWith: "由FDownly社区制作",
   },
@@ -199,6 +200,11 @@ export const zhCN: Messages = {
       body: "作为.deb、.rpm 或 AppImage",
       terminal: "从终端安装",
     },
+  },
+  privacy: {
+    title: "隐私政策",
+    metaDescription: "FDownly 在你的电脑上保存哪些数据、建立哪些连接，以及种子下载如何公开你的 IP 地址。无账户、无分析、无遥测。",
+    englishOnly: "本政策以英文发布。",
   },
   about: {
     metaDescription: "关于 FDownly，一个使用 Rust 构建的免费开源下载管理器。",

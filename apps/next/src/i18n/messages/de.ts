@@ -40,6 +40,7 @@ export const de: Messages = {
     issues: "Probleme",
     contributing: "Mitwirken",
     kofi: "Ko-Fi",
+    privacy: "Datenschutzerklärung",
     license: "MIT-Lizenz",
     builtWith: "Hergestellt von der FDownly-Community",
   },
@@ -199,6 +200,11 @@ export const de: Messages = {
       body: "Als.deb,.rpm oder AppImage",
       terminal: "Vom Terminal aus installieren",
     },
+  },
+  privacy: {
+    title: "Datenschutzerklärung",
+    metaDescription: "Was FDownly auf deinem Computer speichert, welche Verbindungen es aufbaut und wie Torrents deine IP-Adresse teilen. Keine Konten, keine Analyse, keine Telemetrie.",
+    englishOnly: "Diese Erklärung ist auf Englisch veröffentlicht.",
   },
   about: {
     metaDescription: "Etwa FDownly, ein kostenloser Open-Source-Download-Manager, der mit Rust erstellt wurde.",

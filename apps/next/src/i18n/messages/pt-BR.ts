@@ -40,6 +40,7 @@ export const ptBR: Messages = {
     issues: "Problemas",
     contributing: "Contribuindo",
     kofi: "Ko-fi",
+    privacy: "Política de privacidade",
     license: "Licença MIT",
     builtWith: "Feito pela comunidade FDownly",
   },
@@ -199,6 +200,11 @@ export const ptBR: Messages = {
       body: "Como.deb,.rpm ou AppImage",
       terminal: "Instalar a partir do terminal",
     },
+  },
+  privacy: {
+    title: "Política de privacidade",
+    metaDescription: "O que o FDownly armazena no seu computador, quais conexões ele faz e como os torrents compartilham seu endereço IP. Sem contas, análises ou telemetria.",
+    englishOnly: "Esta política é publicada em inglês.",
   },
   about: {
     metaDescription: "Sobre o FDownly, um gerenciador de download gratuito e de código aberto desenvolvido com Rust.",

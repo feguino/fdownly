@@ -40,6 +40,7 @@ export const ru: Messages = {
     issues: "Проблемы",
     contributing: "Содействие",
     kofi: "Ко-фи",
+    privacy: "Политика конфиденциальности",
     license: "MIT Лицензия",
     builtWith: "Сделано сообществом FDownly.",
   },
@@ -199,6 +200,11 @@ export const ru: Messages = {
       body: "В виде.deb,.rpm или AppImage.",
       terminal: "Установить из терминала",
     },
+  },
+  privacy: {
+    title: "Политика конфиденциальности",
+    metaDescription: "Что FDownly хранит на вашем компьютере, какие соединения устанавливает и как торренты раскрывают ваш IP-адрес. Без аккаунтов, аналитики и телеметрии.",
+    englishOnly: "Эта политика опубликована на английском языке.",
   },
   about: {
     metaDescription: "О FDownly, бесплатном менеджере загрузок с открытым исходным кодом, созданном на Rust.",

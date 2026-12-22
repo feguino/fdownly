@@ -41,6 +41,7 @@ export const footerLinks = {
     { key: "download", group: "nav", href: "/download" },
     { key: "features", group: "nav", href: "/#features" },
     { key: "about", group: "nav", href: "/about" },
+    { key: "privacy", group: "footer", href: "/privacy" },
   ],
   docs: [
     { key: "introduction", group: "docs", href: "/docs/introduction" },

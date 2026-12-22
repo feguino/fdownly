@@ -40,9 +40,11 @@ The generated artifact contains the identity in its manifest.
 2. Download the artifact, then in Partner Center create a submission and upload
    the `.msix` under *Packages*. It is unsigned on purpose: the Store signs it.
 3. First submission only, fill in the listing:
-   - **Privacy policy URL** (required: the app uses the network). Use the text
-     of `apps/desktop/src/content/privacy-policy.md`; it covers torrents, which
-     connect to other people's computers and upload to them.
+   - **Privacy policy URL** (required: the app uses the network). Use
+     `https://fdownly.feguens.com/privacy/`. The website builds that page from
+     `apps/desktop/src/content/privacy-policy.md`, the same text the app shows.
+     It covers torrents, which connect to other people's computers and upload
+     to them.
    - Screenshots, description, category (Utilities & tools), age rating.
    - **Restricted capability justification for `runFullTrust`**: "Desktop
      (Win32) app packaged with MSIX; it needs full trust to download files to

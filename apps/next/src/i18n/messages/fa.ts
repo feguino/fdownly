@@ -40,6 +40,7 @@ export const fa: Messages = {
     issues: "مسائل",
     contributing: "کمک کردن",
     kofi: "کو-فی",
+    privacy: "سیاست حریم خصوصی",
     license: "مجوز MIT",
     builtWith: "ساخته شده توسط انجمن FDownly",
   },
@@ -199,6 +200,11 @@ export const fa: Messages = {
       body: "به عنوان یک.deb، یک.rpm یا یک AppImage",
       terminal: "از ترمینال نصب کنید",
     },
+  },
+  privacy: {
+    title: "سیاست حریم خصوصی",
+    metaDescription: "آنچه FDownly روی رایانه شما ذخیره می‌کند، اتصال‌هایی که برقرار می‌کند و اینکه تورنت‌ها چگونه نشانی IP شما را به اشتراک می‌گذارند. بدون حساب کاربری، تحلیل یا تله‌متری.",
+    englishOnly: "این سیاست به زبان انگلیسی منتشر شده است.",
   },
   about: {
     metaDescription: "درباره FDownly، یک مدیر دانلود رایگان و منبع باز که با Rust ساخته شده است.",
