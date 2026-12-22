@@ -94,8 +94,9 @@ export function DownloadInfoDialog({ open, onOpenChange, download }: DownloadInf
     }
     
     try {
-      // For completed downloads, we need to move the file
-      if (download.status === 'completed') {
+      // Finished files, and torrents (whose files exist while they download
+      // and share), move with the download; the rest only change folder.
+      if (download.status === 'completed' || download.torrent) {
         await invoke('move_download_file', {
           id: download.id,
           new_destination: editedDestination,
@@ -467,7 +468,7 @@ export function DownloadInfoDialog({ open, onOpenChange, download }: DownloadInf
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleSaveDestination}>
                     <Save className="h-3.5 w-3.5 mr-1" />
-                    {download.status === 'completed' ? t('downloadInfo.moveFile') : t('common.save')}
+                    {download.status === 'completed' || download.torrent ? t('downloadInfo.moveFile') : t('common.save')}
                   </Button>
                   <Button
                     variant="ghost"

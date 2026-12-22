@@ -28,6 +28,7 @@ import { loadPackagesFromBackend } from "@/stores/packages";
 import { loadSchedulingFromBackend } from "@/stores/scheduling";
 import { useExtractionStore, watchDownloadsForArchives } from "@/stores/extraction";
 import { CreatePackageDialog } from "@/components/dialogs/CreatePackageDialog";
+import { RenameDownloadDialog } from "@/components/dialogs/RenameDownloadDialog";
 import { ArchivePasswordDialog } from "@/components/dialogs/ArchivePasswordDialog";
 import { LiveAnnouncer } from "@/components/LiveAnnouncer";
 import { startActivityRecorder } from "@/stores/activity";
@@ -293,6 +294,7 @@ function AppContent() {
       <ConfirmDialog />
       <CredentialPromptDialog />
       <CreatePackageDialog />
+      <RenameDownloadDialog />
       <ArchivePasswordDialog />
       <LiveAnnouncer />
       <BulkDeleteConfirmDialog

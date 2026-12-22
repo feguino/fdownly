@@ -1121,6 +1121,16 @@ pub async fn move_download_file(
         .await
 }
 
+/// Rename a download's file (a multi-file torrent's folder). A torrent that is
+/// sharing keeps sharing under the new name.
+#[tauri::command]
+pub async fn rename_download(state: State<'_, AppState>, id: String, name: String) -> Result<Download, String> {
+    let uuid = Uuid::parse_str(&id).map_err(|e| e.to_string())?;
+    state
+        .with_core_async(|core| async move { core.rename_download(uuid, &name).await })
+        .await
+}
+
 // ============================================================================
 // Window Commands
 // ============================================================================

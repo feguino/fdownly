@@ -96,6 +96,10 @@ pub struct TorrentInfo {
     /// Upload speed in bytes per second (live only, not saved).
     #[serde(default)]
     pub upload_speed: u64,
+    /// The name a single-file torrent's file has on disk when the user gave it
+    /// another than the torrent's. `None`: the torrent's own name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_name: Option<String>,
 }
 
 impl TorrentInfo {

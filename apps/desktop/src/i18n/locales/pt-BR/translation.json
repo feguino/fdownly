@@ -1158,6 +1158,23 @@
     "startAll": "Começar tudo",
     "timeUntilStart": "Tempo até o início programado"
   },
+  "relocate": {
+    "moveAction": "Mover para…",
+    "moveFailed": "Não foi possível mover o download",
+    "moveTitle": "Mover “{{name}}” para…",
+    "moved": "“{{name}}” movido",
+    "movedSharing": "“{{name}}” movido. Continua compartilhando da nova pasta.",
+    "nameRequired": "Digite um nome",
+    "newName": "Novo nome",
+    "rename": "Renomear",
+    "renameAction": "Renomear…",
+    "renameFolderTitle": "Renomear pasta do torrent",
+    "renameHint": "O arquivo é renomeado no disco e continua na lista.",
+    "renameTitle": "Renomear arquivo",
+    "renameTorrentHint": "A pasta do torrent é renomeada no disco. Se estiver compartilhando, continua compartilhando.",
+    "renamed": "Renomeado para “{{name}}”",
+    "renamedSharing": "Renomeado para “{{name}}”. Continua compartilhando."
+  },
   "settings": {
     "searchSettings": "Configurações de pesquisa",
     "noMatches": "Nenhuma configuração correspondente",

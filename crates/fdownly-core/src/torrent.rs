@@ -550,7 +550,11 @@ impl TorrentManager {
         };
         let output = output_folder(&download);
         tokio::fs::create_dir_all(&output).await?;
+        // A renamed single file is opened under its new name.
+        let storage_factory = crate::relocate::renamed_single_file(&download)
+            .map(|(index, name)| crate::torrent_storage::RenamedFilesFactory::boxed(output.clone(), [(index, PathBuf::from(name))].into()));
         let opts = AddTorrentOptions {
+            storage_factory,
             only_files: Some(torrent.files.iter().filter(|f| f.selected).map(|f| f.index).collect()),
             // Needed to continue into files from an earlier session; the
             // pieces already there are checked, not downloaded again.
@@ -740,6 +744,13 @@ impl TorrentManager {
         Ok(true)
     }
 
+    /// Take a torrent out of the session so its files can move, keeping its
+    /// state (seeding, progress). True when it was in the session; start it
+    /// again with [`Self::start`].
+    pub(crate) async fn suspend(&self, id: Uuid) -> Result<bool, FDownlyError> {
+        self.stop(id, false).await
+    }
+
     /// Pause a download, or stop seeding a finished one (or its wait to share).
     pub async fn pause(self: &Arc<Self>, id: Uuid) -> Result<(), FDownlyError> {
         let was_sharing = self.stop(id, false).await?;
@@ -807,6 +818,9 @@ fn base_is_own_folder(download: &Download) -> bool {
 /// placeholders librqbit made.
 fn torrent_paths(download: &Download) -> Vec<PathBuf> {
     let base = output_folder(download);
+    if let Some((_, name)) = crate::relocate::renamed_single_file(download) {
+        return vec![base.join(name)];
+    }
     let files = download.torrent.iter().flat_map(|t| &t.files);
     files
         .filter(|f| !f.path.split('/').any(|c| c == ".." || c.is_empty()))
@@ -880,6 +894,7 @@ pub fn new_torrent_download(
         share_queued: false,
         peers: 0,
         upload_speed: 0,
+        file_name: None,
     });
     download
 }
@@ -1189,6 +1204,168 @@ mod tests {
         })
         .await
         .is_ok()
+    }
+
+    /// Renaming and moving a finished torrent keeps it sharing: its files are
+    /// at the new place and another peer can download them from there.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn keeps_sharing_after_rename_and_move() {
+        let root = std::env::temp_dir().join(format!("fdownly-relocate-{}", Uuid::new_v4()));
+        let offline = |listen: SocketAddr| SessionOptions {
+            dht: None,
+            disable_trackers: true,
+            disable_local_service_discovery: true,
+            listen: Some(ListenerOptions { listen_addr: listen, ..Default::default() }),
+            ..Default::default()
+        };
+        let seeder = Session::new_with_opts(root.join("seed"), offline((Ipv4Addr::LOCALHOST, 0).into())).await.unwrap();
+        let options = || librqbit::CreateTorrentOptions { name: None, trackers: vec![], piece_length: Some(16384) };
+        let album = root.join("seed").join("Album");
+        std::fs::create_dir_all(album.join("sub")).unwrap();
+        let bytes = |seed: u32| -> Vec<u8> { (0..50_000u32).map(|i| ((i + seed) % 251) as u8).collect() };
+        std::fs::write(album.join("a.bin"), bytes(1)).unwrap();
+        std::fs::write(album.join("sub").join("b.bin"), bytes(2)).unwrap();
+        let song = root.join("seed").join("song.bin");
+        std::fs::write(&song, bytes(3)).unwrap();
+        let (multi, _h1) = seeder.create_and_serve_torrent(&album, options()).await.unwrap();
+        let (single, _h2) = seeder.create_and_serve_torrent(&song, options()).await.unwrap();
+        let multi_bytes = multi.as_bytes().unwrap().to_vec();
+        let single_bytes = single.as_bytes().unwrap().to_vec();
+
+        let config = TorrentConfig {
+            dht: false,
+            trackers: false,
+            local_discovery: false,
+            listen_addr: (Ipv4Addr::LOCALHOST, 0).into(),
+            initial_peers: vec![seeder.listen_addr().expect("seeder listens")],
+        };
+        let core = crate::FDownlyCore::with_options(root.join("data"), Arc::new(crate::secrets::MemoryStore::new()), config)
+            .await
+            .unwrap();
+        let mut settings = core.get_settings().await;
+        settings.torrent.max_sharing = 10;
+        core.update_settings(settings).await.unwrap();
+
+        let mut ids = Vec::new();
+        for source in [multi_bytes.clone(), single_bytes.clone()] {
+            let preview = core.inspect_torrent(TorrentSource::File(source)).await.unwrap();
+            let added = core.add_torrent(&preview, &[], None, root.join("downloads"), Uuid::nil(), None, true).await.unwrap();
+            ids.push(added.id);
+        }
+        let (multi_id, single_id) = (ids[0], ids[1]);
+        let sharing = |id: Uuid| {
+            let core = core.clone();
+            async move {
+                let d = core.get_download(id).await.unwrap();
+                d.status == DownloadStatus::Completed && d.torrent.unwrap().seeding && core.torrents.is_running(id).await
+            }
+        };
+        assert!(wait_for(60, || async { sharing(multi_id).await && sharing(single_id).await }).await, "both finish and share");
+
+        // The multi-file torrent's folder gets a new name.
+        let renamed = core.rename_download(multi_id, "Album renamed").await.unwrap();
+        assert_eq!(renamed.filename, "Album renamed");
+        let folder = root.join("downloads").join("Album renamed");
+        assert_eq!(std::fs::read(folder.join("sub").join("b.bin")).unwrap(), bytes(2));
+        assert!(!root.join("downloads").join("Album").exists());
+        assert!(wait_for(30, || sharing(multi_id)).await, "shares after the rename");
+
+        // Then moves to another folder.
+        let elsewhere = root.join("elsewhere");
+        let moved = core.move_file(multi_id, elsewhere.clone()).await.unwrap();
+        assert_eq!(moved.destination, elsewhere);
+        assert_eq!(std::fs::read(elsewhere.join("Album renamed").join("a.bin")).unwrap(), bytes(1));
+        assert!(wait_for(30, || sharing(multi_id)).await, "shares after the move");
+
+        // A single-file torrent's file is renamed, then moved.
+        let renamed = core.rename_download(single_id, "My song.bin").await.unwrap();
+        assert_eq!(renamed.filename, "My song.bin");
+        assert_eq!(renamed.torrent.as_ref().unwrap().file_name.as_deref(), Some("My song.bin"));
+        let downloads = root.join("downloads");
+        assert_eq!(std::fs::read(downloads.join("My song.bin")).unwrap(), bytes(3));
+        assert!(!downloads.join("song.bin").exists(), "librqbit made no new file under the old name");
+        assert!(wait_for(30, || sharing(single_id)).await, "single file shares after the rename");
+        core.move_file(single_id, elsewhere.clone()).await.unwrap();
+        assert_eq!(std::fs::read(elsewhere.join("My song.bin")).unwrap(), bytes(3));
+        assert!(wait_for(30, || sharing(single_id)).await, "single file shares after the move");
+        assert!(!elsewhere.join("song.bin").exists());
+        // Its old name again: back to librqbit's own storage.
+        let back = core.rename_download(single_id, "song.bin").await.unwrap();
+        assert_eq!(back.torrent.as_ref().unwrap().file_name, None);
+        assert!(wait_for(30, || sharing(single_id)).await, "shares under the torrent's name");
+        core.rename_download(single_id, "My song.bin").await.unwrap();
+        assert!(wait_for(30, || sharing(single_id)).await, "shares renamed again");
+
+        // With the original seeder gone, a new peer gets the files from us.
+        seeder.stop().await;
+        let ours = core.torrents.listen_addr().expect("core listens");
+        let leecher = Session::new_with_opts(root.join("leech"), offline((Ipv4Addr::LOCALHOST, 0).into())).await.unwrap();
+        let opts = AddTorrentOptions { initial_peers: Some(vec![ours]), ..Default::default() };
+        let handle = leecher.add_torrent(AddTorrent::from_bytes(multi_bytes), Some(opts)).await.unwrap().into_handle().unwrap();
+        tokio::time::timeout(Duration::from_secs(60), handle.wait_until_completed()).await.expect("leecher finishes").unwrap();
+        assert_eq!(std::fs::read(root.join("leech").join("Album").join("sub").join("b.bin")).unwrap(), bytes(2));
+        // And the renamed single file, read from "My song.bin".
+        let opts = AddTorrentOptions { initial_peers: Some(vec![ours]), ..Default::default() };
+        let handle = leecher.add_torrent(AddTorrent::from_bytes(single_bytes), Some(opts)).await.unwrap().into_handle().unwrap();
+        tokio::time::timeout(Duration::from_secs(60), handle.wait_until_completed()).await.expect("leecher gets the song").unwrap();
+        assert_eq!(std::fs::read(root.join("leech").join("song.bin")).unwrap(), bytes(3));
+
+        // Removing it for good deletes the renamed file.
+        let d = core.get_download(single_id).await.unwrap();
+        core.torrents.remove(&d, FileRemoval::Permanent).await.unwrap();
+        assert!(!elsewhere.join("My song.bin").exists());
+
+        leecher.stop().await;
+        core.torrents.shutdown().await;
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A single-file torrent renamed before it starts downloads straight into
+    /// the new name, and nothing appears under the torrent's.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn downloads_into_a_renamed_single_file() {
+        let root = std::env::temp_dir().join(format!("fdownly-renamed-{}", Uuid::new_v4()));
+        let options = SessionOptions {
+            dht: None,
+            disable_trackers: true,
+            disable_local_service_discovery: true,
+            listen: Some(ListenerOptions { listen_addr: (Ipv4Addr::LOCALHOST, 0).into(), ..Default::default() }),
+            ..Default::default()
+        };
+        let seeder = Session::new_with_opts(root.join("seed"), options).await.unwrap();
+        let song = root.join("seed").join("song.bin");
+        std::fs::create_dir_all(song.parent().unwrap()).unwrap();
+        let content: Vec<u8> = (0..200_000u32).map(|i| (i % 249) as u8).collect();
+        std::fs::write(&song, &content).unwrap();
+        let (created, _h) = seeder
+            .create_and_serve_torrent(&song, librqbit::CreateTorrentOptions { name: None, trackers: vec![], piece_length: Some(16384) })
+            .await
+            .unwrap();
+
+        let config = TorrentConfig {
+            dht: false,
+            trackers: false,
+            local_discovery: false,
+            listen_addr: (Ipv4Addr::LOCALHOST, 0).into(),
+            initial_peers: vec![seeder.listen_addr().expect("seeder listens")],
+        };
+        let core = crate::FDownlyCore::with_options(root.join("data"), Arc::new(crate::secrets::MemoryStore::new()), config)
+            .await
+            .unwrap();
+        let preview = core.inspect_torrent(TorrentSource::File(created.as_bytes().unwrap().to_vec())).await.unwrap();
+        let downloads = root.join("downloads");
+        let added = core.add_torrent(&preview, &[], None, downloads.clone(), Uuid::nil(), None, false).await.unwrap();
+        core.rename_download(added.id, "Renamed.bin").await.unwrap();
+        core.resume_download(added.id).await.unwrap();
+
+        let done = || async { core.get_download(added.id).await.unwrap().status == DownloadStatus::Completed };
+        assert!(wait_for(60, done).await, "the download finishes");
+        assert_eq!(std::fs::read(downloads.join("Renamed.bin")).unwrap(), content);
+        assert!(!downloads.join("song.bin").exists());
+
+        core.torrents.shutdown().await;
+        seeder.stop().await;
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// With "max torrents sharing at once" = 1 the second torrent to finish

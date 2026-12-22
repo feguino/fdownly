@@ -1138,6 +1138,23 @@
     "startAll": "Tout démarrer",
     "timeUntilStart": "Temps avant le démarrage planifié"
   },
+  "relocate": {
+    "moveAction": "Déplacer vers…",
+    "moveFailed": "Impossible de déplacer le téléchargement",
+    "moveTitle": "Déplacer « {{name}} » vers…",
+    "moved": "« {{name}} » déplacé",
+    "movedSharing": "« {{name}} » déplacé. Le partage continue depuis le nouveau dossier.",
+    "nameRequired": "Saisissez un nom",
+    "newName": "Nouveau nom",
+    "rename": "Renommer",
+    "renameAction": "Renommer…",
+    "renameFolderTitle": "Renommer le dossier du torrent",
+    "renameHint": "Le fichier est renommé sur le disque et reste dans la liste.",
+    "renameTitle": "Renommer le fichier",
+    "renameTorrentHint": "Le dossier du torrent est renommé sur le disque. S'il est en partage, le partage continue.",
+    "renamed": "Renommé en « {{name}} »",
+    "renamedSharing": "Renommé en « {{name}} ». Le partage continue."
+  },
   "settings": {
     "searchSettings": "Rechercher des paramètres",
     "noMatches": "Aucun paramètre correspondant",

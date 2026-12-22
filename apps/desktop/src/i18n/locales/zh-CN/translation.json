@@ -1135,6 +1135,23 @@
     "startAll": "开始全部",
     "timeUntilStart": "距计划开始时间"
   },
+  "relocate": {
+    "moveAction": "移动到…",
+    "moveFailed": "无法移动该下载",
+    "moveTitle": "将“{{name}}”移动到…",
+    "moved": "已移动“{{name}}”",
+    "movedSharing": "已移动“{{name}}”，将继续从新文件夹做种。",
+    "nameRequired": "请输入名称",
+    "newName": "新名称",
+    "rename": "重命名",
+    "renameAction": "重命名…",
+    "renameFolderTitle": "重命名种子文件夹",
+    "renameHint": "文件会在磁盘上重命名，并保留在列表中。",
+    "renameTitle": "重命名文件",
+    "renameTorrentHint": "种子的文件夹会在磁盘上重命名。如果正在做种，将继续做种。",
+    "renamed": "已重命名为“{{name}}”",
+    "renamedSharing": "已重命名为“{{name}}”，将继续做种。"
+  },
   "settings": {
     "searchSettings": "搜索设置",
     "noMatches": "没有匹配的设置",

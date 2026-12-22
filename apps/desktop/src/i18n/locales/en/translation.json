@@ -1138,6 +1138,23 @@
     "startAll": "Start All",
     "timeUntilStart": "Time until scheduled start"
   },
+  "relocate": {
+    "moveAction": "Move to…",
+    "moveFailed": "Could not move the download",
+    "moveTitle": "Move “{{name}}” to…",
+    "moved": "Moved “{{name}}”",
+    "movedSharing": "Moved “{{name}}”. It keeps sharing from the new folder.",
+    "nameRequired": "Enter a name",
+    "newName": "New name",
+    "rename": "Rename",
+    "renameAction": "Rename…",
+    "renameFolderTitle": "Rename torrent folder",
+    "renameHint": "The file is renamed on disk and stays in the list.",
+    "renameTitle": "Rename file",
+    "renameTorrentHint": "The torrent's folder is renamed on disk. If it is sharing, it keeps sharing.",
+    "renamed": "Renamed to “{{name}}”",
+    "renamedSharing": "Renamed to “{{name}}”. It keeps sharing."
+  },
   "settings": {
     "searchSettings": "Search settings",
     "noMatches": "No matching settings",

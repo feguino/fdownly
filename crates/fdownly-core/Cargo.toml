@@ -85,6 +85,8 @@ ruzstd = "0.9"
 # (needs libdbus-1-dev, already pulled in by the GTK/WebKit dev packages).
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
+# Sparse files for torrents the user renamed (torrent_storage.rs), the version librqbit uses.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_Ioctl"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]

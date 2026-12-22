@@ -1138,6 +1138,23 @@
     "startAll": "Mulai Semua",
     "timeUntilStart": "Waktu hingga jadwal mulai"
   },
+  "relocate": {
+    "moveAction": "Pindahkan ke…",
+    "moveFailed": "Tidak dapat memindahkan unduhan",
+    "moveTitle": "Pindahkan “{{name}}” ke…",
+    "moved": "“{{name}}” dipindahkan",
+    "movedSharing": "“{{name}}” dipindahkan. Tetap dibagikan dari folder baru.",
+    "nameRequired": "Masukkan nama",
+    "newName": "Nama baru",
+    "rename": "Ganti nama",
+    "renameAction": "Ganti nama…",
+    "renameFolderTitle": "Ganti nama folder torrent",
+    "renameHint": "Nama file diganti di disk dan tetap ada di daftar.",
+    "renameTitle": "Ganti nama file",
+    "renameTorrentHint": "Nama folder torrent diganti di disk. Jika sedang dibagikan, tetap dibagikan.",
+    "renamed": "Nama diganti menjadi “{{name}}”",
+    "renamedSharing": "Nama diganti menjadi “{{name}}”. Tetap dibagikan."
+  },
   "settings": {
     "searchSettings": "Pengaturan pencarian",
     "noMatches": "Tidak ada pengaturan yang cocok",

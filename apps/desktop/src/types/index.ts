@@ -51,6 +51,8 @@ export interface TorrentInfo {
   peers: number;
   /** Bytes per second (live). */
   upload_speed: number;
+  /** A single-file torrent's file name on disk, when renamed from the torrent's. */
+  file_name?: string;
 }
 
 /** What a magnet link or .torrent file contains, before it is added. */

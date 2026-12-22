@@ -33,6 +33,7 @@ pub mod social;
 pub mod ordering;
 pub mod packages;
 pub mod torrent;
+mod torrent_storage;
 mod transfer_lock;
 mod videos;
 mod queue;
@@ -43,6 +44,7 @@ pub mod network;
 pub mod playback;
 mod recording;
 mod recycle;
+pub mod relocate;
 mod renewal;
 mod storage;
 mod stream;
@@ -448,32 +450,100 @@ impl FDownlyCore {
     /// Move a finished file to another folder. One with the same name there
     /// is kept: the moved file gets a free name.
     pub async fn move_file(&self, id: Uuid, destination: PathBuf) -> Result<Download, FDownlyError> {
+        self.relocate(id, Some(destination), None).await
+    }
+
+    /// Rename a download's file (a multi-file torrent's folder).
+    pub async fn rename_download(&self, id: Uuid, name: &str) -> Result<Download, FDownlyError> {
+        self.relocate(id, None, Some(name)).await
+    }
+
+    /// Move a download to `destination` and/or give it a new `name`, keeping
+    /// it in the list. Finished downloads, and torrents in any state: a torrent
+    /// that is sharing or downloading leaves the session while its files move
+    /// and starts again at the new place. A new name that is taken is refused;
+    /// a move alone gives the file a free name, as [`Self::unique_filename`].
+    pub async fn relocate(&self, id: Uuid, destination: Option<PathBuf>, name: Option<&str>) -> Result<Download, FDownlyError> {
         let download = self.get_download(id).await?;
-        if destination == download.destination {
+        let is_torrent = download.torrent.is_some();
+        if !is_torrent && download.status != DownloadStatus::Completed {
+            return Err(FDownlyError::InvalidOperation("Only finished downloads can be renamed or moved".into()));
+        }
+        let single = relocate::single_file_torrent(&download).map(|(_, path)| path.to_string());
+        let destination = destination.unwrap_or_else(|| download.destination.clone());
+        // The file's (a multi-file torrent's folder's) name on disk, now and after.
+        let current = relocate::name_on_disk(&download).to_string();
+        let source = download.destination.join(&current);
+        let same_folder = destination == download.destination;
+        let disk_name = match name {
+            Some(raw) => {
+                let name = relocate::checked_name(raw)?;
+                // Only the letter case changes: the "existing" file is this one.
+                let case_only = same_folder && name.to_lowercase() == current.to_lowercase();
+                if name != current && !case_only && self.unique_filename(&destination, &name, Some(id)).await != name {
+                    return Err(FDownlyError::InvalidOperation(format!("\"{name}\" already exists in this folder")));
+                }
+                name
+            }
+            None if same_folder => current.clone(),
+            None => self.unique_filename(&destination, &current, Some(id)).await,
+        };
+        if same_folder && disk_name == current && disk_name == download.filename {
             return Ok(download);
         }
-        let source = download.destination.join(&download.filename);
-        if !source.exists() {
+        let target = destination.join(&disk_name);
+        if target.exists() && !relocate::same_entry(&source, &target) {
+            return Err(FDownlyError::InvalidOperation(format!("\"{disk_name}\" already exists in this folder")));
+        }
+        if !source.exists() && download.status == DownloadStatus::Completed {
             let error = format!("Source file not found: {}", source.display());
             return Err(std::io::Error::new(std::io::ErrorKind::NotFound, error).into());
         }
-        tokio::fs::create_dir_all(&destination).await?;
-        let filename = self.unique_filename(&destination, &download.filename, Some(id)).await;
-        let target = destination.join(&filename);
-        if tokio::fs::rename(&source, &target).await.is_err() {
-            // Another drive: copy, then delete.
-            if let Err(e) = tokio::fs::copy(&source, &target).await {
-                let _ = tokio::fs::remove_file(&target).await;
-                return Err(e.into());
+
+        // librqbit keeps its files open: take the torrent out while they move.
+        let was_running = is_torrent && self.torrents.suspend(id).await?;
+        if source.exists() {
+            let (from, to) = (source.clone(), target.clone());
+            let moved = tokio::task::spawn_blocking(move || relocate::move_path(&from, &to))
+                .await
+                .map_err(|e| FDownlyError::InvalidOperation(e.to_string()))
+                .and_then(|r| r.map_err(FDownlyError::from));
+            if let Err(e) = moved {
+                if was_running {
+                    if let Err(restart) = self.torrents.start(download.clone()).await {
+                        tracing::warn!("Torrent {} did not start again after a failed move: {}", id, restart);
+                    }
+                }
+                return Err(e);
             }
-            tokio::fs::remove_file(&source).await?;
         }
+        // else: an unfinished torrent with nothing written yet.
+
         let db = self.download_manager.db();
         db.set_destination(id, &destination).await?;
-        db.set_filename(id, &filename).await?;
+        db.set_filename(id, &disk_name).await?;
+        if let Some(path) = &single {
+            // Read again: the stopped torrent saved its counters.
+            let mut torrent = self.get_download(id).await?.torrent;
+            if let Some(t) = torrent.as_mut() {
+                t.file_name = (disk_name != *path).then(|| disk_name.clone());
+            }
+            db.set_torrent(id, torrent.as_ref()).await?;
+        }
         let download = self.get_download(id).await?;
+        info!("Moved download {} to {:?}", id, target);
         self.emit(CoreEvent::DownloadUpdated { download: download.clone() });
-        Ok(download)
+
+        if was_running {
+            if let Err(e) = self.torrents.start(download.clone()).await {
+                // Back to a stopped state the user can resume.
+                let _ = self.torrents.pause(id).await;
+                return Err(FDownlyError::InvalidOperation(format!(
+                    "The files were moved, but the torrent could not start again: {e}"
+                )));
+            }
+        }
+        self.get_download(id).await
     }
 
     /// One format of a video page, started now ([`Self::add_video`]).

@@ -1218,6 +1218,23 @@
     "startAll": "ابدأ الكل",
     "timeUntilStart": "الوقت حتى البدء المقرر"
   },
+  "relocate": {
+    "moveAction": "نقل إلى…",
+    "moveFailed": "تعذّر نقل التنزيل",
+    "moveTitle": "نقل «{{name}}» إلى…",
+    "moved": "تم نقل «{{name}}»",
+    "movedSharing": "تم نقل «{{name}}». تستمر المشاركة من المجلد الجديد.",
+    "nameRequired": "أدخل اسمًا",
+    "newName": "الاسم الجديد",
+    "rename": "إعادة تسمية",
+    "renameAction": "إعادة تسمية…",
+    "renameFolderTitle": "إعادة تسمية مجلد التورنت",
+    "renameHint": "تُعاد تسمية الملف على القرص ويبقى في القائمة.",
+    "renameTitle": "إعادة تسمية الملف",
+    "renameTorrentHint": "تُعاد تسمية مجلد التورنت على القرص. إذا كانت المشاركة جارية فستستمر.",
+    "renamed": "تمت إعادة التسمية إلى «{{name}}»",
+    "renamedSharing": "تمت إعادة التسمية إلى «{{name}}». تستمر المشاركة."
+  },
   "settings": {
     "searchSettings": "إعدادات البحث",
     "noMatches": "لا توجد إعدادات مطابقة",

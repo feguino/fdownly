@@ -1,6 +1,8 @@
 import { selectContextDownload } from "@/lib/workspace-selection";
 import { usePackageStore } from "@/stores/packages";
 import { DetailedRowMenu } from "./detailed/DetailedRowMenu";
+import { canRelocate, moveDownloadTo } from "@/lib/relocate-actions";
+import { openRenameDialog } from "@/components/dialogs/RenameDownloadDialog";
 import { AlertCircle as FailedIcon, CheckCircle2 as DoneIcon, Clock as WaitingIcon } from "@/components/ui/icons";
 import { canFinishRecording, canRenew, finishRecording, isRecording, renewLink } from "@/lib/download-actions";
 import { removeDownload } from "@/lib/download-actions";
@@ -32,6 +34,8 @@ import {
   CheckSquare,
   FolderSearch,
   ClipboardCopy,
+  Pencil,
+  FolderInput,
 } from "@/components/ui/icons";
 import { Progress } from "@/components/ui/progress";
 import { FileTypeTile } from "./FileTypeTile";
@@ -413,6 +417,20 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
             <Play className="h-4 w-4 mr-2" />
             {t('downloadItem.startNow')}
           </MenuItem>
+        )}
+
+        {canRelocate(download) && (
+          <>
+            <MenuSeparator />
+            <MenuItem onClick={() => openRenameDialog(download.id)}>
+              <Pencil className="h-4 w-4 mr-2" />
+              {t('relocate.renameAction')}
+            </MenuItem>
+            <MenuItem onClick={() => void moveDownloadTo(download)}>
+              <FolderInput className="h-4 w-4 mr-2" />
+              {t('relocate.moveAction')}
+            </MenuItem>
+          </>
         )}
 
         <MenuSeparator />

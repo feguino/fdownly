@@ -22,7 +22,10 @@ import {
   FolderMinus,
   FolderSearch,
   ClipboardCopy,
+  Pencil,
 } from "@/components/ui/icons";
+import { canRelocate, moveDownloadTo } from "@/lib/relocate-actions";
+import { openRenameDialog } from "@/components/dialogs/RenameDownloadDialog";
 import { usePackageStore, usePackagesArray } from "@/stores/packages";
 import { openCreatePackageDialog } from "@/components/dialogs/CreatePackageDialog";
 import { assignToPackage, removeFromPackage } from "./package-commands";
@@ -235,6 +238,18 @@ export function DownloadSelectionMenu({ targets, onShowInfo }: { targets: Downlo
               <ContextMenuItem onClick={() => copyFilePath(single)}>
                 <ClipboardCopy className="me-2 h-4 w-4" />
                 {t("downloadItem.copyFilePath")}
+              </ContextMenuItem>
+            </>
+          )}
+          {canRelocate(single) && (
+            <>
+              <ContextMenuItem onClick={() => openRenameDialog(single.id)}>
+                <Pencil className="me-2 h-4 w-4" />
+                {t("relocate.renameAction")}
+              </ContextMenuItem>
+              <ContextMenuItem onClick={() => void moveDownloadTo(single)}>
+                <FolderInput className="me-2 h-4 w-4" />
+                {t("relocate.moveAction")}
               </ContextMenuItem>
             </>
           )}

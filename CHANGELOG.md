@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### ✨ New Features
+
+- **Rename…** and **Move to…** in a download's right-click menu, for finished downloads and for torrents. The file stays in the list, and Open File, Show in Folder and Play keep working at its new name and place. A torrent that is sharing keeps sharing from the new folder. For a torrent with several files, Rename renames its folder; a torrent with a single file renames the file, and goes on sharing it under the new name.
+
+### 🐛 Bug Fixes
+
+- Changing the save location of a torrent in Show Info now moves its files too, instead of losing track of them.
 
 ## [1.14.0] - 2026-12-22
 

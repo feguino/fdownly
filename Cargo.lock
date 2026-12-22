@@ -1945,6 +1945,7 @@ dependencies = [
  "url",
  "urlencoding",
  "uuid",
+ "windows 0.62.2",
  "zip",
 ]
 
