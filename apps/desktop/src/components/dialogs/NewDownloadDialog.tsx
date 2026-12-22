@@ -211,6 +211,7 @@ export function NewDownloadDialog() {
     setMirrorText('');
     setShowMirrors(false);
     setCategoryId(null);
+    categoryChosenRef.current = false;
     setRememberPathForCategory(false);
     setPathCustomized(false);
     pathCustomizedRef.current = false;
@@ -229,8 +230,12 @@ export function NewDownloadDialog() {
     setDestination(basePath);
   };
 
+  // Set once the user picks a category, so renaming the file no longer changes it.
+  const categoryChosenRef = useRef(false);
+
   // Update category and path when filename changes (auto-detect)
   const updateCategoryFromFilename = useCallback(async (newFilename: string) => {
+    if (categoryChosenRef.current) return;
     const detectedCategory = detectCategoryFromFilename(newFilename);
     if (detectedCategory) {
       setCategoryId(detectedCategory.id);
@@ -245,6 +250,7 @@ export function NewDownloadDialog() {
   // Handle manual category change
   const handleCategoryChange = async (newCategoryId: string) => {
     const id = newCategoryId === 'none' ? null : newCategoryId;
+    categoryChosenRef.current = true;
     setCategoryId(id);
     // Only update path if user hasn't customized it
     if (!pathCustomizedRef.current) {
@@ -264,6 +270,7 @@ export function NewDownloadDialog() {
   const handleFilenameChange = (newFilename: string) => {
     setCustomFilename(newFilename);
     setFilenameEdited(true);
+    void updateCategoryFromFilename(newFilename);
   };
 
   const isMedia = mediaMeta?.protocol === 'hls' || mediaMeta?.protocol === 'dash';
@@ -337,15 +344,29 @@ export function NewDownloadDialog() {
         });
         if (cancelled) return;
 
+        // The browser often knows the real name when the server's answer does not
+        // carry one (e.g. a video link probes as "videoplayback").
+        const hinted = mediaMeta ? undefined : session?.filename;
         if (info?.error) {
           setProbeError(info.error);
-          setFilename('');
+          setFilename(hinted ?? '');
+          if (hinted) {
+            if (!filenameEditedRef.current) setCustomFilename(hinted);
+            updateCategoryFromFilename(hinted);
+          }
           setFileSize(null);
           setRequiresAuth(false);
         } else if (info) {
           // For HLS/DASH streams, the probed filename is the manifest name
           // (e.g. "master.m3u8") which is useless. Use page_title instead.
           let probedName = info.filename;
+          if (
+            hinted &&
+            !detectCategoryFromFilename(probedName) &&
+            (detectCategoryFromFilename(hinted) || !/\.[a-z0-9]{1,8}$/i.test(probedName))
+          ) {
+            probedName = hinted;
+          }
           const lower = probedName.toLowerCase();
           if (lower.endsWith('.m3u8') || lower.endsWith('.mpd') ||
               lower === 'master' || lower === 'index' || lower === 'playlist') {

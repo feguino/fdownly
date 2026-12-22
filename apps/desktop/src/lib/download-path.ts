@@ -70,12 +70,16 @@ export async function getCategoryDownloadPath(catId: string | null): Promise<str
  * Detect category from file extension
  */
 export function detectCategoryFromFilename(filename: string): Category | null {
-  const ext = filename.split('.').pop()?.toLowerCase();
-  if (!ext) return null;
-  
+  const name = filename.trim();
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot === name.length - 1) return null;
+  const ext = name.slice(dot + 1).toLowerCase();
+
+  // Extensions typed by the user may carry a dot, capitals or spaces.
+  const normalize = (e: string) => e.trim().replace(/^\.+/, '').toLowerCase();
   const categories = useCategoryStore.getState().categories;
   for (const category of categories.values()) {
-    if (category.extensions.includes(ext)) {
+    if (category.extensions.some((e) => normalize(e) === ext)) {
       return category;
     }
   }

@@ -16,7 +16,8 @@ import { useViewPreferences } from "@/stores/view-preferences";
 import { useLinkCollector } from "@/stores/link-collector";
 import { collectUrls } from "@/lib/link-collector";
 import { syncClipboardWatch } from "@/components/collector/LinkCollectorView";
-import { CoreEvent } from "@/types";
+import { CoreEvent, type Download } from "@/types";
+import { detectCategoryFromFilename } from "@/lib/download-path";
 import { usePowerActionStore } from "@/stores/power-action";
 import { isMac } from "@/lib/app-actions";
 import {
@@ -61,6 +62,8 @@ export interface BrowserSession {
   url: string;
   cookies?: string;
   referrer?: string;
+  /** The file name the browser knew (Content-Disposition, the link's download attribute). */
+  filename?: string;
 }
 // Store for the session passed from browser extension
 let pendingSession: BrowserSession | undefined = undefined;
@@ -104,6 +107,23 @@ export function setPendingSession(session: BrowserSession | undefined) {
 }
 
 /** The session if it belongs to `url`: the link can be edited in the dialog. */
+/**
+ * Give a download without a category the one its file extension belongs to.
+ * Every way of adding a download ends here, so links whose name was not
+ * known when they were added (extension, batch, collector) are filed too.
+ */
+function autoCategorize(id: string) {
+  const download: Download | undefined = useDownloadStore.getState().downloads.get(id);
+  if (!download || download.category_id) return;
+  const category = detectCategoryFromFilename(download.filename);
+  if (!category) return;
+  useDownloadStore.getState().updateDownload(id, { category_id: category.id });
+  invoke("update_download", { id, updates: { category_id: category.id } }).catch((err) => {
+    console.error("Failed to set download category:", err);
+    useDownloadStore.getState().updateDownload(id, { category_id: null });
+  });
+}
+
 export function sessionFor(session: BrowserSession | undefined, url: string): BrowserSession | undefined {
   try {
     return session && new URL(session.url).origin === new URL(url.trim()).origin ? session : undefined;
@@ -272,6 +292,7 @@ export function setupEventListeners(): () => void {
     const data = event.payload;
     if (data.type === "DownloadAdded") {
       useDownloadStore.getState().addDownload(data.payload.download);
+      autoCategorize(data.payload.download.id);
     }
   }));
 
@@ -283,7 +304,10 @@ export function setupEventListeners(): () => void {
       // Running tasks emit their own in-memory copy, whose queue and category can be stale
       // after a move. Those changes only originate from the UI, so keep the store's values.
       const { queue_id: _staleQueue, category_id: _staleCategory, ...updates } = data.payload.download;
-      useDownloadStore.getState().updateDownload(data.payload.download.id, updates);
+      const before = useDownloadStore.getState().downloads.get(updates.id)?.filename;
+      useDownloadStore.getState().updateDownload(updates.id, updates);
+      // The real name often arrives only once the server answers (e.g. "videoplayback" → "clip.mp4").
+      if (before !== undefined && before !== updates.filename) autoCategorize(updates.id);
     }
   }));
 
@@ -416,6 +440,7 @@ export function setupEventListeners(): () => void {
             url: payload.url,
             cookies: payload.cookies ?? undefined,
             referrer: payload.referrer ?? undefined,
+            filename: payload.filename ?? undefined,
           });
           // Store media metadata if this is an HLS/DASH stream
           if (payload.media_protocol && payload.media_protocol !== 'direct') {
