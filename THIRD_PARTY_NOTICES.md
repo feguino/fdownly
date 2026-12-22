@@ -2,6 +2,10 @@
 
 FDownly's desktop app includes the following works, under their own licences.
 
+## Country flags
+
+The desktop app, browser extension and website bundle SVGs from [country-flags](https://github.com/hampusborgos/country-flags/tree/c09927e63705529bbf59ca6684cd9b23225dddad/svg). The project credits Wikimedia Commons and describes the flags as public domain. Local rules may restrict how a flag is used.
+
 ## Optional video tools
 
 FDownly can download these programs separately on request. The upstream releases include their own licensing information.

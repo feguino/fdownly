@@ -1,0 +1,58 @@
+{
+  "toast": {
+    "region": "FDownly الإخطارات",
+    "dismiss": "استبعاد",
+    "sent": "تم الإرسال إلى FDownly",
+    "sentHint": "قم بتأكيد التنزيل في التطبيق",
+    "links_one": "تم إرسال الرابط {{count}} إلى FDownly",
+    "links_other": "تم إرسال الرابط {{count}} إلى FDownly",
+    "linksHint": "اختر ما تريد تنزيله في التطبيق",
+    "videoSent": "تم إرسال الفيديو إلى FDownly",
+    "audioSent": "تم إرسال الصوت إلى FDownly",
+    "videoFailed": "FDownly لا يمكن تحميله",
+    "subtitlesSent": "تم إرسال الترجمة إلى FDownly",
+    "playlistSent": "تم إرسال قائمة التشغيل إلى FDownly",
+    "links_zero": "تم إرسال الرابط {{count}} إلى FDownly",
+    "links_two": "تم إرسال الرابط {{count}} إلى FDownly",
+    "links_few": "تم إرسال الرابط {{count}} إلى FDownly",
+    "links_many": "تم إرسال الرابط {{count}} إلى FDownly"
+  },
+  "button": {
+    "video": "قم بتنزيل الفيديو",
+    "thisVideo": "قم بتنزيل هذا الفيديو",
+    "hide": "إخفاء هذا الزر"
+  },
+  "menu": {
+    "choose": "اختر الجودة",
+    "chooseFrom": "اختر الجودة من {{site}}",
+    "finding": "البحث عن الصفات...",
+    "preparing": "جارٍ التحضير للتنزيل…",
+    "installing": "جارٍ تثبيت {{tool}}... اترك هذه القائمة مفتوحة للمتابعة.",
+    "installingPercent": "جارٍ التثبيت {{tool}} {{percent}}%... اترك هذه القائمة مفتوحة للمتابعة.",
+    "all": "تنزيل الكل",
+    "qualities_one": "{{count}} خيار للجودة",
+    "qualities_other": "{{count}} خيارات للجودة",
+    "audioOnly": "الصوت فقط",
+    "subtitles": "الترجمة",
+    "automatic": "تلقائي",
+    "playlist": "قائمة التشغيل كاملة…",
+    "qualities_zero": "{{count}} خيارات للجودة",
+    "qualities_two": "{{count}} خيارات للجودة",
+    "qualities_few": "{{count}} خيارات للجودة",
+    "qualities_many": "{{count}} خيارات للجودة"
+  },
+  "format": {
+    "singleFile": "ملف واحد",
+    "original": "original",
+    "unknown": "غير معروف"
+  },
+  "error": {
+    "unknown": "خطأ غير معروف",
+    "notRunning": "FDownly لا يعمل",
+    "noVideo": "لم يتم العثور على فيديو قابل للتنزيل. قد تكون خاصة أو تمت إزالتها أو تحتاج إلى تسجيل الدخول.",
+    "notStarted": "هذا البث المباشر لم يبدأ بعد.",
+    "qualityGone": "لم تعد هذه الجودة معروضة. افتح القائمة مرة أخرى.",
+    "tooSlow": "الموقع استغرق وقتا طويلا للرد. حاول ثانية.",
+    "needsTool": "هذا الموقع يحتاج إلى yt-dlp. قم بتثبيته في FDownly: الإعدادات ← التبعيات."
+  }
+}

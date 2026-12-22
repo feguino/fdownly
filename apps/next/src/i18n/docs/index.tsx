@@ -2,16 +2,21 @@ import { Fragment, type ReactNode } from "react";
 import { LocalLink } from "@/components/local-link";
 import type { Locale } from "../config";
 import { es } from "./es";
+import { ptBR } from "./pt-BR";
+import { de } from "./de";
+import { hi } from "./hi";
+import { id } from "./id";
+import { ar } from "./ar";
 import { fr } from "./fr";
 
 /**
  * The docs' text. Pages are written in English and look up each text's
  * translation by the English itself. A text that is new or has changed does
- * not compile until es.ts and fr.ts have it.
+ * not compile until every translated catalog has it.
  */
 export type DocsText = keyof typeof es;
 
-const translations: Partial<Record<Locale, Record<DocsText, string>>> = { es, fr };
+const translations: Partial<Record<Locale, Record<DocsText, string>>> = { es, fr, "pt-BR": ptBR, de, hi, id, ar };
 
 /** `code`, **bold** and [links](/docs/cli). */
 const markup = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/;

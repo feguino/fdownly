@@ -15,7 +15,7 @@
  */
 export default {
   // Keep in sync with src/i18n/config.ts (LOCALES).
-  locales: ["en", "es", "fr", "fa", "zh-CN"],
+  locales: ["en", "es", "fr", "ru", "fa", "zh-CN", "pt-BR", "de", "hi", "id", "ar"],
   input: ["src/**/*.{ts,tsx}"],
   output: "src/i18n/locales/$LOCALE/$NAMESPACE.json",
   defaultNamespace: "translation",

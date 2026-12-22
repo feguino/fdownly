@@ -1,0 +1,50 @@
+{
+  "toast": {
+    "region": "FDownly-Benachrichtigungen",
+    "dismiss": "Entlassen",
+    "sent": "Gesendet an FDownly",
+    "sentHint": "Bestätigen Sie den Download in der App",
+    "links_one": "{{count}} Link an FDownly gesendet",
+    "links_other": "{{count}} Links werden an FDownly gesendet",
+    "linksHint": "Wählen Sie diejenigen aus, die Sie in der App herunterladen möchten",
+    "videoSent": "Video an FDownly gesendet",
+    "audioSent": "Audio an FDownly gesendet",
+    "videoFailed": "FDownly konnte es nicht herunterladen",
+    "subtitlesSent": "Untertitel an FDownly gesendet",
+    "playlistSent": "Playlist an FDownly gesendet"
+  },
+  "button": {
+    "video": "Video herunterladen",
+    "thisVideo": "Laden Sie dieses Video herunter",
+    "hide": "Diese Schaltfläche ausblenden"
+  },
+  "menu": {
+    "choose": "Qualität auswählen",
+    "chooseFrom": "Qualität für {{site}} auswählen",
+    "finding": "Qualitäten finden…",
+    "preparing": "Download wird vorbereitet…",
+    "installing": "Installation von {{tool}} … Lassen Sie dieses Menü geöffnet, um fortzufahren.",
+    "installingPercent": "Installation {{tool}} {{percent}}%… Lassen Sie dieses Menü geöffnet, um fortzufahren.",
+    "all": "Alle herunterladen",
+    "qualities_one": "{{count}} Qualitätsstufe",
+    "qualities_other": "{{count}} Qualitätsstufen",
+    "audioOnly": "Nur Audio",
+    "subtitles": "Untertitel",
+    "automatic": "automatisch",
+    "playlist": "Ganze Playlist…"
+  },
+  "format": {
+    "singleFile": "einzelne Datei",
+    "original": "Original",
+    "unknown": "Unbekannt"
+  },
+  "error": {
+    "unknown": "Unbekannter Fehler",
+    "notRunning": "FDownly läuft nicht",
+    "noVideo": "Kein herunterladbares Video gefunden. Möglicherweise ist es privat, wurde entfernt oder erfordert eine Anmeldung.",
+    "notStarted": "Dieser Livestream hat noch nicht begonnen.",
+    "qualityGone": "Diese Qualität wird nicht mehr angeboten. Öffnen Sie das Menü erneut.",
+    "tooSlow": "Die Antwort der Seite hat zu lange gedauert. Versuchen Sie es erneut.",
+    "needsTool": "Diese Seite benötigt yt-dlp. Installieren Sie es in FDownly: Einstellungen ▸ Abhängigkeiten."
+  }
+}

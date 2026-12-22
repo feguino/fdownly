@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { bootLanguage, initialLanguage } from "@/i18n/apply";
+import { LanguageSelect } from "@/components/settings/LanguageSelect";
+import { useSettingsStore } from "@/stores/settings";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Download, Loader2 } from "@/components/ui/icons";
@@ -23,6 +26,9 @@ const NAMES: Record<string, string> = { "yt-dlp": "yt-dlp", ffmpeg: "FFmpeg" };
  */
 export function SetupDialog() {
   const { t } = useTranslation();
+  const language = useSettingsStore((s) => s.settings.language);
+  const loaded = useSettingsStore((s) => s.loaded);
+  const languageInitialized = useRef(false);
   const [open, setOpen] = useState(false);
   const [tools, setTools] = useState<Tool[]>([]);
   const [failure, setFailure] = useState("");
@@ -31,6 +37,15 @@ export function SetupDialog() {
     if (!("__TAURI_INTERNALS__" in window)) return;
     invoke<boolean>("setup_pending").then(setOpen).catch(console.error);
   }, []);
+
+  useEffect(() => {
+    if (!open || !loaded || languageInitialized.current) return;
+    languageInitialized.current = true;
+    const detected = bootLanguage();
+    if (!initialLanguage && language === "en" && detected !== language) {
+      useSettingsStore.getState().updateSettings({ language: detected });
+    }
+  }, [open, loaded, language]);
 
   const refresh = useCallback(async () => {
     try {
@@ -80,6 +95,10 @@ export function SetupDialog() {
           <DialogTitle>{t("setup.title")}</DialogTitle>
           <DialogDescription>{t("setup.intro")}</DialogDescription>
         </DialogHeader>
+
+        {loaded && (
+          <LanguageSelect value={language} onChange={(code) => useSettingsStore.getState().updateSettings({ language: code })} />
+        )}
 
         {tools.length > 0 && (
           <section className="space-y-3">

@@ -108,7 +108,7 @@ FDownly is a **free, open-source download manager** with a Rust engine and a lig
 
 ### 🌐 Languages
 
-English, Spanish, French, Russian, Persian (فارسی) and Simplified Chinese (简体中文). See [Translating](docs/TRANSLATING.md) to add or improve one.
+English, Spanish, French, Russian, Persian (فارسی), Simplified Chinese (简体中文), Brazilian Portuguese (Português do Brasil), German (Deutsch), Hindi (हिन्दी), Indonesian (Bahasa Indonesia), and Arabic (العربية). See [Translating](docs/TRANSLATING.md) to add or improve one.
 
 ---
 

@@ -10,7 +10,7 @@ export function generateStaticParams() {
 }
 
 /**
- * Spanish and French pages, under /es/ and /fr/. The root layout writes
+ * Localized pages under their language prefixes. The root layout writes
  * <html lang="en">; the script corrects it before the page is shown.
  */
 export default async function LocaleLayout({
@@ -22,11 +22,12 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const dir = locale === "ar" ? "rtl" : "ltr";
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(locale)}` }} />
+      <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(locale)};document.documentElement.dir=${JSON.stringify(dir)}` }} />
       <I18nProvider locale={locale}>
-        <div lang={locale}>{children}</div>
+        <div lang={locale} dir={dir}>{children}</div>
       </I18nProvider>
     </>
   );

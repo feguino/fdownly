@@ -22,7 +22,7 @@ for (const file of await readdir(output, { recursive: true })) {
 
   // The shared root layout cannot read the nested [locale] parameter.
   const { locale } = splitLocale(path);
-  const localized = html.replace(/(<html\b[^>]*\blang=")[^"]*"/, `$1${locale}"`);
+  const localized = html.replace(/(<html\b[^>]*\blang=")[^"]*"/, `$1${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"`);
   if (localized !== html) await writeFile(filename, localized);
 }
 

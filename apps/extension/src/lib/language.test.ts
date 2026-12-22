@@ -73,7 +73,8 @@ it('keeps the language when an older app does not say it', async () => {
 });
 
 it.each([
-  ['zh-CN', 'zh-CN'], ['zh', 'zh-CN'], ['fa-IR', 'fa'], ['es-419', 'es'], ['de', 'en'], ['toString', 'en'],
+  ['zh-CN', 'zh-CN'], ['zh', 'zh-CN'], ['fa-IR', 'fa'], ['es-419', 'es'], ['de-AT', 'de'], ['nl', 'en'],
+  ['pt', 'pt-BR'], ['pt-br', 'pt-BR'], ['ar-EG', 'ar'], ['hi-IN', 'hi'], ['id-ID', 'id'], ['toString', 'en'],
 ])('reads %s as %s', async (code, expected) => {
   const { supportedLanguage } = await openPage('en');
   expect(supportedLanguage(code)).toBe(expected);
@@ -95,6 +96,21 @@ it('keeps sizes in one piece in right-to-left text', async () => {
   expect(t('popup.sizeOf', values)).toBe('3.17 GB of 5.49 GB');
   await setAppLanguage('fa');
   expect(t('popup.sizeOf', values)).toBe('\u20683.17 GB\u2069 از \u20685.49 GB\u2069');
+});
+
+it('switches between the new languages and isolates Arabic values', async () => {
+  const { t, setAppLanguage } = await openPage('pt-PT');
+  expect(t('popup.settings')).toBe('Configurações da extensão');
+  for (const [code, label] of [
+    ['de', 'Erweiterungseinstellungen'],
+    ['hi', 'एक्सटेंशन की सेटिंग्स'],
+    ['id', 'Pengaturan ekstensi'],
+    ['ar', 'إعدادات الإضافة'],
+  ]) {
+    await setAppLanguage(code);
+    expect(t('popup.settings')).toBe(label);
+  }
+  expect(t('popup.sizeOf', { done: '1 GB', total: '2 GB' })).toBe('\u20681 GB\u2069 من \u20682 GB\u2069');
 });
 
 it('translates what the app words in English, and leaves technical text alone', async () => {

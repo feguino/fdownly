@@ -1,0 +1,50 @@
+{
+  "toast": {
+    "region": "FDownly pemberitahuan",
+    "dismiss": "Singkirkan",
+    "sent": "Dikirim ke FDownly",
+    "sentHint": "Konfirmasikan unduhan di aplikasi",
+    "links_one": "Tautan {{count}} dikirim ke FDownly",
+    "links_other": "{{count}} tautan dikirim ke FDownly",
+    "linksHint": "Pilih yang akan diunduh di aplikasi",
+    "videoSent": "Video dikirim ke FDownly",
+    "audioSent": "Audio dikirim ke FDownly",
+    "videoFailed": "FDownly tidak dapat mengunduhnya",
+    "subtitlesSent": "Subtitle dikirim ke FDownly",
+    "playlistSent": "Daftar putar dikirim ke FDownly"
+  },
+  "button": {
+    "video": "Unduh video",
+    "thisVideo": "Unduh video ini",
+    "hide": "Sembunyikan tombol ini"
+  },
+  "menu": {
+    "choose": "Pilih kualitas",
+    "chooseFrom": "Pilih kualitas dari {{site}}",
+    "finding": "Menemukan kualitas…",
+    "preparing": "Mempersiapkan pengunduhan…",
+    "installing": "Menginstal {{tool}} … Biarkan menu ini tetap terbuka untuk melanjutkan.",
+    "installingPercent": "Menginstal {{tool}} {{percent}}%… Biarkan menu ini tetap terbuka untuk melanjutkan.",
+    "all": "Unduh semua",
+    "qualities_one": "{{count}} pilihan kualitas",
+    "qualities_other": "{{count}} pilihan kualitas",
+    "audioOnly": "Audio saja",
+    "subtitles": "Subtitel",
+    "automatic": "otomatis",
+    "playlist": "Seluruh daftar putar…"
+  },
+  "format": {
+    "singleFile": "berkas tunggal",
+    "original": "asli",
+    "unknown": "Tidak diketahui"
+  },
+  "error": {
+    "unknown": "Kesalahan tidak diketahui",
+    "notRunning": "FDownly tidak berjalan",
+    "noVideo": "Tidak ditemukan video yang dapat diunduh. Ini mungkin bersifat pribadi, dihapus, atau perlu masuk.",
+    "notStarted": "Streaming langsung ini belum dimulai.",
+    "qualityGone": "Kualitas itu tidak lagi ditawarkan. Buka menunya lagi.",
+    "tooSlow": "Situs ini membutuhkan waktu terlalu lama untuk menjawab. Coba lagi.",
+    "needsTool": "Situs ini membutuhkan yt-dlp. Instal di FDownly : Pengaturan ▸ Dependensi."
+  }
+}

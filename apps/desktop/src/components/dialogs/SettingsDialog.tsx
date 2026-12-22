@@ -80,7 +80,7 @@ import { CategoryDialog } from './CategoryDialog';
 import type { Settings as SettingsType, Theme, ProxySettings } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { LOCALES } from '@/i18n/config';
+import { LanguageSelect } from '@/components/settings/LanguageSelect';
 import { FONTS } from '@/i18n/fonts';
 import { checkForUpdates, type UpdateInfo } from '@/lib/version';
 import { canCheckForUpdates } from '@/lib/distribution';
@@ -624,22 +624,7 @@ export function SettingsDialog() {
                 {t('settings.appearanceTitle')}
               </h3>
               <SettingRow label={t('settings.language')} hint={t('settings.languageHint')} labelId="settingsLanguageLabel">
-                <Select
-                  value={localSettings.language || 'en'}
-                  onValueChange={(code) => handleChange('language', code)}
-                >
-                  <SelectTrigger className="w-52" aria-labelledby="settingsLanguageLabel">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {LOCALES.map((l) => (
-                      <SelectItem key={l.code} value={l.code}>
-                        {l.nativeName}
-                        {l.name !== l.nativeName ? ` (${l.name})` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <LanguageSelect value={localSettings.language} onChange={(code) => handleChange('language', code)} />
               </SettingRow>
               <SettingRow
                 label={t('settings.font')}

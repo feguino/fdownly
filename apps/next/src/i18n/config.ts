@@ -2,7 +2,7 @@
  * The website's languages. English pages keep their plain URLs (/download/);
  * the others live under their code (/es/download/, /fr/download/).
  */
-export const locales = ["en", "es", "fr"] as const;
+export const locales = ["en", "es", "fr", "pt-BR", "de", "hi", "id", "ar"] as const;
 export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = "en";
@@ -15,6 +15,11 @@ export const localeNames: Record<Locale, string> = {
   en: "English",
   es: "Español",
   fr: "Français",
+  "pt-BR": "Português (Brasil)",
+  de: "Deutsch",
+  hi: "हिन्दी",
+  id: "Bahasa Indonesia",
+  ar: "العربية",
 };
 
 /** BCP 47 tags for dates, numbers and hreflang. */
@@ -22,6 +27,22 @@ export const localeTags: Record<Locale, string> = {
   en: "en-US",
   es: "es",
   fr: "fr",
+  "pt-BR": "pt-BR",
+  de: "de",
+  hi: "hi",
+  id: "id",
+  ar: "ar",
+};
+
+export const localeFlags: Record<Locale, string> = {
+  en: "us",
+  es: "es",
+  fr: "fr",
+  "pt-BR": "br",
+  de: "de",
+  hi: "in",
+  id: "id",
+  ar: "sa",
 };
 
 export function isLocale(value: string): value is Locale {

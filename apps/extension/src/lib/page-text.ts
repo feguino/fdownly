@@ -1,4 +1,9 @@
 /** Texts drawn on web pages. Kept apart and small: this loads on every page. */
+import ptBR from '@/locales/pt-BR/page.json';
+import de from '@/locales/de/page.json';
+import hi from '@/locales/hi/page.json';
+import id from '@/locales/id/page.json';
+import ar from '@/locales/ar/page.json';
 import en from '@/locales/en/page.json';
 import es from '@/locales/es/page.json';
 import fa from '@/locales/fa/page.json';
@@ -7,7 +12,7 @@ import ru from '@/locales/ru/page.json';
 import zhCN from '@/locales/zh-CN/page.json';
 import { translator } from './translator';
 
-export const t = translator<typeof en>({ en, es, fa, fr, ru, 'zh-CN': zhCN });
+export const t = translator<typeof en>({ en, es, fa, fr, ru, 'zh-CN': zhCN, 'pt-BR': ptBR, de, hi, id, ar });
 
 /** Errors the app words in English (crates/fdownly-core/src/social.rs), and ours. */
 const KNOWN_ERRORS: Array<[RegExp, Parameters<typeof t>[0]]> = [

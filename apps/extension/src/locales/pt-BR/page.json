@@ -1,0 +1,52 @@
+{
+  "toast": {
+    "region": "FDownly notificações",
+    "dismiss": "Dispensar",
+    "sent": "Enviado para FDownly",
+    "sentHint": "Confirme o download no aplicativo",
+    "links_one": "Link {{count}} enviado para FDownly",
+    "links_other": "{{count}} links enviados para FDownly",
+    "linksHint": "Escolha aqueles para baixar no aplicativo",
+    "videoSent": "Vídeo enviado para FDownly",
+    "audioSent": "Áudio enviado para FDownly",
+    "videoFailed": "FDownly não foi possível baixá-lo",
+    "subtitlesSent": "Legendas enviadas para FDownly",
+    "playlistSent": "Lista de reprodução enviada para FDownly",
+    "links_many": "{{count}} links enviados para FDownly"
+  },
+  "button": {
+    "video": "Baixar vídeo",
+    "thisVideo": "Baixe este vídeo",
+    "hide": "Ocultar este botão"
+  },
+  "menu": {
+    "choose": "Escolha a qualidade",
+    "chooseFrom": "Escolha a qualidade em {{site}}",
+    "finding": "Encontrando qualidades…",
+    "preparing": "Preparando download…",
+    "installing": "Instalando {{tool}}… Mantenha este menu aberto para continuar.",
+    "installingPercent": "Instalando {{tool}} {{percent}}%… Mantenha este menu aberto para continuar.",
+    "all": "Baixar tudo",
+    "qualities_one": "{{count}} opção de qualidade",
+    "qualities_other": "{{count}} opções de qualidade",
+    "audioOnly": "Somente áudio",
+    "subtitles": "Legendas",
+    "automatic": "automático",
+    "playlist": "Lista de reprodução inteira…",
+    "qualities_many": "{{count}} opções de qualidade"
+  },
+  "format": {
+    "singleFile": "arquivo único",
+    "original": "originais",
+    "unknown": "Desconhecido"
+  },
+  "error": {
+    "unknown": "Erro desconhecido",
+    "notRunning": "FDownly não está em execução",
+    "noVideo": "Nenhum vídeo para download encontrado. Pode ser privado, removido ou precisar de login.",
+    "notStarted": "Esta transmissão ao vivo ainda não começou.",
+    "qualityGone": "Essa qualidade não é mais oferecida. Abra o menu novamente.",
+    "tooSlow": "O site demorou muito para responder. Tente novamente.",
+    "needsTool": "Este site precisa de yt-dlp. Instale-o em FDownly: Configurações ▸ Dependências."
+  }
+}

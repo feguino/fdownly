@@ -9,12 +9,19 @@ const FONT_KEY = "dlman:font";
  * uses the right language/direction/font. SQLite is the source of truth, but
  * it loads asynchronously; this localStorage mirror avoids a flash of English.
  */
-export function bootLanguage(): string {
+function savedLanguage(): string | null {
   try {
-    return localStorage.getItem(LANG_KEY) || DEFAULT_LOCALE;
+    return localStorage.getItem(LANG_KEY);
   } catch {
-    return DEFAULT_LOCALE;
+    return null;
   }
+}
+
+// Capture before applyLocale writes the first-paint mirror.
+export const initialLanguage = savedLanguage();
+
+export function bootLanguage(): string {
+  return getLocale(initialLanguage ?? globalThis.navigator?.language ?? DEFAULT_LOCALE).code;
 }
 
 /** Read the persisted font override (null = follow the language default). */

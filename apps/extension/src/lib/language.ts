@@ -11,13 +11,19 @@ const LANGUAGE_KEY = 'local:language';
 
 /** The app's languages (apps/desktop/src/i18n/config.ts), with its font stacks. */
 export const LANGUAGES = {
-  en: { nativeName: 'English', dir: 'ltr', font: null },
-  es: { nativeName: 'Español', dir: 'ltr', font: null },
-  fr: { nativeName: 'Français', dir: 'ltr', font: null },
-  ru: { nativeName: 'Русский', dir: 'ltr', font: null },
-  fa: { nativeName: 'فارسی', dir: 'rtl', font: '"Vazirmatn Variable", system-ui, sans-serif' },
+  'pt-BR': { nativeName: 'Português (Brasil)', flag: 'br', dir: 'ltr', font: null },
+  de: { nativeName: 'Deutsch', flag: 'de', dir: 'ltr', font: null },
+  hi: { nativeName: 'हिन्दी', flag: 'in', dir: 'ltr', font: null },
+  id: { nativeName: 'Bahasa Indonesia', flag: 'id', dir: 'ltr', font: null },
+  ar: { nativeName: 'العربية', flag: 'sa', dir: 'rtl', font: '"Vazirmatn Variable", system-ui, sans-serif' },
+  en: { nativeName: 'English', flag: 'us', dir: 'ltr', font: null },
+  es: { nativeName: 'Español', flag: 'es', dir: 'ltr', font: null },
+  fr: { nativeName: 'Français', flag: 'fr', dir: 'ltr', font: null },
+  ru: { nativeName: 'Русский', flag: 'ru', dir: 'ltr', font: null },
+  fa: { nativeName: 'فارسی', flag: 'ir', dir: 'rtl', font: '"Vazirmatn Variable", system-ui, sans-serif' },
   'zh-CN': {
     nativeName: '简体中文',
+    flag: 'cn',
     dir: 'ltr',
     font: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans", sans-serif',
   },
@@ -30,7 +36,8 @@ const DEFAULT: Language = 'en';
 /** The supported language for a BCP-47 code: "fr-CA" → "fr", "zh" → "zh-CN". */
 export function supportedLanguage(code: string): Language {
   if (Object.hasOwn(LANGUAGES, code)) return code as Language;
-  const base = code.split('-')[0].toLowerCase();
+  const base = code.split(/[-_]/)[0].toLowerCase();
+  if (base === 'pt') return 'pt-BR';
   if (base === 'zh') return 'zh-CN';
   return Object.hasOwn(LANGUAGES, base) ? (base as Language) : DEFAULT;
 }

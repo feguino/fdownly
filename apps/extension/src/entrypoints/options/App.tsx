@@ -131,7 +131,8 @@ export default function App() {
               />
             </Row>
             <Row label={t('options.language')} hint={t('options.languageHint')}>
-              <span className="shrink-0 text-sm font-medium" lang={language}>
+              <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium" lang={language}>
+                <img src={`/flags/${LANGUAGES[language].flag}.svg`} alt="" className="h-3.5 w-5 rounded-sm ring-1 ring-current/10" />
                 {LANGUAGES[language].nativeName}
               </span>
             </Row>

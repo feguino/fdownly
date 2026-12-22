@@ -1,3 +1,4 @@
+import { bootLanguage } from "@/i18n/apply";
 import { create } from "zustand";
 import type { AfterDownloadsAction, Theme, Settings } from "@/types";
 import { DEFAULT_TORRENT_SETTINGS } from "@/types";
@@ -62,7 +63,7 @@ const defaultSettings: Settings = {
   auto_check_updates: globalThis.localStorage?.getItem(AUTO_UPDATE_KEY) !== "false",
   after_downloads_action: storedAfterDownloadsAction(),
   // Localization
-  language: "en",
+  language: bootLanguage(),
   font: null,
   // Temp/scratch storage for in-progress segment files
   temp_storage: { mode: "auto", custom_path: null },

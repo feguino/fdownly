@@ -4,6 +4,7 @@
 
 ### ✨ New Features
 
+- Added Brazilian Portuguese, German, Hindi, Indonesian and Arabic to the desktop app, browser extension and website. The language menus show flags alongside native names. You can also choose a language during initial setup.
 - The details of a running download show a live graph of its speed over the last 60 seconds.
 
 ## [1.14.0] - 2026-12-21

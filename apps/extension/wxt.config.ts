@@ -4,12 +4,13 @@ import { version } from './package.json';
 import fs from 'fs';
 import path from 'path';
 
-// Custom plugin to copy icons to build output
+// Bundle toolbar icons and the flags used by the options page.
 function copyIconsPlugin() {
   return {
     name: 'copy-icons',
     writeBundle(options: any) {
       const outputDir = options.dir || 'dist/chrome-mv3';
+      fs.cpSync(path.resolve(__dirname, 'public', 'flags'), path.resolve(outputDir, 'flags'), { recursive: true });
       const iconSourceDir = path.resolve(__dirname, 'public', 'icon');
       const iconOutputDir = path.resolve(outputDir, 'icon');
 

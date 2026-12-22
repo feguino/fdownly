@@ -36,9 +36,10 @@ You need [Node.js](https://nodejs.org/) 24+ and [pnpm](https://pnpm.io/) 9+ inst
 2. **Register the locale** in `apps/desktop/src/i18n/config.ts`:
 
    ```ts
-   { code: "zh-CN", name: "Chinese (Simplified)", nativeName: "简体中文", dir: "ltr", font: "cjk" },
+   { code: "zh-CN", name: "Chinese (Simplified)", nativeName: "简体中文", flag: "cn", dir: "ltr", font: "cjk" },
    ```
 
+   - `flag` is a lowercase country code. Add the corresponding SVG to both `apps/desktop/public/flags/` and `apps/extension/public/flags/`. For a site locale, add it to `apps/next/public/flags/` as well.
    - `dir` is `"rtl"` for Arabic/Persian/Hebrew, otherwise `"ltr"`.
    - `font` is a key from `apps/desktop/src/i18n/fonts.ts` (`geist`,
      `inter`, `vazirmatn`, `cjk`, or `system`). Pick the one that renders your script

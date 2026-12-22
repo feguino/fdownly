@@ -1,5 +1,5 @@
 /**
- * The website's English text. Spanish and French (es.ts, fr.ts) must have
+ * The website's English text. All translated catalogs must have
  * the same keys: TypeScript reports any that are missing.
  *
  * Terms follow the desktop app's own translations
