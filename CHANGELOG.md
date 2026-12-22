@@ -2,9 +2,6 @@
 
 ## [Unreleased]
 
-### ✨ New Features
-
-- The browser extension pairs with FDownly by itself, without a code, in Chrome, Edge, Brave and Firefox: when it is installed, or at the next browser start if FDownly was installed after it. The extension's settings have a **Pair automatically** button. Portable copies, the Microsoft Store build and Opera still pair with the code. Uninstalling FDownly on Windows removes its registration with the browsers.
 
 ## [1.14.0] - 2026-12-21
 
@@ -15,6 +12,7 @@
 
 ### ✨ New Features
 
+- The browser extension pairs with FDownly by itself, without a code, in Chrome, Edge, Brave and Firefox: when it is installed, or at the next browser start if FDownly was installed after it. The extension's settings have a **Pair automatically** button. Portable copies, the Microsoft Store build and Opera still pair with the code. Uninstalling FDownly on Windows removes its registration with the browsers.
 - Added Brazilian Portuguese, German, Hindi, Indonesian and Arabic to the desktop app, browser extension and website. The language menus show flags alongside native names. You can also choose a language during initial setup.
 - In Detailed view, the details show a live graph of the last 60 seconds of speed, for a running download or for several selected downloads together. Several selected downloads also show their total size, progress, speed and time left.
 - Deleting a download with its file now moves the file to the Recycle Bin (Trash on macOS and Linux). When that is not possible, such as on a network drive, FDownly says so and leaves the file alone. To delete files for good instead, turn on Settings → Downloads → **Delete files permanently**.
