@@ -77,8 +77,8 @@ export const es = {
     "Instalación",
   "New installs save files in Downloads by default. In List view, click a row to select it. Click the arrow on the right to show or hide details.":
     "En las instalaciones nuevas, los archivos se guardan en Descargas de forma predeterminada. En la vista de lista, haz clic en una fila para seleccionarla. Haz clic en la flecha de la derecha para mostrar u ocultar los detalles.",
-  "FDownly 1.14.0 · December 21, 2026":
-    "FDownly 1.14.0 · 21 de diciembre de 2026",
+  "FDownly 1.14.0 · December 22, 2026":
+    "FDownly 1.14.0 · 22 de diciembre de 2026",
   "Choose **+ Add** and paste a file link. Use **Reorder** to move downloads in a manually sorted queue.":
     "Elige **+ Añadir** y pega el enlace de un archivo. Usa **Orden** para mover las descargas de una cola ordenada manualmente.",
   "Select a download in Detailed view and pin the right panel to keep its details and activity visible. Drag the divider to resize it.":
@@ -223,8 +223,8 @@ export const es = {
     "Funciones",
   "Set Up the Bundled Extension":
     "Configura la extensión incluida",
-  "Choose your browser at the first start, or later in **Settings → Browser Integration**. FDownly starts it and shows the address and folder to paste. Keep the app running and load the extension within five minutes to pair automatically.":
-    "Elige tu navegador en el primer inicio o más tarde en **Configuración → Integración con el navegador**. FDownly lo abre y muestra la dirección y la carpeta que debes pegar. Deja la app abierta y carga la extensión en menos de cinco minutos para que se vincule automáticamente.",
+  "Choose your browser at the first start, or later in **Settings → Browser Integration**. FDownly starts it and shows the address and folder to paste. The extension then pairs by itself in Chrome, Edge, Brave and Firefox. With a portable copy or the Microsoft Store version, keep the app running and load the extension within five minutes to pair automatically.":
+    "Elige tu navegador en el primer inicio o más tarde en **Configuración → Integración con el navegador**. FDownly lo abre y muestra la dirección y la carpeta que debes pegar. Después, la extensión se vincula sola en Chrome, Edge, Brave y Firefox. Con una copia portable o la versión de Microsoft Store, deja la app abierta y carga la extensión en menos de cinco minutos para que se vincule automáticamente.",
   "Chrome, Edge and Brave":
     "Chrome, Edge y Brave",
   "Open `chrome://extensions`, `edge://extensions` or `brave://extensions`. Enable Developer mode, choose **Load unpacked** and select the `chrome-mv3` folder.":
@@ -235,8 +235,8 @@ export const es = {
     "Abre `about:debugging#/runtime/this-firefox`, elige **Cargar complemento temporal** (Load Temporary Add-on) y selecciona `firefox-mv2/manifest.json`. Firefox quita las extensiones temporales al reiniciarse.",
   "Manual Setup":
     "Configuración manual",
-  "For a separate install, extract the matching ZIP from [GitHub Releases](https://github.com/feguino/fdownly/releases) and load it as described above. If the extension shows PAIR, choose **Pair browser** in Browser Integration and enter the code in the extension options. Use a fresh code for each browser.":
-    "Para instalarla por separado, extrae el ZIP correspondiente de [GitHub Releases](https://github.com/feguino/fdownly/releases) y cárgalo como se indica arriba. Si la extensión muestra PAIR, elige **Vincular navegador** en Integración con el navegador e introduce el código en las opciones de la extensión. Usa un código nuevo para cada navegador.",
+  "For a separate install, extract the matching ZIP from [GitHub Releases](https://github.com/feguino/fdownly/releases) and load it as described above. If the extension shows PAIR, choose **Pair automatically** in the extension options. If that fails, choose **Pair browser** in Browser Integration and enter the code in the extension options. Use a fresh code for each browser.":
+    "Para instalarla por separado, extrae el ZIP correspondiente de [GitHub Releases](https://github.com/feguino/fdownly/releases) y cárgalo como se indica arriba. Si la extensión muestra PAIR, elige **Vincular automáticamente** en las opciones de la extensión. Si no funciona, elige **Vincular navegador** en Integración con el navegador e introduce el código en las opciones de la extensión. Usa un código nuevo para cada navegador.",
   "PDFs and Expired Links":
     "PDF y enlaces caducados",
   "In 1.13.0, PDF viewer saves, including those from Adobe Acrobat, stay in the browser when the viewer cannot provide a direct file link.":

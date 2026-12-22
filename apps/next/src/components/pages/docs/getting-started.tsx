@@ -28,7 +28,7 @@ export function GettingStartedDocsPage({ locale }: { locale: Locale }) {
 
       <CodeBlock id="install-commands" title={tx("Installation")} className="my-4" />
 
-      <h2>{tx("FDownly 1.14.0 · December 21, 2026")}</h2>
+      <h2>{tx("FDownly 1.14.0 · December 22, 2026")}</h2>
       <ul>
         <li>{rich("Choose **+ Add** and paste a file link. Use **Reorder** to move downloads in a manually sorted queue.")}</li>
         <li>{tx("New installs save files in Downloads by default. In List view, click a row to select it. Click the arrow on the right to show or hide details.")}</li>
