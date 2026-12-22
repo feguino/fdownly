@@ -32,6 +32,7 @@ fdownly/
 │   │   │   │   ├── browser_server.rs # Local server for the extension
 │   │   │   │   ├── player.rs    # Local server for the player
 │   │   │   │   ├── pairing.rs   # Extension pairing tokens
+│   │   │   │   ├── native_host.rs # Pairing without a code (native messaging)
 │   │   │   │   ├── startup.rs   # Autostart, single instance
 │   │   │   │   ├── torrent_links.rs # Magnet links and .torrent files from outside
 │   │   │   │   ├── power.rs     # Power off, sleep, hibernate

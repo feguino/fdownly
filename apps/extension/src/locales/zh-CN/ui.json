@@ -100,6 +100,8 @@
     "intro": "在 FDownly 中打开“设置”，进入“浏览器集成”，然后点击“配对浏览器”。输入显示的配对码。在此之前，下载会保留在浏览器中。",
     "code": "配对码",
     "pair": "配对",
+    "automatic": "自动配对",
+    "automaticFailed": "自动配对未成功。请确认此电脑已安装 FDownly 并至少打开过一次，或改为输入配对码。",
     "wrongCode": "配对码不正确。请在 FDownly 中核对后重试。",
     "noCode": "没有有效的配对码。请在 FDownly 中点击“配对浏览器”获取新的配对码。",
     "unreachable": "无法通过端口 {{port}} 连接 FDownly。请启动应用并检查端口。",

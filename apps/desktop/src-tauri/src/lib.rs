@@ -13,6 +13,7 @@ mod keep_awake;
 mod taskbar;
 mod log_forward;
 mod msix;
+mod native_host;
 mod network;
 mod pairing;
 mod player;
@@ -26,8 +27,15 @@ mod videos;
 mod window_manager;
 
 use state::AppState;
-use tauri::{Listener, Manager};
+use tauri::{Emitter, Listener, Manager};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+/// A browser started FDownly to pair its extension: answer it, without a
+/// window. Returns the exit code then.
+pub fn run_native_host() -> Option<i32> {
+    let args: Vec<String> = std::env::args().collect();
+    native_host::caller(&args).map(native_host::serve)
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -132,6 +140,14 @@ pub fn run() {
                     // Hold off sleep while downloads run (Settings ▸ General ▸ Sleep).
                     keep_awake::start(state.core.clone());
                     taskbar::start(app.handle().clone(), state.core.clone());
+
+                    // Settings hears of a browser that paired without a code.
+                    let handle = app.handle().clone();
+                    state.pairing.on_paired(move |status| {
+                        tracing::info!("Browser extension paired automatically");
+                        let _ = handle.emit("browser-pairing-changed", status);
+                    });
+                    native_host::register(state.data_dir.clone(), state.portable);
 
                     app.manage(state);
                     extensions::refresh(&app.state::<AppState>());

@@ -10,6 +10,12 @@ const SETTINGS_KEY = 'local:settings';
  * on this device and is not synced.
  */
 const PAIRING_TOKEN_KEY = 'local:pairingToken';
+/**
+ * Set at install and cleared by any pairing: until then the background asks
+ * the app for the token again at each browser start, in case the app was
+ * installed after the extension. Forgetting or revoking never sets it again.
+ */
+const AUTO_PAIR_KEY = 'local:autoPairPending';
 
 /**
  * Storage manager for extension settings using WXT storage API
@@ -62,6 +68,15 @@ export const pairingStorage = {
 
   async set(token: string): Promise<void> {
     await storage.setItem(PAIRING_TOKEN_KEY, token);
+    await storage.removeItem(AUTO_PAIR_KEY);
+  },
+
+  async autoPairPending(): Promise<boolean> {
+    return (await storage.getItem<boolean>(AUTO_PAIR_KEY)) ?? false;
+  },
+
+  async setAutoPairPending(): Promise<void> {
+    await storage.setItem(AUTO_PAIR_KEY, true);
   },
 
   async clear(): Promise<void> {

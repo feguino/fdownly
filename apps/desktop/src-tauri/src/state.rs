@@ -50,12 +50,18 @@ impl AppState {
         let core = self.core.clone();
         let pairing = self.pairing.clone();
         let monitor = self.integration.clone();
+        let data_dir = self.data_dir.clone();
 
         tauri::async_runtime::spawn(async move {
             let guard = core.read().await;
             if let Some(core) = guard.as_ref() {
                 let settings = core.get_settings().await;
                 let port = settings.browser_integration_port;
+                // For the native messaging host, which pairs without a code.
+                let note = serde_json::json!({ "port": port }).to_string();
+                if let Err(e) = crate::pairing::write_private(&data_dir.join(crate::native_host::PORT_FILE), note.as_bytes()) {
+                    tracing::warn!("Could not note the browser integration port: {e}");
+                }
                 let core_clone = core.clone();
                 drop(guard); // Release lock before starting server
                 

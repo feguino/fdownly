@@ -102,6 +102,8 @@
     "intro": "Di FDownly, buka Pengaturan, lalu Integrasi Browser, dan klik Pasangkan browser. Masukkan kode yang ditampilkan. Sampai saat itu, unduhan tetap ada di browser.",
     "code": "Kode berpasangan",
     "pair": "SANDINGKAN",
+    "automatic": "Pasangkan otomatis",
+    "automaticFailed": "Penyandingan otomatis tidak berhasil. Pastikan FDownly terpasang di komputer ini dan sudah pernah dibuka, atau masukkan kode saja.",
     "wrongCode": "Kode itu tidak benar. Periksa di FDownly dan coba lagi.",
     "noCode": "Tidak ada kode penyandingan yang aktif. Di FDownly, klik Pasangkan browser untuk mendapatkan yang baru.",
     "unreachable": "FDownly tidak dapat dijangkau pada port {{port}}. Mulai aplikasi dan periksa portnya.",

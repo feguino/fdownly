@@ -4,6 +4,7 @@ import type { WsEvent, Readiness } from '@/lib/api-client';
 import { onLanguageChange, startLanguage } from '@/lib/language';
 import { t } from '@/lib/ui-text';
 import { settingsStorage, disabledSitesStorage, pairingStorage } from '@/lib/storage';
+import { pairWithDesktop, retryPairing } from '@/lib/native-pairing';
 import { isDownloadableUrl, isFetchableUrl, extractFilename } from '@/lib/utils';
 import { matchesExclusion } from '@/lib/site-rules';
 import type { ExtensionSettings } from '@/types';
@@ -32,13 +33,16 @@ export default defineBackground(() => {
   // is added right away, and waits for `ready` (the settings) itself.
   const ready = loadSettings();
 
-  // Only desktop-provisioned copies have this private, single-use file.
-  // Never retry on startup, update, revocation or an explicit disconnect.
+  // Pair by itself: first through the app's native messaging host, then with
+  // the code in setup.json, which only desktop-provisioned copies have.
+  // Never retry on update, revocation or an explicit disconnect.
   browser.runtime.onInstalled.addListener(async ({ reason }) => {
     if (reason !== 'install') return;
     try {
       await ready;
       if (await pairingStorage.get()) return;
+      await pairingStorage.setAutoPairPending();
+      if ((await pairWithDesktop()).success) return;
       const response = await fetch(browser.runtime.getURL('/setup.json' as any));
       if (!response.ok) return;
       const { port, code } = await response.json();
@@ -49,6 +53,12 @@ export default defineBackground(() => {
     } catch {
       // Standalone builds and expired setup sessions use manual pairing.
     }
+  });
+
+  // The extension was added before the app: try again once the app is there.
+  browser.runtime.onStartup.addListener(async () => {
+    await ready;
+    await retryPairing();
   });
 
   async function loadSettings() {

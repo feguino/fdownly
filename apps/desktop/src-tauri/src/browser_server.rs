@@ -311,6 +311,8 @@ async fn guard(State(g): State<GuardState>, req: Request, next: Next) -> Respons
                 let h = req.headers();
                 let get = |name: &str| h.get(name).and_then(|v| v.to_str().ok());
                 g.monitor.contact(get("user-agent"), get(EXTENSION_VERSION_HEADER), get(PROTOCOL_HEADER));
+                // It may have got the token without a code (native messaging).
+                g.pairing.note_used();
             }
             next.run(req).await
         }

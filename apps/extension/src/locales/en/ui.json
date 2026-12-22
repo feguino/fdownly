@@ -102,6 +102,8 @@
     "intro": "In FDownly, open Settings, then Browser Integration, and click Pair browser. Enter the code it shows. Until then, downloads stay in the browser.",
     "code": "Pairing code",
     "pair": "Pair",
+    "automatic": "Pair automatically",
+    "automaticFailed": "Automatic pairing didn’t work. Check that FDownly is installed on this computer and has been opened once, or enter a code instead.",
     "wrongCode": "That code isn’t right. Check it in FDownly and try again.",
     "noCode": "No pairing code is active. In FDownly, click Pair browser to get a new one.",
     "unreachable": "FDownly isn’t reachable on port {{port}}. Start the app and check the port.",

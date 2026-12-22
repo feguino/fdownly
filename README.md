@@ -105,7 +105,7 @@ FDownly is a **free, open-source download manager** with a Rust engine and a lig
 
 ### 🔐 Privacy and security
 - Passwords for sites and archives go to the system credential store (Windows Credential Manager, macOS Keychain or the Secret Service)
-- The browser extension must be paired with a one-time code, and talks only to your own computer
+- The browser extension pairs with the app on your computer by itself, or with a one-time code, and talks only to your own computer
 - Cookies are sent only to the site they came from, never to mirrors
 
 ### 🌐 Languages
@@ -151,7 +151,7 @@ pnpm tauri build    # build the installers into target/release/bundle
 
 The extension for Chrome, Edge, Brave and Firefox sends downloads, magnet links and detected videos to FDownly.
 
-It must be paired once: in FDownly open **Settings ▸ Browser Integration**, then enter the one-time code in the extension's options.
+It pairs with FDownly by itself once both are installed. Where it can't (portable copies, the Microsoft Store build, Opera), open **Settings ▸ Browser Integration** in FDownly and enter the one-time code in the extension's options.
 
 Installation and features: [Extension README](apps/extension/README.md).
 

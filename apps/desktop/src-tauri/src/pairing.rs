@@ -10,6 +10,10 @@
 //! The extension's options page sends the code to `POST /pair` and receives
 //! the token. Revoking replaces the token, so every paired browser must pair
 //! again.
+//!
+//! The extension can also get the token without a code, through native
+//! messaging (`native_host.rs`). The app then learns of the pairing when the
+//! token is first used.
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -62,9 +66,21 @@ pub enum RedeemError {
     WrongCode,
 }
 
+type Listener = Box<dyn Fn(PairingStatus) + Send + Sync>;
+
 pub struct Pairing {
     path: Option<PathBuf>,
     inner: Mutex<Inner>,
+    /// Told when a browser pairs without a code.
+    listener: Mutex<Option<Listener>>,
+}
+
+/// The saved token, without making one: for the native messaging host, which
+/// runs beside the app and must not replace the token it uses.
+pub fn read_token(dir: &Path) -> Option<String> {
+    let bytes = std::fs::read(dir.join(FILE_NAME)).ok()?;
+    let stored: Stored = serde_json::from_slice(&bytes).ok()?;
+    is_valid_token(&stored.token).then_some(stored.token)
 }
 
 impl Pairing {
@@ -77,7 +93,7 @@ impl Pairing {
             .filter(|s| is_valid_token(&s.token));
         let fresh = stored.is_none();
         let stored = stored.unwrap_or_else(|| Stored { token: new_token(), paired_at: None });
-        let pairing = Self { path: Some(path), inner: Mutex::new(Inner { stored, code: None }) };
+        let pairing = Self { path: Some(path), inner: Mutex::new(Inner { stored, code: None }), listener: Mutex::new(None) };
         if fresh {
             pairing.save();
         }
@@ -90,6 +106,7 @@ impl Pairing {
         Self {
             path: None,
             inner: Mutex::new(Inner { stored: Stored { token: new_token(), paired_at: None }, code: None }),
+            listener: Mutex::new(None),
         }
     }
 
@@ -166,6 +183,25 @@ impl Pairing {
         };
         self.save();
         Ok(token)
+    }
+
+    pub fn on_paired(&self, listener: impl Fn(PairingStatus) + Send + Sync + 'static) {
+        *self.listener.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(listener));
+    }
+
+    /// The token was used: a browser that got it without a code is paired too.
+    pub fn note_used(&self) {
+        {
+            let mut inner = self.lock();
+            if inner.stored.paired_at.is_some() {
+                return;
+            }
+            inner.stored.paired_at = Some(unix_now());
+        }
+        self.save();
+        if let Some(listener) = self.listener.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            listener(self.status());
+        }
     }
 
     /// Replace the token: every paired browser loses access.
@@ -266,6 +302,31 @@ mod tests {
         p.revoke();
         assert!(!p.verify_token(&token));
         assert!(!p.status().paired);
+    }
+
+    #[test]
+    fn using_the_token_marks_paired_once() {
+        let p = Pairing::ephemeral();
+        let told = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = told.clone();
+        p.on_paired(move |status| {
+            assert!(status.paired);
+            count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        });
+        p.note_used();
+        p.note_used();
+        assert!(p.status().paired);
+        assert_eq!(told.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn read_token_never_creates_one() {
+        let dir = std::env::temp_dir().join(format!("fdownly-pairing-{}", uuid::Uuid::new_v4()));
+        assert_eq!(read_token(&dir), None);
+        assert!(!dir.join(FILE_NAME).exists());
+        let token = Pairing::load(&dir).token_for_tests();
+        assert_eq!(read_token(&dir), Some(token));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

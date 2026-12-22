@@ -3,19 +3,25 @@ import { CheckCircle2, Link2, Link2Off, Loader2 } from '@/components/icons';
 import { Button, Input } from '@/components/ui';
 import { FDownlyClient } from '@/lib/api-client';
 import { pairingStorage, settingsStorage } from '@/lib/storage';
+import { pairWithDesktop } from '@/lib/native-pairing';
 import { t } from '@/lib/ui-text';
 import { Card } from './Card';
 
 /**
- * Pair this browser with the desktop app: the user types the one-time code
- * shown in FDownly → Settings → Browser integration, and we keep the token it
- * returns in local extension storage.
+ * Pair this browser with the desktop app: automatically, by asking the app on
+ * this computer (native messaging), or with the one-time code shown in
+ * FDownly → Settings → Browser integration. Either way we keep the token in
+ * local extension storage.
  */
 
-type PairingError = { kind: 'unreachable'; port: number } | { kind: 'refused'; code: string };
+type PairingError =
+  | { kind: 'unreachable'; port: number }
+  | { kind: 'refused'; code: string }
+  | { kind: 'automatic' };
 
 /** Worded when shown, so it follows a change of language. */
 function pairingError(error: PairingError): string {
+  if (error.kind === 'automatic') return t('pairing.automaticFailed');
   if (error.kind === 'unreachable') return t('pairing.unreachable', { port: error.port });
   if (error.code === 'wrong_code') return t('pairing.wrongCode');
   if (error.code === 'no_active_code') return t('pairing.noCode');
@@ -59,6 +65,17 @@ export function PairingSection() {
     }
   };
 
+  const pairAutomatically = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      if ((await pairWithDesktop()).success) setJustPaired(true);
+      else setError({ kind: 'automatic' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const forget = async () => {
     await pairingStorage.clear();
     setJustPaired(false);
@@ -90,6 +107,10 @@ export function PairingSection() {
       description={t('pairing.intro')}
     >
       <div className="py-3">
+        <Button className="mb-3" disabled={busy} onClick={() => void pairAutomatically()}>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          {t('pairing.automatic')}
+        </Button>
         <form
           className="flex gap-2"
           onSubmit={(e) => {

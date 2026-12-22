@@ -108,7 +108,8 @@ The extension communicates with the desktop app through a local HTTP/WebSocket s
 
 #### Pairing
 
-Since 1.13.0 the extension must be paired before the app accepts it:
+Since 1.13.0 the extension must be paired before the app accepts it. It pairs
+by itself where it can (native messaging, below); otherwise with a code:
 
 1. In FDownly, open **Settings ▸ Browser Integration** and click **Pair browser**.
    The app shows a one-time code, valid for 5 minutes and 5 wrong tries.
@@ -120,6 +121,38 @@ Since 1.13.0 the extension must be paired before the app accepts it:
 
 Revoking in Settings replaces the token, so every paired browser must pair again.
 The token is kept in `browser-pairing.json` in the app data folder and is never logged.
+
+#### Pairing without a code (native messaging)
+
+At every start, the installed app registers itself with the browsers as the
+native messaging host `com.feguens.fdownly` (`src-tauri/src/native_host.rs`):
+
+- Windows: a per-user registry key for Chrome, Edge, Chromium, Brave and Firefox
+  that names a registration file in the app data folder (`native-messaging/`).
+- macOS and Linux: a registration file in the `NativeMessagingHosts` folder of
+  each installed browser (`native-messaging-hosts` for Firefox).
+
+The registration allows only FDownly's extension: the Chromium ID and the
+Firefox add-on ID in `apps/extension/native-host.json`, which the app and the
+extension both read. When the extension asks, the browser starts FDownly in host
+mode: it answers one `{"type":"pair"}` message with the port and the token from
+the app data folder, and exits without a window. The app counts the browser as
+paired when the token is first used.
+
+The extension asks when it is installed, at a browser start if it was installed
+before the app and has not paired since, and when you click **Pair automatically**
+in its options. A forgotten or revoked pairing never asks again by itself.
+
+Portable copies and the Microsoft Store build do not register, and Opera is not
+covered: they pair with the code. A copy loaded through `setup.json` (the
+first-run setup) still pairs with the code in that file when native messaging
+is not available.
+
+The Chromium ID is fixed by the public key in `native-host.json` (`chromiumKey`,
+added to the Chromium manifest only). Keep the matching private key outside the
+repository: upload it as `key.pem` in the ZIP on the first Chrome Web Store
+upload to keep the same ID there. Edge Add-ons assigns its own ID; add it to
+`chromiumIds` once the extension is listed.
 
 #### Endpoints
 
@@ -310,6 +343,7 @@ downloads are sent without cookies.
 - All communication is local to your machine
 - The browser server is bound to `127.0.0.1` only
 - Every request except `/ping` and `/pair` needs the pairing token
+- The native messaging host gives the token only to the extension IDs in `native-host.json`, which the browser checks before starting it
 - The `Host` header must be the loopback address and port, which blocks DNS rebinding
 - A request with an `Origin` must come from a browser extension, so web pages cannot call the API
 - Responses never include cookies, full URLs or local paths

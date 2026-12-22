@@ -102,6 +102,8 @@
     "intro": "En FDownly, abre Configuración, luego Integración con el navegador, y haz clic en Vincular navegador. Introduce el código que muestra. Hasta entonces, las descargas se quedan en el navegador.",
     "code": "Código de vinculación",
     "pair": "Vincular",
+    "automatic": "Vincular automáticamente",
+    "automaticFailed": "La vinculación automática no funcionó. Comprueba que FDownly está instalado en este equipo y que lo has abierto una vez, o introduce un código.",
     "wrongCode": "Ese código no es correcto. Compruébalo en FDownly e inténtalo de nuevo.",
     "noCode": "No hay ningún código activo. En FDownly, haz clic en Vincular navegador para obtener uno nuevo.",
     "unreachable": "No se puede acceder a FDownly en el puerto {{port}}. Inicia la aplicación y comprueba el puerto.",

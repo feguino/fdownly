@@ -1,6 +1,7 @@
 import { defineConfig } from 'wxt';
 import react from '@vitejs/plugin-react';
 import { version } from './package.json';
+import nativeHost from './native-host.json';
 import fs from 'fs';
 import path from 'path';
 
@@ -46,6 +47,9 @@ export default defineConfig({
     name: 'FDownly - Download Manager',
     description: 'Intercept browser downloads and send them to FDownly desktop app for faster, resumable downloads with queue management.',
     version: version.split('-')[0],
+    // A fixed ID in Chromium browsers, unpacked or from a store: the app's
+    // native messaging registration allows only this ID (native-host.json).
+    ...(browser === 'firefox' ? {} : { key: nativeHost.chromiumKey }),
     // Firefox-specific settings - REQUIRED for Firefox Add-ons
     browser_specific_settings: {
       gecko: {
@@ -69,6 +73,7 @@ export default defineConfig({
       'alarms',         // Periodic reconnection to FDownly desktop app
       'cookies',        // Read browser cookies to pass session auth to downloads
       'webRequest',     // Detect media stream URLs (HLS/DASH/video) loaded by pages
+      'nativeMessaging', // Pair with the FDownly app on this computer without a code
     ],
     host_permissions: [
       'http://localhost:*/*',  // Communicate with FDownly desktop app HTTP API

@@ -1,0 +1,7 @@
+{
+  "name": "com.feguens.fdownly",
+  "description": "Pairs the FDownly browser extension with the FDownly app on this computer.",
+  "chromiumKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm1G/u5kYb88ClPy9EG2tDXxXZGJ7QC+oTxM1e+YDAsPRF0gO6APPCj6NlsNQ3qOXwZ4lEwWaMojW23wmSjBHV5YUOxnPG3V/BpJl0INXEPP3lcV8e03jmFDGhnCw3xBn0DfkXmJEzUcgyKWwS6ouXyHwuA7X0uZg5X54N2DGuZLVACyBTL6o722MULIjmmHL72O2Kn9lxgLQx+sruXsw/Ucrwkyg2qLsVa1wrS3dIC7GTAXL9smlAia/rn99KkZitdOg0xfIsaOjX7LNKjEwXBU968PQAg+hRZ2aoNn9gfAs/XSyfEdwYk5ZqXPnwolcmWSxTNZeUR1s8ZNj0UNwCwIDAQAB",
+  "chromiumIds": ["nimjpoegafpgofggggmbmbemandbpkne"],
+  "geckoId": "fdownly@feguens.com"
+}

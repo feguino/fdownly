@@ -102,6 +102,8 @@
     "intro": "Öffnen Sie in FDownly „Einstellungen“, dann „Browser-Integration“ und klicken Sie auf „Browser koppeln“. Geben Sie den angezeigten Code ein. Bis dahin bleiben Downloads im Browser.",
     "code": "Pairing-Code",
     "pair": "KOPPELN",
+    "automatic": "Automatisch koppeln",
+    "automaticFailed": "Das automatische Koppeln hat nicht funktioniert. Prüfen Sie, ob FDownly auf diesem Computer installiert ist und einmal geöffnet wurde, oder geben Sie stattdessen einen Code ein.",
     "wrongCode": "Dieser Code ist nicht richtig. Überprüfen Sie es unter FDownly und versuchen Sie es erneut.",
     "noCode": "Es ist kein Pairing-Code aktiv. Klicken Sie in FDownly auf „Browser koppeln“, um einen neuen zu erhalten.",
     "unreachable": "FDownly ist auf Port {{port}} nicht erreichbar. Starten Sie die App und überprüfen Sie den Port.",

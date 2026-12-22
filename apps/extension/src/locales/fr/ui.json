@@ -102,6 +102,8 @@
     "intro": "Dans FDownly, ouvrez Paramètres, puis Intégration au navigateur, et cliquez sur Appairer un navigateur. Saisissez le code affiché. D’ici là, les téléchargements restent dans le navigateur.",
     "code": "Code d’appairage",
     "pair": "Appairer",
+    "automatic": "Appairer automatiquement",
+    "automaticFailed": "L’appairage automatique n’a pas fonctionné. Vérifiez que FDownly est installé sur cet ordinateur et qu’il a été ouvert une fois, ou saisissez plutôt un code.",
     "wrongCode": "Ce code n’est pas le bon. Vérifiez-le dans FDownly et réessayez.",
     "noCode": "Aucun code n’est actif. Dans FDownly, cliquez sur Appairer un navigateur pour en obtenir un nouveau.",
     "unreachable": "FDownly est injoignable sur le port {{port}}. Lancez l’application et vérifiez le port.",

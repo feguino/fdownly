@@ -104,6 +104,8 @@
     "intro": "Em FDownly, abra Configurações, depois Integração do navegador e clique em Emparelhar navegador. Digite o código que ele mostra. Até então, os downloads permanecem no navegador.",
     "code": "Código de emparelhamento",
     "pair": "PAREAR",
+    "automatic": "Parear automaticamente",
+    "automaticFailed": "O pareamento automático não funcionou. Verifique se o FDownly está instalado neste computador e já foi aberto uma vez, ou digite um código.",
     "wrongCode": "Esse código não está certo. Verifique em FDownly e tente novamente.",
     "noCode": "Nenhum código de emparelhamento está ativo. Em FDownly, clique em Emparelhar navegador para obter um novo.",
     "unreachable": "FDownly não está acessível na porta {{port}}. Inicie o aplicativo e verifique a porta.",
