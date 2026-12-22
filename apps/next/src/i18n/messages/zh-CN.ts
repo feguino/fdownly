@@ -59,7 +59,7 @@ export const zhCN: Messages = {
       source: "来源GitHub",
       platforms: "Windows、macOS 和 Linux 免费且开源。",
       version: (version: string) => `版本 ${version}`,
-      screenshotAlt: "左侧是下载队列的详细视图，右侧是检查器中所选 Ubuntu 下载的八个部分。",
+      screenshotAlt: "左侧是下载队列的详细视图，右侧检查器中显示所选 Ubuntu 下载最近一分钟的速度及其八个分段。",
     },
     features: {
       title: "专为大文件和掉线的连接而设计",

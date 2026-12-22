@@ -59,7 +59,7 @@ export const de: Messages = {
       source: "Quellcode auf GitHub",
       platforms: "Kostenlos und quelloffen für Windows, macOS und Linux.",
       version: (version: string) => `Version ${version}.`,
-      screenshotAlt: "Detailansicht mit Download-Warteschlangen links und den acht Segmenten des ausgewählten Ubuntu-Downloads im Inspektor rechts.",
+      screenshotAlt: "Detailansicht mit Download-Warteschlangen links und im Inspektor rechts der Geschwindigkeit der letzten Minute und den acht Segmenten des ausgewählten Ubuntu-Downloads.",
     },
     features: {
       title: "Gemacht für große Dateien und Verbindungen, die unterbrochen werden",

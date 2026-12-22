@@ -82,6 +82,7 @@ FDownly is a **free, open-source download manager** with a Rust engine and a lig
 - Link Collector: gather links, check their name, size and availability, then add them to a queue
 - Import and export links as text or CSV; optional clipboard watching
 - Warnings for duplicate downloads and low disk space
+- Deleting a download with its file moves the file to the Recycle Bin (Trash on macOS and Linux), unless you choose to delete for good
 
 ### 📦 Archives
 - Extract ZIP, 7z, RAR, tar and gz/bz2/xz/zst files, including split and multi-part archives
@@ -97,7 +98,8 @@ FDownly is a **free, open-source download manager** with a Rust engine and a lig
 ### 🎨 Interface
 - A simple list, or a detailed table with resizable and optional columns
 - Light and dark themes, following the system if you like
-- An inspector with package, download, mirror or torrent, archive and activity details
+- An inspector with package, download, mirror or torrent, archive and activity details, and a live graph of download speed over the last minute
+- Overall progress on the taskbar button (Windows), the Dock icon (macOS) and supporting Linux launchers
 - Keyboard shortcuts for most actions (`Ctrl+/` lists them)
 - Portable mode on Windows: put a file named `portable.flag` next to the program
 

@@ -64,7 +64,7 @@ export const en = {
       source: "Source on GitHub",
       platforms: "Free and open source for Windows, macOS and Linux.",
       version: (version: string) => `Version ${version}.`,
-      screenshotAlt: "Detailed view with download queues on the left and the selected Ubuntu download’s eight segments in the inspector on the right.",
+      screenshotAlt: "Detailed view with download queues on the left and, in the inspector on the right, the selected Ubuntu download’s speed over the last minute and its eight segments.",
     },
     features: {
       title: "Made for big files and connections that drop",

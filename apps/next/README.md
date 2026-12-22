@@ -59,5 +59,6 @@ pnpm screenshots                   # in apps/next
 ```
 
 The script opens the interface in a headless Chrome or Edge, fills it with
-sample downloads and saves `app-detailed-*.webp` and `app-list-*.webp`. Set
+sample downloads and saves `app-detailed-*.webp` and `app-list-*.webp`, and the
+README's `docs/images/list-light.png` and `detailed-dark.png`. Set
 `BROWSER_PATH` if it does not find your browser.

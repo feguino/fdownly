@@ -60,7 +60,7 @@ export const es: Messages = {
       source: "Código en GitHub",
       platforms: "Gratuito y de código abierto para Windows, macOS y Linux.",
       version: (version: string) => `Versión ${version}.`,
-      screenshotAlt: "Vista detallada con las colas a la izquierda y los ocho segmentos de la descarga de Ubuntu en el inspector de la derecha.",
+      screenshotAlt: "Vista detallada con las colas a la izquierda y, en el inspector de la derecha, la velocidad del último minuto y los ocho segmentos de la descarga de Ubuntu.",
     },
     features: {
       title: "Hecho para archivos grandes y conexiones que se cortan",

@@ -15,7 +15,7 @@ fdownly/
 │   │   │   │   ├── dialogs/     # Modal dialogs
 │   │   │   │   ├── sidebar/     # Sidebar components
 │   │   │   │   ├── downloads/   # List and Detailed views
-│   │   │   │   ├── inspector/   # Bottom panel tabs
+│   │   │   │   ├── inspector/   # Inspector beside the Detailed table
 │   │   │   │   ├── extraction/  # Unpack tasks
 │   │   │   │   ├── collector/   # Link Collector
 │   │   │   │   ├── queues/      # Queue icon
@@ -491,8 +491,8 @@ Menu bar, toolbar and keyboard shortcuts share their commands through
 │            │                                               │
 │  - Queues  │        Download list / Detailed table         │
 │  - Categ.  │         (Virtualized, Sortable)               │
-│  - Packages├───────────────────────────────────────────────┤
-│            │  Inspector (opens on selection)               │
+│  - Packages│  (Detailed view: inspector on the right,      │
+│            │   opens on selection)                         │
 │  - Link    ├───────────────────────────────────────────────┤
 │  Collector │  Dev Console (dev mode only)                  │
 │  - Unpack  │                                               │
@@ -515,10 +515,10 @@ App
 │   │   │   ├── PackageList
 │   │   │   └── LinkCollectorEntry, UnpackTasksEntry
 │   │   └── Workspace (one of)
-│   │       ├── Downloads: FilterBar + list or Detailed view
+│   │       ├── Downloads: FilterBar + list or Detailed view (with the Inspector beside it)
 │   │       ├── LinkCollectorView
 │   │       └── UnpackTasksView
-│   ├── Inspector (conditional): Package, Download, Mirrors or Torrent, Archive, Activity
+│   ├── Inspector (Detailed view, on selection): Package, Download (with a live speed graph), Mirrors or Torrent, Archive, Activity
 │   ├── DevConsole (conditional)
 │   └── StatusBar
 ├── Dialogs

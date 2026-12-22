@@ -59,7 +59,7 @@ export const ptBR: Messages = {
       source: "Código-fonte no GitHub",
       platforms: "Gratuito e de código aberto para Windows, macOS e Linux.",
       version: (version: string) => `Versão ${version}.`,
-      screenshotAlt: "Visualização detalhada com filas de download à esquerda e os oito segmentos de download do Ubuntu selecionados no inspetor à direita.",
+      screenshotAlt: "Visualização detalhada com filas de download à esquerda e, no inspetor à direita, a velocidade do último minuto e os oito segmentos do download do Ubuntu selecionado.",
     },
     features: {
       title: "Feito para arquivos grandes e conexões que caem",

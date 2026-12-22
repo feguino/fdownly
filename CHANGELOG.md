@@ -2,19 +2,17 @@
 
 ## [Unreleased]
 
-### ✨ New Features
-
-- Added Brazilian Portuguese, German, Hindi, Indonesian and Arabic to the desktop app, browser extension and website. The language menus show flags alongside native names. You can also choose a language during initial setup.
-- The details of a running download show a live graph of its speed over the last 60 seconds.
-
 ## [1.14.0] - 2026-12-21
 
 ### Changed
 
 - New installs save files in Downloads by default. In List view, click a row to select it. Click the arrow on the right to show or hide details.
+- List and Detailed views select the same way. Right-click a download to select it, or right-click one of several selected downloads to act on all of them. Click empty space to clear the selection. In List view, the details button above the list shows or hides the details of the selected download.
 
 ### ✨ New Features
 
+- Added Brazilian Portuguese, German, Hindi, Indonesian and Arabic to the desktop app, browser extension and website. The language menus show flags alongside native names. You can also choose a language during initial setup.
+- In Detailed view, the details show a live graph of the last 60 seconds of speed, for a running download or for several selected downloads together. Several selected downloads also show their total size, progress, speed and time left.
 - Deleting a download with its file now moves the file to the Recycle Bin (Trash on macOS and Linux). When that is not possible, such as on a network drive, FDownly says so and leaves the file alone. To delete files for good instead, turn on Settings → Downloads → **Delete files permanently**.
 - The taskbar button (Windows), the Dock icon (macOS) and supporting Linux launchers show the overall progress of the running downloads.
 - Settings → Site Rules: choose the number of connections, User-Agent, extra headers and proxy for a site. The headers go to that site only, never to a server it redirects to, and exports leave them out.

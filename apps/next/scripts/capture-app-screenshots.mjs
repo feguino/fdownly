@@ -1,4 +1,5 @@
-// Takes the desktop app screenshots the website shows (public/screenshots/).
+// Takes the desktop app screenshots the website shows (public/screenshots/),
+// and the two the README shows (docs/images/).
 //
 // The app's interface runs in a headless Chrome or Edge with sample
 // downloads, in light and dark, at 1280 × 800 and twice the pixel density.
@@ -17,6 +18,9 @@ import { fileURLToPath } from "node:url";
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:1420";
 const OUT_DIR = fileURLToPath(new URL("../public/screenshots/", import.meta.url));
+const README_DIR = fileURLToPath(new URL("../../../docs/images/", import.meta.url));
+/* The README shows these two, as PNG. */
+const README_SHOTS = { "app-list-light": "list-light.png", "app-detailed-dark": "detailed-dark.png" };
 const DEBUG_PORT = 9333;
 
 /* What each screenshot shows. `name` gets -light / -dark added. */
@@ -64,6 +68,15 @@ const SEED = `(async () => {
   const store = useDownloadStore.getState();
   store.setDownloads(downloads);
   for (const d of downloads) store.updateProgress(d.id, d.downloaded, d.size, d.speed, d.eta);
+  // The last minute of the selected download, for the inspector's speed graph.
+  const { recordSpeed } = await import("/src/lib/speed-history.ts");
+  const now = performance.now();
+  let bytes = 0;
+  for (let s = -64; s <= 2; s++) {
+    const wave = 1 + 0.12 * Math.sin(s / 7) + 0.07 * Math.sin(s * 1.9) - (s > -40 && s < -34 ? 0.25 : 0);
+    recordSpeed("demo-1", bytes, undefined, now + s * 1000);
+    bytes += downloads[0].speed * wave;
+  }
   return true;
 })()`;
 
@@ -195,6 +208,12 @@ async function main() {
         const file = join(OUT_DIR, `${shot.name}-${theme}.webp`);
         await sharp(Buffer.from(data, "base64")).webp({ quality: 86 }).toFile(file);
         console.log(`Saved ${file}`);
+        const readme = README_SHOTS[`${shot.name}-${theme}`];
+        if (readme) {
+          const png = join(README_DIR, readme);
+          await sharp(Buffer.from(data, "base64")).png({ compressionLevel: 9, palette: true, quality: 90 }).toFile(png);
+          console.log(`Saved ${png}`);
+        }
       }
     }
     ws.close();

@@ -40,7 +40,7 @@ crates/fdownly-types/src/     # Shared types
 - Use existing shadcn/ui components
 - Icons come only from `components/ui/icons.tsx`
 - Colours come from the theme variables; queue and category colours go through `lib/app-colors.ts`
-- Interface text uses `t()`, with the key added to all six languages (`pnpm check:locales`)
+- Interface text uses `t()`, with the key added to every language (`pnpm check:locales`)
 
 ### Rust
 - Use `thiserror` for errors

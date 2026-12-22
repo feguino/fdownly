@@ -59,7 +59,7 @@ export const id: Messages = {
       source: "Kode sumber di GitHub",
       platforms: "Gratis dan bersumber terbuka untuk Windows, macOS, dan Linux.",
       version: (version: string) => `Versi ${version}.`,
-      screenshotAlt: "Tampilan mendetail dengan antrean unduhan di sebelah kiri dan delapan segmen unduhan Ubuntu yang dipilih di inspektur di sebelah kanan.",
+      screenshotAlt: "Tampilan mendetail dengan antrean unduhan di sebelah kiri dan, di inspektur di sebelah kanan, kecepatan satu menit terakhir serta delapan segmen unduhan Ubuntu yang dipilih.",
     },
     features: {
       title: "Dibuat untuk file besar dan koneksi yang terputus-putus",
