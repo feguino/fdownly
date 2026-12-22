@@ -2,6 +2,9 @@ import { Fragment, type ReactNode } from "react";
 import { LocalLink } from "@/components/local-link";
 import type { Locale } from "../config";
 import { es } from "./es";
+import { ru } from "./ru";
+import { fa } from "./fa";
+import { zhCN } from "./zh-CN";
 import { ptBR } from "./pt-BR";
 import { de } from "./de";
 import { hi } from "./hi";
@@ -16,7 +19,7 @@ import { fr } from "./fr";
  */
 export type DocsText = keyof typeof es;
 
-const translations: Partial<Record<Locale, Record<DocsText, string>>> = { es, fr, "pt-BR": ptBR, de, hi, id, ar };
+const translations: Record<Exclude<Locale, "en">, Record<DocsText, string>> = { es, fr, ru, fa, "zh-CN": zhCN, "pt-BR": ptBR, de, hi, id, ar };
 
 /** `code`, **bold** and [links](/docs/cli). */
 const markup = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/;
@@ -38,6 +41,6 @@ function format(text: string): ReactNode {
 
 /** Docs text in one language: `tx` is plain, `rich` reads the markup above. */
 export function docsText(locale: Locale) {
-  const tx = (text: DocsText): string => translations[locale]?.[text] ?? text;
+  const tx = (text: DocsText): string => locale === "en" ? text : translations[locale][text];
   return { tx, rich: (text: DocsText) => format(tx(text)) };
 }

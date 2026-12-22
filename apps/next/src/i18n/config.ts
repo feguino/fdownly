@@ -2,7 +2,7 @@
  * The website's languages. English pages keep their plain URLs (/download/);
  * the others live under their code (/es/download/, /fr/download/).
  */
-export const locales = ["en", "es", "fr", "pt-BR", "de", "hi", "id", "ar"] as const;
+export const locales = ["en", "es", "fr", "ru", "fa", "zh-CN", "pt-BR", "de", "hi", "id", "ar"] as const;
 export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = "en";
@@ -15,6 +15,9 @@ export const localeNames: Record<Locale, string> = {
   en: "English",
   es: "Español",
   fr: "Français",
+  ru: "Русский",
+  fa: "فارسی",
+  "zh-CN": "简体中文",
   "pt-BR": "Português (Brasil)",
   de: "Deutsch",
   hi: "हिन्दी",
@@ -27,6 +30,9 @@ export const localeTags: Record<Locale, string> = {
   en: "en-US",
   es: "es",
   fr: "fr",
+  ru: "ru",
+  fa: "fa",
+  "zh-CN": "zh-CN",
   "pt-BR": "pt-BR",
   de: "de",
   hi: "hi",
@@ -38,12 +44,19 @@ export const localeFlags: Record<Locale, string> = {
   en: "us",
   es: "es",
   fr: "fr",
+  ru: "ru",
+  fa: "ir",
+  "zh-CN": "cn",
   "pt-BR": "br",
   de: "de",
   hi: "in",
   id: "id",
   ar: "sa",
 };
+
+export function localeDirection(locale: Locale) {
+  return locale === "ar" || locale === "fa" ? "rtl" : "ltr";
+}
 
 export function isLocale(value: string): value is Locale {
   return (locales as readonly string[]).includes(value);

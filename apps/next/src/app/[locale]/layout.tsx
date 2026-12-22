@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { I18nProvider } from "@/i18n/provider";
-import { isLocale, prefixedLocales } from "@/i18n";
+import { isLocale, localeDirection, prefixedLocales } from "@/i18n";
 
 export const dynamicParams = false;
 
@@ -22,7 +22,7 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const dir = locale === "ar" ? "rtl" : "ltr";
+  const dir = localeDirection(locale);
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(locale)};document.documentElement.dir=${JSON.stringify(dir)}` }} />

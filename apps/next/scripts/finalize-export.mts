@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { siteConfig } from "../src/data/site";
-import { splitLocale } from "../src/i18n/config";
+import { localeDirection, splitLocale } from "../src/i18n/config";
 
 const output = "out";
 const urls: string[] = [];
@@ -22,7 +22,7 @@ for (const file of await readdir(output, { recursive: true })) {
 
   // The shared root layout cannot read the nested [locale] parameter.
   const { locale } = splitLocale(path);
-  const localized = html.replace(/(<html\b[^>]*\blang=")[^"]*"/, `$1${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"`);
+  const localized = html.replace(/(<html\b[^>]*\blang=")[^"]*"/, `$1${locale}" dir="${localeDirection(locale)}"`);
   if (localized !== html) await writeFile(filename, localized);
 }
 
