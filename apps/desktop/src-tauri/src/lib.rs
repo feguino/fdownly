@@ -30,10 +30,14 @@ use state::AppState;
 use tauri::{Emitter, Listener, Manager};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-/// A browser started FDownly to pair its extension: answer it, without a
-/// window. Returns the exit code then.
-pub fn run_native_host() -> Option<i32> {
+/// Jobs that run without a window, and their exit code: a browser started
+/// FDownly to pair its extension, or the uninstaller asks it to remove its
+/// registration with the browsers.
+pub fn run_without_window() -> Option<i32> {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().skip(1).any(|a| a == "--unregister-browsers") {
+        return Some(native_host::unregister());
+    }
     native_host::caller(&args).map(native_host::serve)
 }
 

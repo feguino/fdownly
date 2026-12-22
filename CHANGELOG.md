@@ -4,7 +4,7 @@
 
 ### ✨ New Features
 
-- The browser extension pairs with FDownly by itself, without a code, in Chrome, Edge, Brave and Firefox: when it is installed, or at the next browser start if FDownly was installed after it. The extension's settings have a **Pair automatically** button. Portable copies, the Microsoft Store build and Opera still pair with the code.
+- The browser extension pairs with FDownly by itself, without a code, in Chrome, Edge, Brave and Firefox: when it is installed, or at the next browser start if FDownly was installed after it. The extension's settings have a **Pair automatically** button. Portable copies, the Microsoft Store build and Opera still pair with the code. Uninstalling FDownly on Windows removes its registration with the browsers.
 
 ## [1.14.0] - 2026-12-21
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Extra steps for the MSI (tauri.conf.json: bundle.windows.wix).
+
+  Remove FDownly's registration with the browsers, which lets the extension pair
+  without a code (src/native_host.rs). Only on a real uninstall: a major upgrade
+  removes the old version too, and the new one keeps using the registration.
+  The registration is per user, so the program runs as the user (Impersonate),
+  before its file is removed.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <!-- Referenced by componentGroupRefs, so this fragment is linked in. -->
+    <ComponentGroup Id="FDownlyBrowserCleanup" />
+    <CustomAction Id="FDownlyUnregisterBrowsers" FileKey="Path" ExeCommand="--unregister-browsers"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="FDownlyUnregisterBrowsers" Before="RemoveFiles">
+        <![CDATA[REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE]]>
+      </Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

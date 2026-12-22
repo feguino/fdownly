@@ -148,6 +148,14 @@ covered: they pair with the code. A copy loaded through `setup.json` (the
 first-run setup) still pairs with the code in that file when native messaging
 is not available.
 
+Uninstalling removes the registration on Windows: the NSIS and MSI uninstallers
+run `FDownly --unregister-browsers` (`src-tauri/windows/hooks.nsh` and
+`browser-cleanup.wxs`). It deletes the registry keys that still name FDownly's
+registration files, and the files. Updates skip this, since the new version
+keeps the registration. macOS and Linux have no per-user uninstall step: a
+leftover registration only names a program that is gone, and the extension then
+pairs with the code.
+
 The Chromium ID is fixed by the public key in `native-host.json` (`chromiumKey`,
 added to the Chromium manifest only). Keep the matching private key outside the
 repository: upload it as `key.pem` in the ZIP on the first Chrome Web Store

@@ -184,24 +184,68 @@ const REGISTRY: &[(&str, bool)] = &[
     (r"Software\Mozilla\NativeMessagingHosts", true),
 ];
 
+/// The registration files in the app data folder: Chromium, Firefox.
+#[cfg(windows)]
+fn registration_files(data_dir: &Path) -> (PathBuf, PathBuf) {
+    let folder = data_dir.join("native-messaging");
+    (folder.join("chromium.json"), folder.join("firefox.json"))
+}
+
 #[cfg(windows)]
 fn register_with_browsers(data_dir: &Path, program: &Path) -> io::Result<()> {
+    register_in("", data_dir, program)
+}
+
+/// `prefix` goes before each registry key; tests use their own.
+#[cfg(windows)]
+fn register_in(prefix: &str, data_dir: &Path, program: &Path) -> io::Result<()> {
     use winreg::{enums::HKEY_CURRENT_USER, RegKey};
-    let folder = data_dir.join("native-messaging");
-    let chromium = folder.join("chromium.json");
-    let firefox = folder.join("firefox.json");
+    let (chromium, firefox) = registration_files(data_dir);
     write_if_changed(&chromium, &manifest(program, false))?;
     write_if_changed(&firefox, &manifest(program, true))?;
     let root = RegKey::predef(HKEY_CURRENT_USER);
     for (base, is_firefox) in REGISTRY {
         let file = if *is_firefox { &firefox } else { &chromium };
-        let (key, _) = root.create_subkey(format!(r"{base}\{}", shared().name))?;
+        let (key, _) = root.create_subkey(format!(r"{prefix}{base}\{}", shared().name))?;
         let value = file.to_string_lossy().to_string();
         if key.get_value::<String, _>("").ok().as_deref() != Some(value.as_str()) {
             key.set_value("", &value)?;
         }
     }
     Ok(())
+}
+
+/// Remove the registry keys that name this app's registration files, and the
+/// files. Keys another program changed since are left alone.
+#[cfg(windows)]
+fn unregister_in(prefix: &str, data_dir: &Path) -> io::Result<()> {
+    use winreg::{enums::{HKEY_CURRENT_USER, KEY_ALL_ACCESS}, RegKey};
+    let (chromium, firefox) = registration_files(data_dir);
+    let root = RegKey::predef(HKEY_CURRENT_USER);
+    for (base, is_firefox) in REGISTRY {
+        let file = if *is_firefox { &firefox } else { &chromium };
+        let Ok(hosts) = root.open_subkey_with_flags(format!("{prefix}{base}"), KEY_ALL_ACCESS) else { continue };
+        let ours = hosts
+            .open_subkey(&shared().name)
+            .and_then(|key| key.get_value::<String, _>(""))
+            .is_ok_and(|value| Path::new(&value) == file.as_path());
+        if ours {
+            hosts.delete_subkey_all(&shared().name)?;
+        }
+    }
+    for file in [&chromium, &firefox] {
+        match fs::remove_file(file) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+    }
+    let _ = fs::remove_dir(chromium.parent().unwrap_or(data_dir));
+    Ok(())
+}
+
+#[cfg(windows)]
+fn unregister_from_browsers(data_dir: &Path, _program: &Path) -> io::Result<()> {
+    unregister_in("", data_dir)
 }
 
 /// Folders, relative to the user's, of each browser's own configuration; the
@@ -241,6 +285,35 @@ fn register_with_browsers(_data_dir: &Path, program: &Path) -> io::Result<()> {
         write_if_changed(&file, &manifest(program, *firefox))?;
     }
     Ok(())
+}
+
+/// Remove the registration files that start this program.
+#[cfg(unix)]
+fn unregister_from_browsers(_data_dir: &Path, program: &Path) -> io::Result<()> {
+    let home = directories::BaseDirs::new()
+        .map(|dirs| dirs.home_dir().to_path_buf())
+        .ok_or_else(|| io::Error::other("No home folder"))?;
+    for (browser, hosts, _) in BROWSER_DIRS {
+        let file = home.join(browser).join(hosts).join(format!("{}.json", shared().name));
+        let ours = fs::read(&file)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .is_some_and(|m| m["path"].as_str().map(Path::new) == Some(program));
+        if ours {
+            fs::remove_file(&file)?;
+        }
+    }
+    Ok(())
+}
+
+/// The uninstaller asks the app to undo its registration
+/// (`--unregister-browsers`). Returns the exit code.
+pub fn unregister() -> i32 {
+    let result = match (data_dir(), program()) {
+        (Some(dir), Ok(program)) => unregister_from_browsers(&dir, &program),
+        _ => Err(io::Error::other("No data folder")),
+    };
+    i32::from(result.is_err())
 }
 
 /// Register this copy with the browsers, renewing what an update or a move
@@ -316,6 +389,38 @@ mod tests {
         assert_eq!(chromium["allowed_origins"][0], format!("chrome-extension://{}/", shared().chromium_ids[0]));
         assert!(chromium.get("allowed_extensions").is_none());
         assert_eq!(manifest(program, true)["allowed_extensions"], json!(["fdownly@feguens.com"]));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn unregistering_removes_only_this_apps_registration() {
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        let prefix = format!(r"Software\FDownlyTest-{}\", uuid::Uuid::new_v4());
+        let dir = std::env::temp_dir().join(format!("fdownly-native-{}", uuid::Uuid::new_v4()));
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let key = |base: &str| format!(r"{prefix}{base}\{}", shared().name);
+
+        register_in(&prefix, &dir, Path::new(r"C:\FDownly\fdownly.exe")).unwrap();
+        let (chromium, firefox) = registration_files(&dir);
+        assert!(chromium.is_file() && firefox.is_file());
+        let edge: String = hkcu.open_subkey(key(REGISTRY[1].0)).unwrap().get_value("").unwrap();
+        assert_eq!(Path::new(&edge), chromium);
+
+        // Another program took over Chrome's entry since: keep it.
+        hkcu.open_subkey_with_flags(key(REGISTRY[0].0), winreg::enums::KEY_SET_VALUE)
+            .unwrap()
+            .set_value("", &r"C:\Other\host.json")
+            .unwrap();
+        unregister_in(&prefix, &dir).unwrap();
+        assert!(hkcu.open_subkey(key(REGISTRY[1].0)).is_err());
+        assert!(hkcu.open_subkey(key(REGISTRY[4].0)).is_err());
+        assert!(hkcu.open_subkey(key(REGISTRY[0].0)).is_ok());
+        assert!(!chromium.exists() && !firefox.exists());
+        // Nothing left to do is fine too.
+        unregister_in(&prefix, &dir).unwrap();
+
+        let _ = hkcu.delete_subkey_all(prefix.trim_end_matches('\\'));
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

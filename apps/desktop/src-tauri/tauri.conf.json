@@ -68,7 +68,14 @@
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
-      "timestampUrl": ""
+      "timestampUrl": "",
+      "nsis": {
+        "installerHooks": "windows/hooks.nsh"
+      },
+      "wix": {
+        "fragmentPaths": ["windows/browser-cleanup.wxs"],
+        "componentGroupRefs": ["FDownlyBrowserCleanup"]
+      }
     }
   },
   "plugins": {
