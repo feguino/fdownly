@@ -65,6 +65,8 @@ interface ViewPreferencesState {
   /** Respect a manual close until the user reopens it (design.md §10). */
   inspectorPinned: boolean;
   inspectorOpen: boolean;
+  /** Keep an explicitly opened panel visible for this session without changing the saved pin. */
+  keepEmptyInspector: boolean;
   inspectorTab: InspectorTab;
   /** Page zoom, 0.5 to 2 (View → Zoom). */
   zoom: number;
@@ -105,6 +107,7 @@ export const useViewPreferences = create<ViewPreferencesState>()(
       collapsedPackages: [],
       inspectorPinned: false,
       inspectorOpen: true,
+      keepEmptyInspector: false,
       inspectorTab: "package",
       zoom: 1,
       singleDetails: true,
@@ -138,8 +141,8 @@ export const useViewPreferences = create<ViewPreferencesState>()(
             ? state.collapsedPackages.filter((p) => p !== id)
             : [...state.collapsedPackages, id],
         })),
-      setInspectorPinned: (inspectorPinned) => set({ inspectorPinned }),
-      setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+      setInspectorPinned: (inspectorPinned) => set({ inspectorPinned, keepEmptyInspector: false }),
+      setInspectorOpen: (inspectorOpen) => set({ inspectorOpen, keepEmptyInspector: inspectorOpen }),
       setInspectorTab: (inspectorTab) => set({ inspectorTab }),
       setZoom: (zoom) => set({ zoom: Math.min(2, Math.max(0.5, zoom)) }),
       setSingleDetails: (singleDetails) =>

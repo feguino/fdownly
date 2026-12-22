@@ -743,7 +743,7 @@
   },
   "inspector": {
     "pin": "Keep inspector open without a selection",
-    "detailedOnly": "The inspector is part of the detailed view",
+    "remainingBytes": "Remaining size",
     "detailsTab": "Details",
     "empty": "Select a download to see its details",
     "link": "Link",
@@ -1419,7 +1419,7 @@
     "selectAll": "Select All",
     "settings": "Settings",
     "toggleDevTools": "Toggle DevTools (Dev Mode)",
-    "toggleInspector": "Toggle inspector"
+    "toggleInspector": "Toggle details"
   },
   "sidebar": {
     "active": "Active",

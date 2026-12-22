@@ -1,3 +1,4 @@
+import { selectionMembers } from "@/lib/workspace-selection";
 import { canFinishRecording, canRenew, finishRecording, renewLink } from "@/lib/download-actions";
 import { canPlay } from "@/lib/playback";
 import { appColor } from "@/lib/app-colors";
@@ -115,10 +116,13 @@ interface DetailedRowMenuProps {
 function useMenuTargets(download: Download): Download[] {
   const selectedIds = useDownloadStore((s) => s.selectedIds);
   const downloads = useDownloadStore((s) => s.downloads);
-  if (!selectedIds.has(download.id) || selectedIds.size < 2) {
+  const selectedPackageIds = usePackageStore((s) => s.selectedPackageIds);
+  const packages = usePackageStore((s) => s.packages);
+  const detailed = useViewPreferences((s) => s.viewMode === "detailed");
+  if (!selectedIds.has(download.id) || (selectedIds.size === 1 && (!detailed || !selectedPackageIds.size))) {
     return [downloads.get(download.id) ?? download];
   }
-  return Array.from(selectedIds)
+  return (detailed ? selectionMembers(selectedIds, selectedPackageIds, packages) : Array.from(selectedIds))
     .map((id) => downloads.get(id))
     .filter((d): d is Download => d !== undefined);
 }
@@ -128,8 +132,12 @@ const canRetry = (d: Download) => d.status === "failed" || d.status === "cancell
 const canStop = (d: Download) => ["downloading", "paused", "queued", "pending"].includes(d.status);
 
 export function DetailedRowMenu({ download, onShowInfo }: DetailedRowMenuProps) {
-  const { t } = useTranslation();
   const targets = useMenuTargets(download);
+  return <DownloadSelectionMenu targets={targets} onShowInfo={onShowInfo} />;
+}
+
+export function DownloadSelectionMenu({ targets, onShowInfo }: { targets: Download[]; onShowInfo: (d: Download) => void }) {
+  const { t } = useTranslation();
   const queues = useQueuesArray();
   const packages = usePackagesArray();
   const membership = usePackageStore((s) => s.membership);
@@ -150,6 +158,7 @@ export function DetailedRowMenu({ download, onShowInfo }: DetailedRowMenuProps) 
 
   const requestRemove = () => {
     // Bulk dialog reads the current selection; make sure it matches the targets.
+    usePackageStore.getState().setActivePackageId(null);
     useDownloadStore.getState().setSelected(targets.map((d) => d.id));
     useUIStore.getState().setShowBulkDeleteDialog(true);
   };

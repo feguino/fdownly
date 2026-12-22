@@ -743,7 +743,7 @@
   },
   "inspector": {
     "pin": "بازرس را بدون انتخاب باز نگه دار",
-    "detailedOnly": "بازرس بخشی از نمای جزئیات است",
+    "remainingBytes": "حجم باقی‌مانده",
     "detailsTab": "جزئیات",
     "empty": "برای دیدن جزئیات، یک دانلود را انتخاب کنید",
     "link": "پیوند",
@@ -1419,7 +1419,7 @@
     "selectAll": "انتخاب همه",
     "settings": "تنظیمات",
     "toggleDevTools": "نمایش/پنهان کردن DevTools (حالت توسعه)",
-    "toggleInspector": "نمایش/پنهان کردن بازرس"
+    "toggleInspector": "نمایش یا پنهان کردن جزئیات"
   },
   "sidebar": {
     "active": "فعال",

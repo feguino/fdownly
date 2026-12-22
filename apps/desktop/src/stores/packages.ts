@@ -22,7 +22,8 @@ interface PackageState {
   membership: Map<string, string>;
   packageFilter: PackageFilter;
   /** Package header the user selected in the table (drives the inspector). */
-  activePackageId: string | null;
+  selectedPackageIds: Set<string>;
+  togglePackageSelection: (id: string) => void;
 
   setPackages: (packages: Package[]) => void;
   setPackageFilter: (filter: PackageFilter) => void;
@@ -81,21 +82,26 @@ export const usePackageStore = create<PackageState>()((set, get) => ({
   packages: new Map(),
   membership: new Map(),
   packageFilter: null,
-  activePackageId: null,
+  selectedPackageIds: new Set(),
 
   setPackages: (list) => {
     const packages = toMap(list);
-    const { activePackageId, packageFilter } = get();
+    const { selectedPackageIds, packageFilter } = get();
     set({
       packages,
       membership: deriveMembership(packages),
-      activePackageId: activePackageId && packages.has(activePackageId) ? activePackageId : null,
+      selectedPackageIds: new Set([...selectedPackageIds].filter((id) => packages.has(id))),
       packageFilter:
         packageFilter && packageFilter !== "all" && !packages.has(packageFilter) ? null : packageFilter,
     });
   },
   setPackageFilter: (packageFilter) => set({ packageFilter }),
-  setActivePackageId: (activePackageId) => set({ activePackageId }),
+  setActivePackageId: (id) => set({ selectedPackageIds: new Set(id ? [id] : []) }),
+  togglePackageSelection: (id) => set((state) => {
+    const selectedPackageIds = new Set(state.selectedPackageIds);
+    if (!selectedPackageIds.delete(id)) selectedPackageIds.add(id);
+    return { selectedPackageIds };
+  }),
 
   loadFromBackend: async () => {
     if (!isTauri()) return;

@@ -1,3 +1,4 @@
+import { selectionMembers } from "@/lib/workspace-selection";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useTranslation } from "react-i18next";
@@ -24,7 +25,9 @@ import { folderName, statusText, statusTone, detailSentence, progressPct } from 
 import { progressTone } from "@/lib/progress-tone";
 import { canPlay } from "@/lib/playback";
 import { useUIStore } from "@/stores/ui";
-import { cn, formatBytes } from "@/lib/utils";
+import { aggregatePackage } from "@/lib/package-aggregate";
+import { SpeedGraph } from "./SpeedGraph";
+import { cn, formatBytes, formatDuration, formatSpeed } from "@/lib/utils";
 import type { DetailedDownload } from "@/components/downloads/detailed/DetailedCells";
 import { DEFAULT_TORRENT_SETTINGS, type Package } from "@/types";
 
@@ -38,14 +41,18 @@ export type InspectorTarget =
 export function useInspectorTarget(): InspectorTarget {
   const selectedIds = useDownloadStore((s) => s.selectedIds);
   const downloads = useDownloadStore((s) => s.downloads);
-  const activePackageId = usePackageStore((s) => s.activePackageId);
+  const selectedPackageIds = usePackageStore((s) => s.selectedPackageIds);
   const packages = usePackageStore((s) => s.packages);
   const membership = usePackageStore((s) => s.membership);
 
   return useMemo((): InspectorTarget => {
-    if (activePackageId) {
-      const pkg = packages.get(activePackageId);
-      if (pkg) return { kind: "package", pkg };
+    if (selectedPackageIds.size === 1 && !selectedIds.size) {
+      const pkg = packages.get([...selectedPackageIds][0]);
+      return pkg ? { kind: "package", pkg } : null;
+    }
+    if (selectedPackageIds.size + selectedIds.size > 1) {
+      const ids = selectionMembers(selectedIds, selectedPackageIds, packages);
+      return { kind: "multi", ids: ids.filter((id) => downloads.has(id)) };
     }
     if (selectedIds.size === 1) {
       const [id] = selectedIds;
@@ -55,9 +62,8 @@ export function useInspectorTarget(): InspectorTarget {
         return { kind: "download", download, pkg: (pkgId && packages.get(pkgId)) || null };
       }
     }
-    if (selectedIds.size > 1) return { kind: "multi", ids: Array.from(selectedIds) };
     return null;
-  }, [selectedIds, downloads, activePackageId, packages, membership]);
+  }, [selectedIds, downloads, selectedPackageIds, packages, membership]);
 }
 
 function hostOf(url: string): string {
@@ -200,8 +206,46 @@ function GroupHeader({ title }: { title: string }) {
 function MultiSelection({ ids }: { ids: string[] }) {
   const { t } = useTranslation();
   const packages = usePackagesArray();
+  const downloads = useDownloadStore((s) => s.downloads);
+  const members = ids.map((id) => downloads.get(id)).filter((d): d is DetailedDownload => !!d);
+  const totals = aggregatePackage(members);
+  const running = members.filter((d) => d.status === "downloading");
+  const downloaded = members.reduce((sum, d) => sum + (d.status === "completed" ? d.size ?? d.downloaded : d.downloaded), 0);
+  const fields = [
+    [t("detailedView.columns.size"), totals.hasUnknownSize ? t("inspector.unknown") : formatBytes(totals.totalSize)],
+    [t("inspector.downloaded"), formatBytes(downloaded)],
+    [t("inspector.remainingBytes"), totals.hasUnknownSize ? "—" : formatBytes(Math.max(0, totals.totalSize - downloaded))],
+    [t("detailedView.columns.speed"), formatSpeed(totals.speed)],
+    [t("detailedView.shortEta"), totals.eta == null ? "—" : formatDuration(totals.eta)],
+  ];
   return (
-    <div className="flex flex-col items-start gap-2 p-4 text-xs">
+    <div className="flex h-full flex-col items-start gap-2 overflow-auto p-4 text-xs [&>*]:shrink-0">
+      <section className="w-full space-y-3 border-b pb-4 mb-2 tabular-nums">
+        {!totals.hasUnknownSize && totals.progress != null && (
+          <div>
+            <div className="mb-1 flex justify-between">
+              <span>{t("detailedView.columns.progress")}</span>
+              <strong>{totals.progress.toFixed(1)}%</strong>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="h-full bg-flow" style={{ width: totals.progress + "%" }} />
+            </div>
+          </div>
+        )}
+        <dl className="space-y-1.5">
+          {fields.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-2">
+              <dt className="text-muted-foreground">{label}</dt><dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(totals.counts).map(([status, count]) => (
+            <span key={status} className="rounded bg-muted px-2 py-1">{t("status." + status)} · {count}</span>
+          ))}
+        </div>
+        {running.length > 0 && <SpeedGraph downloads={running} />}
+      </section>
       <Button size="sm" variant="outline" onClick={() => openCreatePackageDialog(ids)}>
         <FolderPlus className="me-1.5 h-3.5 w-3.5" />
         {t("packages.createFromSelectionAction")}

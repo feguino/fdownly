@@ -1,3 +1,5 @@
+import { DownloadSelectionMenu } from "./DetailedRowMenu";
+import { selectionMembers, clearWorkspaceSelection, isWorkspaceBackground, selectContextDownload } from "@/lib/workspace-selection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
@@ -40,9 +42,16 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
   const allDownloads = useDownloadStore((s) => s.downloads);
   const packages = usePackageStore((s) => s.packages);
   const membership = usePackageStore((s) => s.membership);
-  const activePackageId = usePackageStore((s) => s.activePackageId);
+  const selectedPackageIds = usePackageStore((s) => s.selectedPackageIds);
   const groupByPackage = useViewPreferences((s) => s.groupByPackage);
   const collapsed = useViewPreferences((s) => s.collapsedPackages);
+
+  const packageTargets = useMemo(() => {
+    if (!selectedPackageIds.size || selectedPackageIds.size + selectedIds.size < 2) return [];
+    return selectionMembers(selectedIds, selectedPackageIds, packages)
+      .map((id) => allDownloads.get(id))
+      .filter((d): d is Download => !!d);
+  }, [selectedIds, selectedPackageIds, packages, allDownloads]);
 
   const rows = useMemo(
     () =>
@@ -111,7 +120,7 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
   const handleRowClick = useCallback(
     (e: React.MouseEvent, d: Download) => {
       const store = useDownloadStore.getState();
-      usePackageStore.getState().setActivePackageId(null);
+      if (!e.ctrlKey && !e.metaKey) usePackageStore.getState().setActivePackageId(null);
       store.setFocusedId(d.id);
       scrollRef.current?.focus({ preventScroll: true });
       if (e.shiftKey && store.lastSelectedId) {
@@ -125,19 +134,18 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
     [indexOf, selectRangeTo]
   );
 
-  const handleSelectPackage = useCallback((pkg: Package) => {
-    usePackageStore.getState().setActivePackageId(pkg.id);
-    useDownloadStore.getState().clearSelection();
+  const handleSelectPackage = useCallback((pkg: Package, additive = false) => {
+    const packages = usePackageStore.getState();
+    if (additive) {
+      packages.togglePackageSelection(pkg.id);
+    } else {
+      packages.setActivePackageId(pkg.id);
+      useDownloadStore.getState().clearSelection();
+    }
     scrollRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // Right-click keeps an existing multi-selection; otherwise it selects the row.
-  const handleRowContextMenu = useCallback((d: Download) => {
-    usePackageStore.getState().setActivePackageId(null);
-    const store = useDownloadStore.getState();
-    store.setFocusedId(d.id);
-    if (!store.selectedIds.has(d.id)) store.setSelected([d.id]);
-  }, []);
+  const handleRowContextMenu = useCallback((d: Download) => selectContextDownload(d.id), []);
 
   const moveFocus = useCallback(
     (index: number, extend: boolean) => {
@@ -176,7 +184,6 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
         PageUp: () => moveFocus(focusedIndex - page, e.shiftKey),
         Home: () => moveFocus(0, e.shiftKey),
         End: () => moveFocus(downloads.length - 1, e.shiftKey),
-        Escape: () => store.clearSelection(),
         " ": () => focusedId && store.toggleSelected(focusedId),
         Enter: () => {
           const d = downloads[focusedIndex];
@@ -189,6 +196,7 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
         e.preventDefault();
+        usePackageStore.getState().setActivePackageId(null);
         store.setSelected(downloads.map((d) => d.id));
         return;
       }
@@ -212,6 +220,8 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
         tabIndex={0}
         className="h-full overflow-auto focus:outline-none select-none"
         onKeyDown={handleKeyDown}
+        onClick={(e) => { if (isWorkspaceBackground(e)) clearWorkspaceSelection(); }}
+        onContextMenu={(e) => { if (isWorkspaceBackground(e)) clearWorkspaceSelection(); }}
       >
         <div style={{ width: totalWidth, minWidth: "100%" }}>
           <DetailedHeader columnWidths={columnWidths} height={HEADER_HEIGHT} />
@@ -230,8 +240,11 @@ export function DetailedView({ downloads: visible }: { downloads: DetailedDownlo
                       columns={columns}
                       columnWidths={columnWidths}
                       height={rowHeight}
-                      active={row.pkg.id === activePackageId}
+                      active={selectedPackageIds.has(row.pkg.id)}
                       onSelect={handleSelectPackage}
+                      selectionMenu={selectedPackageIds.has(row.pkg.id) && packageTargets.length > 1
+                        ? <DownloadSelectionMenu targets={packageTargets} onShowInfo={setInfoDownload} />
+                        : null}
                     />
                   </div>
                 );

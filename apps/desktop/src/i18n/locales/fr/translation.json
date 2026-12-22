@@ -743,7 +743,7 @@
   },
   "inspector": {
     "pin": "Garder l’inspecteur ouvert sans sélection",
-    "detailedOnly": "L’inspecteur fait partie de la vue détaillée",
+    "remainingBytes": "Taille restante",
     "detailsTab": "Détails",
     "empty": "Sélectionnez un téléchargement pour voir ses détails",
     "link": "Lien",
@@ -1419,7 +1419,7 @@
     "selectAll": "Tout sélectionner",
     "settings": "Paramètres",
     "toggleDevTools": "Afficher/masquer les DevTools (mode développeur)",
-    "toggleInspector": "Afficher/masquer l'inspecteur"
+    "toggleInspector": "Afficher ou masquer les détails"
   },
   "sidebar": {
     "active": "Actifs",

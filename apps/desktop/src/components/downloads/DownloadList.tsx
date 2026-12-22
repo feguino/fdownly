@@ -1,3 +1,5 @@
+import { clearWorkspaceSelection, isWorkspaceBackground } from "@/lib/workspace-selection";
+import { usePackageStore } from "@/stores/packages";
 import { removeDownload } from "@/lib/download-actions";
 import { useRef, useCallback, useEffect, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -49,7 +51,6 @@ export function DownloadList({ downloads }: DownloadListProps) {
   const setFocusedId = useDownloadStore((s) => s.setFocusedId);
   const toggleSelected = useDownloadStore((s) => s.toggleSelected);
   const setSelected = useDownloadStore((s) => s.setSelected);
-  const clearSelection = useDownloadStore((s) => s.clearSelection);
   const compact = useViewPreferences((s) => s.density === "compact");
 
   // Delete confirmation dialog state
@@ -119,6 +120,7 @@ export function DownloadList({ downloads }: DownloadListProps) {
         }
       }
 
+      usePackageStore.getState().setActivePackageId(null);
       setSelected(Array.from(selected));
     },
     [virtualizer, downloads, setSelected]
@@ -211,18 +213,7 @@ export function DownloadList({ downloads }: DownloadListProps) {
     (e: React.PointerEvent) => {
       // Primary button only.
       if (e.button !== 0) return;
-      const target = e.target as HTMLElement;
-      // Presses on an item (drag-to-queue / click) or any interactive control
-      // are not marquee starts — only empty list space is.
-      if (target.closest('[data-download-item]')) return;
-      if (
-        target.closest(
-          'button, a, input, textarea, [role="checkbox"], [role="menuitem"], [data-radix-popper-content-wrapper]'
-        )
-      ) {
-        return;
-      }
-
+      if (!isWorkspaceBackground(e)) return;
       const p = getContentPoint(e.clientX, e.clientY);
       if (!p) return;
 
@@ -264,9 +255,9 @@ export function DownloadList({ downloads }: DownloadListProps) {
     // A plain click on empty space (no drag) clears the selection — unless the
     // user was holding shift to keep/extend it.
     if (!state.moved && !state.additive) {
-      clearSelection();
+      clearWorkspaceSelection();
     }
-  }, [endMarquee, clearSelection]);
+  }, [endMarquee]);
 
   const handlePointerCancel = useCallback(() => {
     endMarquee();
@@ -288,13 +279,8 @@ export function DownloadList({ downloads }: DownloadListProps) {
       // Ctrl/Cmd+A selects everything in the current view.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
         e.preventDefault();
+        usePackageStore.getState().setActivePackageId(null);
         setSelected(downloads.map((d) => d.id));
-        return;
-      }
-
-      if (e.key === "Escape") {
-        e.preventDefault();
-        clearSelection();
         return;
       }
 
@@ -350,7 +336,7 @@ export function DownloadList({ downloads }: DownloadListProps) {
         }
       }
     },
-    [downloads, focusedId, focusedIndex, setFocusedId, toggleSelected, setSelected, clearSelection]
+    [downloads, focusedId, focusedIndex, setFocusedId, toggleSelected, setSelected]
   );
 
   // Handle delete confirmation
@@ -370,6 +356,7 @@ export function DownloadList({ downloads }: DownloadListProps) {
         className="h-full overflow-auto focus:outline-none p-0.5 select-none"
         tabIndex={0}
         onKeyDown={handleKeyDown}
+        onContextMenu={(e) => { if (isWorkspaceBackground(e)) clearWorkspaceSelection(); }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

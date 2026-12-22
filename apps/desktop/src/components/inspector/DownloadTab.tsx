@@ -178,7 +178,7 @@ export function DownloadTab({ download: d }: { download: DetailedDownload }) {
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-auto px-4 py-4 text-xs">
-      {d.status === "downloading" && <SpeedGraph key={d.id} download={d} />}
+      {d.status === "downloading" && <SpeedGraph key={d.id} downloads={[d]} />}
 
       <Section title={t("inspector.sections.transfer")}>
         <Field label={t("detailedView.columns.size")}>{d.size != null ? formatBytes(d.size) : t("inspector.unknown")}</Field>

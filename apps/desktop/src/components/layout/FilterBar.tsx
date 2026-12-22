@@ -48,14 +48,20 @@ const STATUS_OPTIONS: { value: DownloadFilter; labelKey: string }[] = [
  * Everything stays on one row: when space runs out the search box becomes an
  * icon that opens on focus (click or Ctrl+F) and stays open while it has text.
  */
-export function FilterBar({ title, counts }: { title: string; counts: FilterCounts }) {
+interface FilterBarProps {
+  title: string;
+  counts: FilterCounts;
+  downloads: { id: string; filename: string }[];
+  inspectorVisible: boolean;
+}
+
+export function FilterBar({ title, counts, downloads, inspectorVisible }: FilterBarProps) {
   const { t } = useTranslation();
-  const { filter, searchQuery, sortBy, sortOrder, setFilter, setSearchQuery, setSortBy, setSortOrder } = useDownloadStore();
+  const { filter, searchQuery, sortBy, sortOrder, setFilter, setSearchQuery, setSortBy, setSortOrder, selectedIds, focusedId } = useDownloadStore();
   const viewMode = useViewPreferences((s) => s.viewMode);
   const setViewMode = useViewPreferences((s) => s.setViewMode);
   const groupByPackage = useViewPreferences((s) => s.groupByPackage);
   const setGroupByPackage = useViewPreferences((s) => s.setGroupByPackage);
-  const inspectorOpen = useViewPreferences((s) => s.inspectorOpen);
   const setInspectorOpen = useViewPreferences((s) => s.setInspectorOpen);
 
   const selectedQueueId = useQueueStore((s) => s.selectedQueueId);
@@ -72,12 +78,17 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
     usePackageStore.getState().setPackageFilter(null);
   };
 
-  const pinned = useViewPreferences((s) => s.inspectorPinned);
-  const hasSelection = useDownloadStore((s) => s.selectedIds.size > 0);
-  const hasPackage = usePackageStore((s) => !!s.activePackageId);
-  const inspectorShown = viewMode === "detailed" && inspectorOpen && (pinned || hasSelection || hasPackage);
-  const inspectorTitle =
-    viewMode !== "detailed" ? t("inspector.detailedOnly") : inspectorShown ? t("inspector.close") : t("inspector.open");
+  const detailed = viewMode === "detailed";
+  const target = !detailed && selectedIds.size > 0
+    ? downloads.find((d) => d.id === focusedId && selectedIds.has(d.id)) ?? downloads.find((d) => selectedIds.has(d.id))
+    : undefined;
+  const expanded = useViewPreferences((s) => !!target && s.openDetails.includes(target.id));
+  const inspectorShown = detailed ? inspectorVisible : expanded;
+  const inspectorTitle = detailed
+    ? t(inspectorShown ? "inspector.close" : "inspector.open")
+    : target
+      ? t(expanded ? "downloadItem.details.hide" : "downloadItem.details.show") + " · " + target.filename
+      : t("inspector.empty");
 
   const [headerRef, width] = useElementWidth();
   const [searchFocused, setSearchFocused] = useState(false);
@@ -241,20 +252,19 @@ export function FilterBar({ title, counts }: { title: string; counts: FilterCoun
           </ToggleGroupItem>
         </ToggleGroup>
 
-        {/* Always here so the header doesn't shift; the inspector is part of the detailed view only.
-            The span carries the tooltip, since a disabled button gets no pointer events. */}
         <span className="shrink-0" title={inspectorTitle}>
           <Button
             variant={inspectorShown ? "default" : "outline"}
             size="icon"
             className="h-8 w-8 rounded-lg"
+            id="workspace-details"
             onClick={() => {
-              if (!inspectorShown && !hasSelection && !hasPackage) useViewPreferences.getState().setInspectorPinned(true);
-              setInspectorOpen(!inspectorShown);
+              if (detailed) setInspectorOpen(!inspectorShown);
+              else if (target) useViewPreferences.getState().toggleDetails(target.id);
             }}
-            disabled={viewMode !== "detailed"}
+            disabled={!detailed && !target}
             aria-pressed={inspectorShown}
-            aria-label={t("inspector.label")}
+            aria-label={inspectorTitle}
           >
             <PanelRight className="h-4 w-4" />
           </Button>

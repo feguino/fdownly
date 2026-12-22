@@ -740,7 +740,7 @@
   },
   "inspector": {
     "pin": "未选中下载时保持检查器打开",
-    "detailedOnly": "检查器仅在详细视图中可用",
+    "remainingBytes": "剩余大小",
     "detailsTab": "详情",
     "empty": "选择一个下载以查看其详情",
     "link": "链接",
@@ -1416,7 +1416,7 @@
     "selectAll": "全选",
     "settings": "设置",
     "toggleDevTools": "切换开发者工具（开发模式）",
-    "toggleInspector": "切换检查器"
+    "toggleInspector": "显示或隐藏详情"
   },
   "sidebar": {
     "active": "进行中",

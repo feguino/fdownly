@@ -1,3 +1,4 @@
+import { clearWorkspaceSelection, isWorkspaceBackground } from "@/lib/workspace-selection";
 import { useMemo } from "react";
 import { FilterBar, type FilterCounts } from "./FilterBar";
 import { useTranslation } from "react-i18next";
@@ -29,8 +30,9 @@ export function MainContent() {
   const handleContextMenu = useGlobalContextMenu();
   const viewMode = useViewPreferences((s) => s.viewMode);
   const inspectorOpen = useViewPreferences((s) => s.inspectorOpen);
-  const pinned = useViewPreferences((s) => s.inspectorPinned);
+  const keepEmpty = useViewPreferences((s) => s.inspectorPinned || s.keepEmptyInspector);
   const inspectorTarget = useInspectorTarget();
+  const inspectorVisible = inspectorOpen && (!!inspectorTarget || keepEmpty);
 
   // Get selected queue and category
   const selectedQueueId = useQueueStore((s) => s.selectedQueueId);
@@ -104,6 +106,15 @@ export function MainContent() {
     return t("sidebar.allDownloads");
   }, [selectedQueueId, selectedCategoryId, packageFilter, queuesMap, categories, packagesMap, t]);
 
+  const clearEmpty = (e: React.MouseEvent) => {
+    if (isWorkspaceBackground(e)) clearWorkspaceSelection();
+  };
+  const empty = (
+    <div className="h-full" onClick={clearEmpty} onContextMenu={clearEmpty}>
+      <EmptyState hasAnyDownloads={hasDownloads} />
+    </div>
+  );
+
   return (
     <div 
       className="flex flex-col h-full min-w-0 bg-ground" 
@@ -111,7 +122,7 @@ export function MainContent() {
       onContextMenu={handleContextMenu}
     >
       {/* Filter Bar */}
-      <FilterBar title={title} counts={counts} />
+      <FilterBar title={title} counts={counts} downloads={downloads} inspectorVisible={inspectorVisible} />
 
       {/* Download List: the table and its inspector share one card; list cards sit on the ground */}
       <div
@@ -120,33 +131,29 @@ export function MainContent() {
           viewMode === "detailed" && downloads.length > 0 && "rounded-md border bg-card"
         )}
       >
-        {downloads.length > 0 ? (
-          viewMode === "detailed" ? (
-            // autoSaveId keeps the inspector's width between sessions.
-            <PanelGroup direction="horizontal" className="h-full" autoSaveId="fdownly-inspector-split">
-              <Panel id="table" order={1} minSize={40} className="min-w-0">
-                <DetailedView downloads={downloads} />
-              </Panel>
-              {/* The inspector belongs to the detailed view only; the list view opens details in place. */}
-              {inspectorOpen && (inspectorTarget || pinned) && (
-                <>
-                  <PanelResizeHandle
-                    hitAreaMargins={{ coarse: 15, fine: 5 }}
-                    className="w-px shrink-0 bg-border transition-colors data-[resize-handle-state=hover]:bg-primary/40 data-[resize-handle-active]:bg-primary/60 focus-visible:bg-ring focus-visible:outline-none"
-                    aria-label={t("inspector.resize")}
-                  />
-                  <Panel id="inspector" order={2} defaultSize={31} minSize={24} maxSize={50} className="min-w-[min(20rem,45vw)]">
-                    <Inspector target={inspectorTarget} />
-                  </Panel>
-                </>
-              )}
-            </PanelGroup>
-          ) : (
-            <DownloadList downloads={downloads} />
-          )
-        ) : (
-          <EmptyState hasAnyDownloads={hasDownloads} />
-        )}
+        {viewMode === "detailed" ? (
+          // autoSaveId keeps the inspector's width between sessions.
+          <PanelGroup direction="horizontal" className="h-full" autoSaveId="fdownly-inspector-split">
+            <Panel id="table" order={1} minSize={40} className="min-w-0">
+              {downloads.length ? <DetailedView downloads={downloads} /> : empty}
+            </Panel>
+            {/* The inspector belongs to the detailed view only; the list view opens details in place. */}
+            {inspectorVisible && (
+              <>
+                <PanelResizeHandle
+                  hitAreaMargins={{ coarse: 15, fine: 5 }}
+                  className="w-px shrink-0 bg-border transition-colors data-[resize-handle-state=hover]:bg-primary/40 data-[resize-handle-active]:bg-primary/60 focus-visible:bg-ring focus-visible:outline-none"
+                  aria-label={t("inspector.resize")}
+                />
+                <Panel id="inspector" order={2} defaultSize={31} minSize={24} maxSize={50} className="min-w-[min(20rem,45vw)]">
+                  <Inspector target={inspectorTarget} />
+                </Panel>
+              </>
+            )}
+          </PanelGroup>
+        ) : downloads.length ? (
+          <DownloadList downloads={downloads} />
+        ) : empty}
       </div>
     </div>
   );

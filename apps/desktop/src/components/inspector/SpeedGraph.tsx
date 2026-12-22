@@ -7,8 +7,8 @@ import type { DetailedDownload } from "@/components/downloads/detailed/DetailedC
 /** Room above the fastest second, so the line does not touch the top. */
 const HEADROOM = 1.15;
 
-/** The speed of a running download over the last minute. Give it the download's id as `key`. */
-export function SpeedGraph({ download: d }: { download: DetailedDownload }) {
+/** Sum simultaneous samples, aligning each history at the newest second. */
+export function SpeedGraph({ downloads }: { downloads: DetailedDownload[] }) {
   const { t } = useTranslation();
   // The clock moves the graph, not progress events: a stalled download has none.
   const [now, setNow] = useState(() => performance.now());
@@ -17,11 +17,19 @@ export function SpeedGraph({ download: d }: { download: DetailedDownload }) {
     return () => clearInterval(timer);
   }, []);
 
-  const points = speedHistory(d.id, now);
-  const recent = points.slice(-3);
-  // The reported speed of a stream is its average since the start.
-  const isStream = !!d.live || /\.(m3u8|mpd)(\?|$)/i.test(d.url);
-  const speed = isStream && recent.length > 0 ? recent.reduce((sum, p) => sum + p, 0) / recent.length : d.speed ?? 0;
+  const points: number[] = [];
+  let speed = 0;
+  for (const d of downloads) {
+    const history = speedHistory(d.id, now);
+    for (let i = 0; i < history.length; i++) {
+      points[i] = (points[i] ?? 0) + history[history.length - 1 - i];
+    }
+    // Streams report a lifetime average, so use their last three samples.
+    const isStream = !!d.live || /\.(m3u8|mpd)(\?|$)/i.test(d.url);
+    const recent = history.slice(-3);
+    speed += isStream && recent.length ? recent.reduce((sum, p) => sum + p, 0) / recent.length : d.speed ?? 0;
+  }
+  points.reverse();
 
   const top = Math.max(1, ...points) * HEADROOM;
   const x = (i: number) => 100 - ((points.length - 1 - i) / HISTORY_SECONDS) * 100;

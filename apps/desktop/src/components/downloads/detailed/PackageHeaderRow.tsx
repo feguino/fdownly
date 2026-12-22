@@ -30,7 +30,8 @@ interface PackageHeaderRowProps {
   columnWidths: Partial<Record<ColumnId, number>>;
   height: number;
   active: boolean;
-  onSelect: (pkg: Package) => void;
+  selectionMenu: React.ReactNode;
+  onSelect: (pkg: Package, additive?: boolean) => void;
 }
 
 function QueueSummary({ queueId }: { queueId: PackageAggregate["queueId"] }) {
@@ -142,9 +143,9 @@ export const PackageHeaderRow = memo(function PackageHeaderRow(props: PackageHea
             active && "bg-primary/10 hover:bg-primary/15"
           )}
           style={{ height }}
-          onClick={() => onSelect(pkg)}
+          onClick={(e) => onSelect(pkg, e.ctrlKey || e.metaKey)}
           onDoubleClick={() => useViewPreferences.getState().togglePackageCollapsed(pkg.id)}
-          onContextMenu={() => onSelect(pkg)}
+          onContextMenu={() => { if (!active) onSelect(pkg); }}
         >
           {columns.map((id) => (
             <div
@@ -159,7 +160,7 @@ export const PackageHeaderRow = memo(function PackageHeaderRow(props: PackageHea
           <div className="shrink-0" style={{ width: MENU_COLUMN_WIDTH }} />
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-56">
+      {props.selectionMenu ?? <ContextMenuContent className="w-56">
         <ContextMenuItem onClick={openSettings}>
           <Settings2 className="me-2 h-4 w-4" />
           {t("packages.settings")}
@@ -181,7 +182,7 @@ export const PackageHeaderRow = memo(function PackageHeaderRow(props: PackageHea
           <Trash2 className="me-2 h-4 w-4" />
           {t("packages.removePackage")}
         </ContextMenuItem>
-      </ContextMenuContent>
+      </ContextMenuContent>}
     </ContextMenu>
   );
 });

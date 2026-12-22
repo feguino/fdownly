@@ -1,3 +1,6 @@
+import { selectContextDownload } from "@/lib/workspace-selection";
+import { usePackageStore } from "@/stores/packages";
+import { DetailedRowMenu } from "./detailed/DetailedRowMenu";
 import { AlertCircle as FailedIcon, CheckCircle2 as DoneIcon, Clock as WaitingIcon } from "@/components/ui/icons";
 import { canFinishRecording, canRenew, finishRecording, isRecording, renewLink } from "@/lib/download-actions";
 import { removeDownload } from "@/lib/download-actions";
@@ -480,10 +483,7 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
               isFocused && "ring-2 ring-ring ring-inset",
               canDrag && "cursor-grab active:cursor-grabbing",
             )}
-            onClick={() => {
-              // ALWAYS set focus when clicking anywhere on the item
-              setFocusedId(download.id);
-            }}
+            onContextMenu={() => selectContextDownload(download.id)}
           >
             {/* Main Row */}
             <div
@@ -494,6 +494,8 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest('button, .checkbox, [role="checkbox"], [data-radix-dropdown-menu-trigger]')) return;
 
+                setFocusedId(download.id);
+                usePackageStore.getState().setActivePackageId(null);
                 if (e.shiftKey || e.ctrlKey || e.metaKey) {
                   toggleSelected(download.id, e.shiftKey);
                 } else {
@@ -506,7 +508,10 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
                 <Checkbox
                   className="checkbox"
                   checked={isSelected}
-                  onCheckedChange={() => toggleSelected(download.id)}
+                  onCheckedChange={() => {
+                    setFocusedId(download.id);
+                    toggleSelected(download.id);
+                  }}
                   onClick={(e) => e.stopPropagation()}
                 />
               )}
@@ -653,9 +658,11 @@ export function DownloadItem({ download, isFocused = false }: DownloadItemProps)
         </ContextMenuTrigger>
 
         {/* Context Menu */}
-        <ContextMenuContent>
-          {renderMenuItems(false)}
-        </ContextMenuContent>
+        {isSelected && selectedIds.size > 1 ? (
+          <DetailedRowMenu download={download} onShowInfo={() => handleShowInfo()} />
+        ) : (
+          <ContextMenuContent>{renderMenuItems(false)}</ContextMenuContent>
+        )}
       </ContextMenu>
 
       {/* Info Dialog */}

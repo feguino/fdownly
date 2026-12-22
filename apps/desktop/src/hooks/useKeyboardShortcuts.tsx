@@ -1,4 +1,4 @@
-import { usePackageStore } from "@/stores/packages";
+import { clearWorkspaceSelection } from "@/lib/workspace-selection";
 import { useEffect, useCallback } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { toast } from "sonner";
@@ -45,7 +45,7 @@ export function useKeyboardShortcuts() {
     setShowBulkDeleteDialog,
   } = useUIStore();
 
-  const { clearSelection, selectedIds } = useDownloadStore();
+  const { selectedIds } = useDownloadStore();
 
   // Check if dev mode is enabled for devtools shortcut
   const devMode = useSettingsStore((s) => s.settings.dev_mode);
@@ -112,13 +112,7 @@ export function useKeyboardShortcuts() {
     {
       key: "i",
       metaKey: true,
-      action: () => {
-        const prefs = useViewPreferences.getState();
-        const empty = !useDownloadStore.getState().selectedIds.size && !usePackageStore.getState().activePackageId;
-        const shown = prefs.inspectorOpen && (!empty || prefs.inspectorPinned);
-        if (!shown && empty) prefs.setInspectorPinned(true);
-        prefs.setInspectorOpen(!shown);
-      },
+      action: () => document.getElementById("workspace-details")?.click(),
       description: t("shortcuts.toggleInspector"),
     },
     {
@@ -148,7 +142,7 @@ export function useKeyboardShortcuts() {
     // Deselect all
     {
       key: "Escape",
-      action: () => clearSelection(),
+      action: clearWorkspaceSelection,
       description: t("shortcuts.clearSelection"),
     },
     // Paste from clipboard
@@ -209,6 +203,7 @@ export function useKeyboardShortcuts() {
     (e: KeyboardEvent) => {
       // Text fields keep their own keys; only window-level commands pass.
       const target = e.target as HTMLElement;
+      if (e.defaultPrevented || (e.key === "Escape" && document.querySelector('[role="menu"], [role="listbox"]'))) return;
       const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
       // Don't trigger shortcuts when a dialog/modal is open
       // Radix dialogs add [role="dialog"] to the document
